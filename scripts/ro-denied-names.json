@@ -1,0 +1,56 @@
+{
+  "note": "Solo hashes sha256 de nombres de terceros plegados (NFKC, minúsculas, NFD, sin \\p{M}, sin \\p{Cf}). Sin texto plano: ver scripts/check-dist-ro.mjs. Regla de Rö (17-nov): el portafolio público no muestra nombres reales de otras personas.",
+  "fold": "NFKC|lowercase|NFD|strip \\p{M}|strip \\p{Cf}",
+  "entries": [
+    {
+      "h": "252deba9736412296df08348437de325292a767f2c148d43dac861b703cc561a",
+      "n": 2,
+      "l": 15
+    },
+    {
+      "h": "2a2eb622f70860c53d7add5c5700d442521de4e1b428a7dafc6e90ba537d40ba",
+      "n": 2,
+      "l": 14
+    },
+    {
+      "h": "37ac6bb36adc88d710951266c707aeece7075dd279ea7f5a4a7536138458f70d",
+      "n": 2,
+      "l": 15
+    },
+    {
+      "h": "476ec1ca2a93cfacf36521655c6fe158e2b4502b42d39f5ec2a0d48c69c40f89",
+      "n": 2,
+      "l": 11
+    },
+    {
+      "h": "740a8e955d9b18662fac2a71907d97131f5fb0b1c8f88080d6db3466e5c2d6c2",
+      "n": 1,
+      "l": 7
+    },
+    {
+      "h": "76da7a85ce2188ffbcece6099b99ff4452cfb7e341160958d5aeedf38782fc88",
+      "n": 2,
+      "l": 11
+    },
+    {
+      "h": "7d2763a8c88690b8961ec0f3bb6fd05ec15bbf9f5d42afd19ad08208c80113ea",
+      "n": 2,
+      "l": 12
+    },
+    {
+      "h": "886461bb6fbe2577069837c3a9333b74164a841f63ed48cc08846836a6e59e63",
+      "n": 3,
+      "l": 19
+    },
+    {
+      "h": "aad453271949bd730cdb478c862f7e5ce52db55bc843f8a97dbf01d7c95db9e2",
+      "n": 1,
+      "l": 7
+    },
+    {
+      "h": "c8551907521990998a5dc35670171ef96bba2eb525cc91ca9f22864db7402158",
+      "n": 2,
+      "l": 14
+    }
+  ]
+}
