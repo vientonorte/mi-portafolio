@@ -127,18 +127,198 @@ export function buildNameIndex(entries) {
   };
 }
 
+const DEFAULT_NAMES_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ro-denied-names.json');
+/**
+ * Mínimo de entradas de la lista real. Falla cerrada: si el JSON falta, no se puede leer, está mal formado o trae menos
+ * entradas (p. ej. vaciado por error), el gate sale con código distinto de 0 en ejecución, no solo en una prueba.
+ * Al cambiar la lista, subir o bajar este número en el mismo PR.
+ */
+export const MIN_DENIED_ENTRIES = 9;
+
 let defaultIndex;
-/** Índice de scripts/ro-denied-names.json (solo hashes). */
-export function loadDeniedNames() {
-  if (!defaultIndex) {
-    const file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'ro-denied-names.json');
-    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    defaultIndex = buildNameIndex(data.entries);
+/** Índice de scripts/ro-denied-names.json (solo hashes). Lanza si la lista falta, es inválida o es más corta que `min`. */
+export function loadDeniedNames(file = DEFAULT_NAMES_FILE, { min = MIN_DENIED_ENTRIES } = {}) {
+  const isDefault = file === DEFAULT_NAMES_FILE && min === MIN_DENIED_ENTRIES;
+  if (isDefault && defaultIndex) return defaultIndex;
+  let data;
+  try {
+    data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    throw new Error(`lista de nombres denegados ilegible o ausente (${path.basename(file)}): ${e.code ?? 'JSON inválido'}`);
   }
-  return defaultIndex;
+  const entries = Array.isArray(data?.entries) ? data.entries : [];
+  const bad = entries.filter((e) => !(e && /^[0-9a-f]{64}$/.test(e.h) && Number.isInteger(e.n) && e.n >= 1 && Number.isInteger(e.l) && e.l >= 1));
+  if (bad.length) throw new Error(`lista de nombres denegados: ${bad.length} entrada(s) con formato inválido`);
+  if (entries.length < min) throw new Error(`lista de nombres denegados con ${entries.length} entradas (mínimo ${min}): el gate no puede garantizar nada`);
+  const index = buildNameIndex(entries);
+  if (isDefault) defaultIndex = index;
+  return index;
 }
 
-const maskTags = (html) => html.replace(/<[^>]*>/g, (m) => ' '.repeat(m.length));
+/** Autoprueba en ejecución con un nombre sintético: si el escáner no detecta atributos, comentarios ni entidades, falla. */
+export function selfTest() {
+  const idx = buildNameIndex([nameEntry(['zxqvk', 'wmrtl'])]);
+  const probes = ['<img alt="Zxqvk Wmrtl">', '<!-- zxqvk wmrtl -->', 'Zxqvk&nbsp;Wmrtl', '<b>Zxqvk</b> <i>Wmrtl</i>'];
+  for (const [i, probe] of probes.entries()) {
+    if (scanNames(probe, 'self', idx, { html: true }).length !== 1) throw new Error(`autoprueba del escáner de nombres falló (caso ${i + 1})`);
+  }
+}
+
+/**
+ * Enmascara el MARCADO HTML (delimitadores, nombres de etiqueta y de atributo) sin mover posiciones, para que las
+ * etiquetas no separen un nombre («<b>Nombre</b> <i>Apellido</i>»). Se CONSERVAN como texto los valores de atributo
+ * (alt, title, aria-label, content, data-*, todos), los cuerpos de comentario y el contenido de <script>/<style>.
+ * Con `comments: false` los comentarios se borran enteros (vista del texto visible: un comentario entre nombre y
+ * apellido no los separa).
+ */
+export function maskHtml(src, { comments = true } = {}) {
+  const out = src.split('');
+  const n = src.length;
+  const blank = (a, b) => {
+    for (let i = a; i < b; i++) out[i] = ' ';
+  };
+  const ws = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+  let i = 0;
+  while (i < n) {
+    const lt = src.indexOf('<', i);
+    if (lt === -1) break;
+    if (src.startsWith('<!--', lt)) {
+      blank(lt, lt + 4);
+      const end = src.indexOf('-->', lt + 4);
+      if (end === -1) {
+        if (!comments) blank(lt, n);
+        break;
+      }
+      blank(end, end + 3);
+      if (!comments) blank(lt, end + 3); // vista «solo texto visible»: el comentario desaparece entero
+      i = end + 3;
+      continue;
+    }
+    if (src[lt + 1] === '!' || src[lt + 1] === '?') {
+      const end = src.indexOf('>', lt);
+      blank(lt, end === -1 ? n : end + 1);
+      i = end === -1 ? n : end + 1;
+      continue;
+    }
+    const m = /^<(\/?)([A-Za-z][^\s/>]*)/.exec(src.slice(lt, lt + 80));
+    if (!m) {
+      i = lt + 1; // un «<» suelto (p. ej. 1 < 2) es texto
+      continue;
+    }
+    let p = lt + m[0].length;
+    blank(lt, p);
+    for (;;) {
+      while (p < n && (ws(src[p]) || src[p] === '/')) {
+        if (src[p] === '/') out[p] = ' ';
+        p++;
+      }
+      if (p >= n) break;
+      if (src[p] === '>') {
+        out[p++] = ' ';
+        break;
+      }
+      const s0 = p;
+      while (p < n && !ws(src[p]) && src[p] !== '=' && src[p] !== '/' && src[p] !== '>') p++;
+      if (p === s0) {
+        out[p++] = ' '; // «=» suelto
+        continue;
+      }
+      blank(s0, p);
+      let q = p;
+      while (q < n && ws(src[q])) q++;
+      if (src[q] !== '=') continue;
+      blank(q, q + 1);
+      q++;
+      while (q < n && ws(src[q])) q++;
+      if (src[q] === '"' || src[q] === "'") {
+        const end = src.indexOf(src[q], q + 1);
+        blank(q, q + 1);
+        if (end === -1) {
+          p = n;
+        } else {
+          blank(end, end + 1);
+          p = end + 1;
+        }
+      } else {
+        while (q < n && !ws(src[q]) && src[q] !== '>') q++; // valor sin comillas: se conserva
+        p = q;
+      }
+    }
+    i = p;
+    const tag = m[2].toLowerCase();
+    if (!m[1] && (tag === 'script' || tag === 'style')) {
+      const closeRe = new RegExp(`</${tag}`, 'gi');
+      closeRe.lastIndex = p;
+      const close = closeRe.exec(src);
+      i = close ? close.index : n; // el cuerpo es texto: no se enmascara
+    }
+  }
+  return out.join('');
+}
+
+// ── Entidades HTML ────────────────────────────────────────────────────────────────────────────────
+const NAMED_ENTITIES = (() => {
+  const m = new Map(
+    Object.entries({
+      nbsp: '\u00a0', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", shy: '\u00ad', zwj: '\u200d', zwnj: '\u200c',
+      lrm: '\u200e', rlm: '\u200f', ensp: '\u2002', emsp: '\u2003', emsp13: '\u2004', emsp14: '\u2005', numsp: '\u2007',
+      puncsp: '\u2008', thinsp: '\u2009', hairsp: '\u200a', ndash: '\u2013', mdash: '\u2014', hyphen: '\u2010', dash: '\u2010',
+      middot: '\u00b7', bull: '\u2022', hellip: '\u2026', szlig: 'ß', aelig: 'æ', AElig: 'Æ', oelig: 'œ', OElig: 'Œ',
+      eth: 'ð', ETH: 'Ð', thorn: 'þ', THORN: 'Þ', oslash: 'ø', Oslash: 'Ø', ccedil: 'ç', Ccedil: 'Ç', ntilde: 'ñ', Ntilde: 'Ñ',
+    }),
+  );
+  const marks = { acute: ['AEIOUYaeiouy', '\u0301'], grave: ['AEIOUaeiou', '\u0300'], circ: ['AEIOUaeiou', '\u0302'], uml: ['AEIOUYaeiouy', '\u0308'], tilde: ['ANOano', '\u0303'], ring: ['Aa', '\u030a'] };
+  for (const [name, [bases, mark]] of Object.entries(marks)) for (const b of bases) m.set(b + name, (b + mark).normalize('NFC'));
+  return m;
+})();
+
+/**
+ * Decodifica entidades HTML (con nombre, decimales y hexadecimales) antes del plegado. Devuelve el texto decodificado y
+ * `locate(i)`: posición en el texto original, para que línea:col sigan siendo exactas. Una entidad desconocida queda tal cual.
+ */
+export function decodeEntities(text) {
+  if (!text.includes('&')) return { text, locate: (i) => i };
+  const re = /&(?:#(\d{1,8})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]{1,31}));?/g;
+  const parts = [];
+  const dStarts = [0];
+  const oStarts = [0];
+  const fixed = [false];
+  let last = 0;
+  let dLen = 0;
+  for (const m of text.matchAll(re)) {
+    let rep;
+    if (m[3] !== undefined) rep = NAMED_ENTITIES.get(m[3]);
+    else {
+      const cp = m[1] !== undefined ? Number(m[1]) : parseInt(m[2], 16);
+      if (cp > 0 && cp <= 0x10ffff) rep = String.fromCodePoint(cp);
+    }
+    if (rep === undefined) continue;
+    const plain = text.slice(last, m.index);
+    parts.push(plain);
+    dLen += plain.length;
+    dStarts.push(dLen);
+    oStarts.push(m.index);
+    fixed.push(true);
+    parts.push(rep);
+    dLen += rep.length;
+    last = m.index + m[0].length;
+    dStarts.push(dLen);
+    oStarts.push(last);
+    fixed.push(false);
+  }
+  parts.push(text.slice(last));
+  const locate = (i) => {
+    let lo = 0;
+    let hi = dStarts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (dStarts[mid] <= i) lo = mid;
+      else hi = mid - 1;
+    }
+    return fixed[lo] ? oStarts[lo] : oStarts[lo] + (i - dStarts[lo]);
+  };
+  return { text: parts.join(''), locate };
+}
 const decodeUnicodeEscapes = (t) => t.replace(/\\u([0-9a-fA-F]{4})/g, (_m, h) => String.fromCharCode(parseInt(h, 16)));
 
 function lineStarts(text) {
@@ -159,13 +339,17 @@ function lineCol(starts, index) {
 
 /**
  * Busca nombres denegados token a token (n-gramas de hasta `maxN` tokens, el más largo primero, sin
- * solapar). El HTML se enmascara sin mover posiciones para que las etiquetas no separen un nombre.
+ * solapar). El marcado HTML se enmascara sin mover posiciones (los valores de atributo y los comentarios SÍ se escanean) y
+ * las entidades se decodifican antes del plegado.
  * Devuelve { cat: 'nombre', where: archivo:línea:col, hash: prefijo } y nunca el texto.
  */
 export function scanNames(text, rel, index = loadDeniedNames(), { html = false } = {}) {
   const hits = [];
-  const run = (src, label) => {
-    const toks = foldedTokens(html ? maskTags(src) : src);
+  const seen = new Set();
+  const run = (src, label, masked = html ? maskHtml(src) : src) => {
+    // 1) marcado HTML fuera (conserva atributos y comentarios)  2) entidades decodificadas  3) plegado por tokens
+    const { text: decoded, locate } = decodeEntities(masked);
+    const toks = foldedTokens(decoded);
     const starts = lineStarts(src);
     for (let i = 0; i < toks.length; ) {
       let matched = 0;
@@ -174,7 +358,11 @@ export function scanNames(text, rel, index = loadDeniedNames(), { html = false }
         if (!index.lengths.has(joined.length)) continue;
         const h = sha256(joined);
         if (index.hashes.has(h)) {
-          hits.push({ cat: 'nombre', where: `${label}:${lineCol(starts, toks[i].index)}`, hash: h.slice(0, 8) });
+          const where = `${label}:${lineCol(starts, locate(toks[i].index))}`;
+          if (!seen.has(`${where} ${h}`)) {
+            seen.add(`${where} ${h}`);
+            hits.push({ cat: 'nombre', where, hash: h.slice(0, 8) });
+          }
           matched = n;
           break;
         }
@@ -183,6 +371,8 @@ export function scanNames(text, rel, index = loadDeniedNames(), { html = false }
     }
   };
   run(text, rel);
+  // Segunda vista del HTML sin comentarios: así un comentario intercalado no parte el nombre.
+  if (html && text.includes('<!--')) run(text, rel, maskHtml(text, { comments: false }));
   // Nombres escritos con \uXXXX dentro de JS/JSON: se vuelve a buscar sobre el texto decodificado (posición `~u`).
   if (/\\u[0-9a-fA-F]{4}/.test(text)) run(decodeUnicodeEscapes(text), `${rel}~u`);
   return hits;
@@ -200,13 +390,16 @@ const isVendor = (rel) => rel.startsWith(`ar${path.sep}vendor${path.sep}`);
 /** Nombres de terceros en los archivos de texto de un directorio (dist-ro, dist, …). */
 export function checkNamesInDir(dir, index = loadDeniedNames()) {
   const errors = [];
+  let scanned = 0;
   for (const file of walk(dir)) {
     const rel = path.relative(dir, file);
     if (!TEXT.test(file) || isVendor(rel)) continue;
+    scanned++;
     for (const h of scanNames(fs.readFileSync(file, 'utf8'), rel, index, { html: /\.html$/i.test(file) })) {
       errors.push(`${h.cat} ${h.where} sha256:${h.hash}`);
     }
   }
+  if (!scanned) errors.push(`falla cerrada: ningún archivo de texto que escanear en ${path.basename(dir) || dir}`);
   return errors;
 }
 
@@ -238,7 +431,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(`check-dist-ro: no existe ${dist}`);
     process.exit(1);
   }
-  const errors = namesOnly ? checkNamesInDir(dist) : checkDistRo(dist);
+  let errors;
+  try {
+    selfTest();
+    loadDeniedNames(); // lista ausente, inválida o corta: lanza
+    errors = namesOnly ? checkNamesInDir(dist) : checkDistRo(dist);
+  } catch (e) {
+    console.error(`check-dist-ro: ERROR, falla cerrada: ${e.message}`);
+    process.exit(1);
+  }
   const label = path.relative(root, dist) || dist;
   if (errors.length) {
     console.error(`check-dist-ro${namesOnly ? ' --names-only' : ''}: ${errors.length} problema(s) en ${label}`);
