@@ -37,7 +37,8 @@ export function trimMetaDescription(text: string, max = 160): string {
  * /sobre-mi y /contacto tienen ficha HTTP: el hash y la ficha comparten ese canonical.
  */
 const HTTP_FICHA_CANONICAL: Record<string, string> = {
-  "/sobre-mi": `${SEO_SITE.baseUrl}/sobre-mi/`,
+  // build:ro (vite.ro.config.ts) define VITE_RO_CANONICAL = https://ro.vientonorte.io/. El apex no lo define.
+  "/sobre-mi": import.meta.env.VITE_RO_CANONICAL || `${SEO_SITE.baseUrl}/sobre-mi/`,
   "/contacto": `${SEO_SITE.baseUrl}/contacto/`,
 };
 
