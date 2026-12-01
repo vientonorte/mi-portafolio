@@ -206,11 +206,11 @@ export const testimonials = {
         'Recomendaciones de LinkedIn de líderes en fintech, wealth y movilidad con los que colaboré (SURA, Transvip y entorno RIA).',
       linkedInCta: 'Ver perfil y referencias en LinkedIn',
       linkedInHref: 'https://www.linkedin.com/in/rodrigo-gaete-ux/',
+      // Sin nombres de terceros (regla de Rö, 17-nov): solo cargo y organización. Gate: npm run qa:ro.
       items: [
         {
           quote:
             'Destaco su capacidad para entender rápidamente las necesidades del usuario y transformarlas en soluciones simples, intuitivas y aterrizadas. Fue un excelente articulador entre negocio, diseño y tecnología en un entorno altamente regulado.',
-          author: 'Pablo Matte R.',
           role: 'Chief Executive Officer — Principal | Registered Investment Advisor',
           company: 'Miami, FL, USA',
           context: 'feb. 2022 – may. 2026 · 4 años 4 meses',
@@ -218,7 +218,6 @@ export const testimonials = {
         {
           quote:
             'Ha demostrado capacidad de trabajar de forma colaborativa y transversal con equipos distribuidos en Latinoamérica. Es un apasionado del UX y cada intervención aportó gran valor a la organización.',
-          author: 'Arturo Ruiz Palafox',
           role: 'Product Owner — Digital MX',
           company: 'SURA',
           context: 'Jornada completa · ago. 2022 – actualidad · 4 años',
@@ -226,7 +225,6 @@ export const testimonials = {
         {
           quote:
             'Sus habilidades UX/UI son tremendas: vi el gran impacto de su trabajo en usuarios y en la cultura de la organización. Destaco su approach metodológico y su capacidad de integrar usuarios no representados.',
-          author: 'Francco Frugone',
           role: 'Subgerente de productos',
           company: 'Transvip Chile',
           context:
