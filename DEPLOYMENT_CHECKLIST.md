@@ -9,7 +9,7 @@ Use this checklist to ensure everything is ready before deploying to production.
 ### Phase 1: Configuration ✅
 
 - [ ] `.env.local` created from `.env.example` (opcional en CI)
-- [ ] FormSubmit activado en inbox (`gaete.gaona@gmail.com` — enlace de confirmación)
+- [ ] FormSubmit activado en inbox (`<INBOX_DUEÑO>` — enlace de confirmación)
 - [ ] `VITE_GA_MEASUREMENT_ID` configured (optional)
 - [ ] `VITE_GTM_ID` configured (optional)
 - [ ] GA4 script uncommented in `index.html` (if using analytics)
