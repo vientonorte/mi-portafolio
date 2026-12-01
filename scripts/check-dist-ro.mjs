@@ -101,11 +101,14 @@ export function nameEntry(tokens) {
  * Se guardan: el nombre completo, el nombre sin apellidos del medio, el orden invertido de nombre+apellido
  * final y cada token de `distinctive` (apellidos poco comunes) por separado. Un nombre de pila o un
  * apellido común NUNCA va solo: daría falsos positivos (p. ej. una palabra común del vocabulario).
+ * `forms` = otras formas presentes tal como se publican (p. ej. el nombre corto y el largo con inicial):
+ * se hashea cada una por separado. Así no depende de comparar el texto exacto ni de que el n-grama
+ * corto esté contenido en el largo; se detecta la forma larga (n-grama más largo) y la corta.
  */
-export function deniedEntriesFor(parts, distinctive = []) {
+export function deniedEntriesFor(parts, distinctive = [], forms = []) {
   const first = parts[0];
   const last = parts[parts.length - 1];
-  const sets = [parts, [first, last], [last, first], ...parts.slice(1, -1).map((mid) => [mid, last]), ...distinctive.map((d) => [d])];
+  const sets = [parts, [first, last], [last, first], ...parts.slice(1, -1).map((mid) => [mid, last]), ...distinctive.map((d) => [d]), ...forms];
   const seen = new Map();
   for (const set of sets) {
     if (set.length === 1 && !distinctive.includes(set[0])) continue;

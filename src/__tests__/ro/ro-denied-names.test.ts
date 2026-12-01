@@ -10,7 +10,9 @@ const root = path.resolve(__dirname, "../../..");
 /** Nombres SINTÉTICOS: la prueba del mecanismo no usa ningún nombre real. */
 const SYNTH = ["Zorbalda", "Quintanillo"];
 const SYNTH3 = ["Eufrasio", "Pellegrini", "Valdoria"]; // Valdoria = apellido poco común (va solo); Pellegrini no
-const index = buildNameIndex([...deniedEntriesFor(SYNTH), ...deniedEntriesFor(SYNTH3, ["Valdoria"])]);
+// Forma larga publicada (con inicial) además de la corta: se hashean las dos.
+const SYNTH_LONG = ["Zorbalda", "Quintanillo", "R"];
+const index = buildNameIndex([...deniedEntriesFor(SYNTH, [], [SYNTH_LONG]), ...deniedEntriesFor(SYNTH3, ["Valdoria"])]);
 const scan = (text: string, html = false) => scanNames(text, "f.txt", index, { html });
 const names = (hits: { hash: string }[]) => hits.map((h) => h.hash);
 
@@ -33,6 +35,23 @@ describe("scanNames · mecanismo con un nombre sintético", () => {
   it("detecta el orden invertido y con inicial", () => {
     expect(scan("Quintanillo, Zorbalda").length).toBe(1);
     expect(scan("Zorbalda Quintanillo R.").length).toBe(1);
+  });
+
+  it("forma corta y forma larga publicadas: se hashea cada forma y se detectan ambas (n-gramas, no texto exacto)", () => {
+    const short = deniedEntriesFor(SYNTH);
+    const withLong = deniedEntriesFor(SYNTH, [], [SYNTH_LONG]);
+    const longHash = withLong.find((e: { n: number }) => e.n === 3).h;
+    expect(short.map((e: { h: string }) => e.h)).not.toContain(longHash); // hashes distintos: comparar solo la corta no basta
+    const shortOnly = buildNameIndex(short);
+    // Un índice con solo la forma corta igual atrapa la larga por n-grama (la corta está contenida)…
+    expect(scanNames("Zorbalda Quintanillo R.", "f.txt", shortOnly)).toHaveLength(1);
+    // …pero con las dos formas guardadas, la larga se informa con su propio hash (n-grama más largo) y la corta con el suyo.
+    const [hLong] = scan("Zorbalda Quintanillo R.");
+    const [hShort] = scan("Zorbalda Quintanillo");
+    expect(hLong.hash).toBe(longHash.slice(0, 8));
+    expect(hShort.hash).not.toBe(hLong.hash);
+    expect(scan("Zorbalda Quintanillo R.")).toHaveLength(1); // una aparición, un hallazgo (sin solapar)
+    expect(scan("<i>Zorbalda</i> Quintanillo r.", true)).toHaveLength(1); // caja y etiquetas
   });
 
   it("detecta un nombre partido por etiquetas HTML y escrito con \\uXXXX", () => {

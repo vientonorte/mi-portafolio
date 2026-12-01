@@ -3,6 +3,11 @@
   "fold": "NFKC|lowercase|NFD|strip \\p{M}|strip \\p{Cf}",
   "entries": [
     {
+      "h": "0393b88cd1de1f4cf539280757c9d160935a62b874c2264c6512ccfc80d307bb",
+      "n": 3,
+      "l": 13
+    },
+    {
       "h": "252deba9736412296df08348437de325292a767f2c148d43dac861b703cc561a",
       "n": 2,
       "l": 15
