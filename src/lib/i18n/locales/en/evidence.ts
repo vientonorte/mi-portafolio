@@ -211,8 +211,8 @@ export const testimonials = {
         {
           quote:
             'What stands out is his ability to quickly understand user needs and turn them into simple, intuitive, grounded solutions. He was an excellent bridge between business, design, and technology in a highly regulated environment.',
-          role: 'Chief Executive Officer — Principal | Registered Investment Advisor',
-          company: 'Miami, FL, USA',
+          role: 'CEO',
+          company: 'registered investment advisory firm (US)',
           context: 'Feb 2022 – May 2026 · 4 yrs 4 mos',
         },
         {

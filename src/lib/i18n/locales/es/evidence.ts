@@ -211,8 +211,8 @@ export const testimonials = {
         {
           quote:
             'Destaco su capacidad para entender rápidamente las necesidades del usuario y transformarlas en soluciones simples, intuitivas y aterrizadas. Fue un excelente articulador entre negocio, diseño y tecnología en un entorno altamente regulado.',
-          role: 'Chief Executive Officer — Principal | Registered Investment Advisor',
-          company: 'Miami, FL, USA',
+          role: 'CEO',
+          company: 'firma de asesoría de inversión registrada (EE. UU.)',
           context: 'feb. 2022 – may. 2026 · 4 años 4 meses',
         },
         {

@@ -33,15 +33,21 @@ describe("Referencias · sin nombres de terceros (regla de Rö, 17-nov)", () => 
         expect(String(item.role).trim()).not.toBe("");
         expect(String(item.company).trim()).not.toBe("");
       }
-      expect(items.map((i) => i.company)).toEqual(["Miami, FL, USA", "SURA", "Transvip Chile"]);
+    }
+    expect(es.testimonials.items.map((i) => i.company)).toEqual(["firma de asesoría de inversión registrada (EE. UU.)", "SURA", "Transvip Chile"]);
+    expect(en.testimonials.items.map((i) => i.company)).toEqual(["registered investment advisory firm (US)", "SURA", "Transvip Chile"]);
+    // La referencia 1 no lleva ciudad ni razón social: cargo genérico + tipo de organización.
+    for (const locale of [es, en]) {
+      const blob = JSON.stringify(locale.testimonials.items);
+      expect(blob).not.toMatch(/Miami|Principal \||Registered Investment Advisor/);
     }
     expect(es.testimonials.items.map((i) => i.role)).toEqual([
-      "Chief Executive Officer — Principal | Registered Investment Advisor",
+      "CEO",
       "Product Owner — Digital MX",
       "Subgerente de productos",
     ]);
     expect(en.testimonials.items.map((i) => i.role)).toEqual([
-      "Chief Executive Officer — Principal | Registered Investment Advisor",
+      "CEO",
       "Product Owner — Digital MX",
       "Deputy Product Manager",
     ]);
