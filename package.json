@@ -47,17 +47,17 @@
     "cmdk": "^1.1.1",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.5.0",
-    "lucide-react": "^1.57.0",
+    "lucide-react": "^1.76.0",
     "motion": "*",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "19.3.1",
-    "react-helmet-async": "^3.0.0",
-    "react-hook-form": "^7.90.0",
-    "react-resizable-panels": "^4.14.5",
-    "react-router-dom": "^7.18.4",
-    "recharts": "^3.10.1",
+    "react-helmet-async": "^3.1.0",
+    "react-hook-form": "^7.92.0",
+    "react-resizable-panels": "^4.24.1",
+    "react-router-dom": "^7.18.6",
+    "recharts": "^3.11.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "*",
     "vaul": "^1.1.2"
@@ -94,6 +94,7 @@
     "build": "npm run sync:images && vite build && node scripts/generate-sitemap.mjs",
     "sitemap": "node scripts/generate-sitemap.mjs --public",
     "qa:sitemap-200": "node scripts/sitemap-200.mjs",
+    "build:ro": "npm run sync:images && node scripts/build-ro.mjs",
     "preview": "vite preview --port 4173",
     "lint": "eslint . --ext ts,tsx",
     "lint:fix": "eslint . --ext ts,tsx --fix",
@@ -111,7 +112,9 @@
     "qa:no-mascotapp": "bash scripts/check-prod-no-mascotapp.sh",
     "qa:no-placeholders": "bash scripts/check-dist-no-placeholders.sh",
     "qa:sobre-mi-images": "node scripts/check-dist-sobre-mi-images.mjs",
-    "qa:no-edu21": "node scripts/check-dist-no-edu21.mjs dist",
+    "qa:no-leaks": "node scripts/check-dist-no-leaks.mjs dist",
+    "qa:no-leaks-ocr": "node scripts/check-dist-no-leaks-ocr.mjs dist",
+    "qa:no-indexable-todo": "node scripts/check-dist-no-indexable-todo.mjs dist",
     "qa:no-removed-claims": "node scripts/check-dist-no-removed-claims.mjs dist",
     "qa:sobre-mi-rail": "node scripts/qa-sobre-mi-rail.mjs http://127.0.0.1:4173",
     "qa:sitemap": "SITEMAP_REQUIRE_DIST=1 vitest run src/__tests__/lib/sitemap-gate.test.ts",
@@ -130,6 +133,6 @@
     "dev:local": "bash scripts/start-local.sh"
   },
   "optionalDependencies": {
-    "@rolldown/binding-darwin-arm64": "^1.2.14"
+    "@rolldown/binding-darwin-arm64": "^1.3.3"
   }
 }

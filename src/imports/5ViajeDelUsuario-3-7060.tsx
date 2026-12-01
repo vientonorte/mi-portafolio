@@ -14,7 +14,7 @@ function Footer() {
   return (
     <div className="absolute font-['Roboto:Regular',sans-serif] font-normal h-[48px] leading-[0] left-[calc(7.14%+42.86px)] text-[18px] top-[calc(88.89%+28px)] w-[1560.1px]" data-name="Footer">
       <div className="absolute bottom-0 flex flex-col justify-end left-0 right-[84.74%] text-[#ff6900] top-[54.17%]" style={{ fontVariationSettings: "'wdth' 100" }}>
-        <p className="leading-[normal]">rodrigo.gaete@transvip.cl</p>
+        <p className="leading-[normal]">usuario@ejemplo.cl</p>
       </div>
       <div className="absolute bottom-0 flex flex-col justify-end left-[76.19%] right-0 text-right text-white top-0" style={{ fontVariationSettings: "'wdth' 100" }}>
         <p className="leading-[normal]">Agosto 2023</p>
@@ -36,9 +36,9 @@ export default function Component5ViajeDelUsuario() {
       <div className="absolute font-['Proxima_Nova:Regular',sans-serif] h-[603px] leading-[40px] left-[calc(7.14%+42.86px)] not-italic text-[#333333] text-[24px] top-[calc(33.33%+1px)] w-[500px]">
         <p className="mb-0">
           <span className="font-['Proxima_Nova:Bold',sans-serif] not-italic">{`En la sesión 2 `}</span>como equipo
-          <a className="[text-decoration-skip-ink:none] [text-underline-position:from-font] cursor-pointer decoration-solid underline" href="https://www.figma.com/file/mdWSGYqQtrZvrQhvihoEFt/Taller-Design-Thinking---Sprint-Design-Shopper?type=whiteboard&node-id=0%3A1&t=HIS50Pdhqzuvrg8K-1">
-            <span className="[text-decoration-skip-ink:none] [text-underline-position:from-font] decoration-solid leading-[40px]">{` construimos el viaje del usuario`}</span>
-          </a>
+          <span className="[text-decoration-skip-ink:none] [text-underline-position:from-font]">
+            <span className="[text-decoration-skip-ink:none] [text-underline-position:from-font] leading-[40px]">{` construimos el viaje del usuario`}</span>
+          </span>
           , lo que nos permite visualizar todos los puntos de contacto, desde la conciencia de la existencia de la app hasta el proceso de fidelización.
         </p>
         <p className="mb-0">&nbsp;</p>
