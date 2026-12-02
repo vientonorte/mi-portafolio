@@ -8,6 +8,7 @@
  *   4. Ninguna mención de Edu21 (el cliente solo puede salir como «pyme de mobiliario educacional»).
  *   5. Ningún nombre real de terceros de la lista denegada (scripts/ro-denied-names.json: SOLO hashes sha256,
  *      nunca texto plano). Regla de Rö (17-nov): el portafolio público no muestra nombres reales de otras personas.
+ *   6. Sección #prototipos-carrera: capturas con alt, tamaño y archivo; sin Figma; sin cifras sin fuente (checkCareerPrototypes).
  * Nunca imprime el dato: solo categoría, archivo:línea:columna y un hash corto.
  * Uso: node scripts/check-dist-ro.mjs [dist-ro]
  *      node scripts/check-dist-ro.mjs --names-only <dir>   (solo el chequeo 5; p. ej. dist del apex)
@@ -133,7 +134,7 @@ const DEFAULT_NAMES_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)
  * entradas (p. ej. vaciado por error), el gate sale con código distinto de 0 en ejecución, no solo en una prueba.
  * Al cambiar la lista, subir o bajar este número en el mismo PR.
  */
-export const MIN_DENIED_ENTRIES = 9;
+export const MIN_DENIED_ENTRIES = 16;
 
 let defaultIndex;
 /** Índice de scripts/ro-denied-names.json (solo hashes). Lanza si la lista falta, es inválida o es más corta que `min`. */
@@ -403,6 +404,38 @@ export function checkNamesInDir(dir, index = loadDeniedNames()) {
   return errors;
 }
 
+/**
+ * Sección «Prototipos de trayectoria» (#prototipos-carrera) en dist-ro/index.html:
+ *   - existe y trae al menos MIN_CAREER_SHOTS capturas;
+ *   - cada <img> con alt no vacío, ancho y alto, y src bajo /images/ro-prototipos/ que existe en dist-ro y no está vacío;
+ *   - ningún enlace ni embed de Figma (NAVIGABLE_PROTOTYPES sigue vacío);
+ *   - ninguna cifra sin fuente (92 %, Premio Microsoft, «en producción»).
+ * Nunca imprime el alt ni el texto: solo la posición de la captura y la categoría.
+ */
+export const MIN_CAREER_SHOTS = 12;
+export function checkCareerPrototypes(dist) {
+  const errors = [];
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const start = html.indexOf('id="prototipos-carrera"');
+  if (start < 0) return ['prototipos-carrera: falta la sección #prototipos-carrera'];
+  const end = html.indexOf('</section>', start);
+  const section = html.slice(start, end < 0 ? undefined : end);
+  const imgs = [...section.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  if (imgs.length < MIN_CAREER_SHOTS) errors.push(`prototipos-carrera: ${imgs.length} capturas (mínimo ${MIN_CAREER_SHOTS})`);
+  for (const [i, tag] of imgs.entries()) {
+    const attr = (n) => tag.match(new RegExp(`\\s${n}="([^"]*)"`))?.[1];
+    if (!attr('alt')?.trim()) errors.push(`prototipos-carrera: captura ${i + 1} sin alt`);
+    if (!(Number(attr('width')) > 1 && Number(attr('height')) > 1)) errors.push(`prototipos-carrera: captura ${i + 1} sin width/height`);
+    const src = attr('src') ?? '';
+    const rel = decodeURIComponent(src.split(/[?#]/)[0]).replace(/^\//, '');
+    if (!rel.startsWith('images/ro-prototipos/') || !rel.endsWith('.webp')) errors.push(`prototipos-carrera: captura ${i + 1} fuera de images/ro-prototipos/*.webp`);
+    else if (!fs.existsSync(path.join(dist, rel)) || fs.statSync(path.join(dist, rel)).size === 0) errors.push(`prototipos-carrera: captura ${i + 1} no existe en dist-ro`);
+  }
+  if (/figma\.com|<iframe\b/i.test(section)) errors.push('prototipos-carrera: enlace o embed de Figma en la sección');
+  if (/\b92\s?%|premio\s+microsoft|microsoft\s+award|en\s+producci[oó]n|in\s+production/i.test(section)) errors.push('prototipos-carrera: cifra o afirmación sin fuente');
+  return errors;
+}
+
 export function checkDistRo(dist, { names = loadDeniedNames() } = {}) {
   const errors = [];
   const indexPath = path.join(dist, 'index.html');
@@ -435,7 +468,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   try {
     selfTest();
     loadDeniedNames(); // lista ausente, inválida o corta: lanza
-    errors = namesOnly ? checkNamesInDir(dist) : checkDistRo(dist);
+    errors = namesOnly ? checkNamesInDir(dist) : [...checkDistRo(dist), ...checkCareerPrototypes(dist)];
   } catch (e) {
     console.error(`check-dist-ro: ERROR, falla cerrada: ${e.message}`);
     process.exit(1);
@@ -449,6 +482,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     namesOnly
       ? `check-dist-ro --names-only: ok (${label} sin nombres de terceros de la lista denegada)`
-      : `check-dist-ro: ok (canonical ${RO_ORIGIN}, sin teléfonos, WhatsApp, correos fuera de lista, Edu21 ni nombres de terceros)`,
+      : `check-dist-ro: ok (canonical ${RO_ORIGIN}, sin teléfonos, WhatsApp, correos fuera de lista, Edu21 ni nombres de terceros; prototipos de trayectoria con alt y sin Figma)`,
   );
 }
