@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error — módulo .mjs sin tipos (script de QA)
-import { checkPublic, loadList } from "../../../scripts/check-apex-unredacted-images.mjs";
+import { checkPublic, checkTrees, defaultDirs, loadList } from "../../../scripts/check-apex-unredacted-images.mjs";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const PUBLIC = resolve(__dirname, "../../../public");
@@ -35,9 +35,11 @@ describe("apex: sin originales sin redactar en public/", () => {
     }
   });
 
-  it("public/ real: ningún archivo (con cualquier nombre) tiene el hash de un original, y las rutas existen", () => {
-    const { problems, scanned } = checkPublic(PUBLIC);
-    expect(scanned).toBeGreaterThan(100);
+  it("árbol real: ni public/ ni src/ ni dist/ (si existe) tienen el hash de un original, y las rutas existen", () => {
+    const dirs = defaultDirs();
+    expect(dirs.some((d: string) => d.endsWith("src"))).toBe(true);
+    const { problems, scanned } = checkTrees(dirs, { publicDir: PUBLIC });
+    expect(scanned).toBeGreaterThan(500);
     expect(problems).toEqual([]);
   });
 
@@ -51,6 +53,21 @@ describe("apex: sin originales sin redactar en public/", () => {
     expect(checkPublic(ok, list).problems).toEqual([]);
     const bad = fakePublic({ "a.png": "A", "b.png": "B", "c.png": "C", "otra/copia.webp": "dos" });
     expect(checkPublic(bad, list).problems).toEqual(["X2: original sin redactar en public/otra/copia.webp"]);
+  });
+
+  it("detecta un original en src/ (p. ej. un asset importado) o en un dist", () => {
+    const list = { min: 3, replaced: [
+      { id: "X1", path: "a.png", sha256: sha("uno") },
+      { id: "X2", path: "b.png", sha256: sha("dos") },
+      { id: "X3", path: "c.png", sha256: sha("tres") },
+    ] };
+    const root = fakePublic({ "public/a.png": "A", "public/b.png": "B", "public/c.png": "C", "src/assets/h.png": "tres", "dist/assets/x-1.png": "uno" });
+    const r = checkTrees([join(root, "public"), join(root, "src"), join(root, "dist")], { publicDir: join(root, "public"), list });
+    expect(r.problems).toEqual([
+      "X3: original sin redactar en src/assets/h.png",
+      "X1: original sin redactar en dist/assets/x-1.png",
+    ]);
+    expect(checkTrees([join(root, "public")], { publicDir: join(root, "public"), list }).problems).toEqual([]);
   });
 
   it("falla si falta la ruta redactada (404) o si la lista queda corta (falla cerrado)", () => {
