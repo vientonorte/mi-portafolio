@@ -2,7 +2,7 @@
 // El apex copia public/ completo y empaqueta lo que importa desde src/. Falla si algún archivo de public/, de src/ o de
 // un dist (cualquier nombre, cualquier extensión) tiene el sha256 de un original sin redactar, y si falta alguna de las
 // rutas de public/ que ahora llevan la versión redactada (para no dejar 404). La lista guarda solo hashes. Falla cerrado
-// si la lista queda por debajo del mínimo.
+// si la lista queda por debajo del mínimo y si una carpeta a escanear no existe o está vacía (scanned === 0).
 // Uso: node scripts/check-apex-unredacted-images.mjs [dir ...]   (sin args: public/, src/ y dist/ o dist-ro/ si existen)
 // En CI el paso «Anonimización — dist sin tokens denegados» (check-dist-no-leaks.mjs) lo ejecuta sobre dist.
 import { createHash } from "node:crypto";
@@ -57,12 +57,16 @@ export function checkTrees(dirs, { publicDir, list = loadList() } = {}) {
       continue;
     }
     const base = dirname(resolve(dir));
-    for (const f of walk(dir)) {
+    const files = walk(dir);
+    // Una carpeta vacía no demuestra nada: falla cerrado (p. ej. un dist que no se generó).
+    if (files.length === 0) problems.push(`${relative(base, resolve(dir)) || dir}: 0 archivos escaneados (carpeta vacía)`);
+    for (const f of files) {
       scanned += 1;
       const id = bad.get(sha256File(f));
       if (id) problems.push(`${id}: original sin redactar en ${relative(base, f).split("\\").join("/")}`);
     }
   }
+  if (scanned === 0) problems.push("0 archivos escaneados en total: falla cerrado");
   if (publicDir) {
     for (const r of replaced) {
       if (r.path && !existsSync(join(publicDir, r.path))) problems.push(`${r.id}: falta public/${r.path} (daría 404)`);

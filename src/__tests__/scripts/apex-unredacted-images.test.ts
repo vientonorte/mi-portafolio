@@ -5,6 +5,8 @@ import { basename, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error — módulo .mjs sin tipos (script de QA)
 import { checkPublic, checkTrees, defaultDirs, loadList } from "../../../scripts/check-apex-unredacted-images.mjs";
+// @ts-expect-error — módulo .mjs sin tipos (script de QA)
+import { scanDist } from "../../../scripts/check-dist-no-leaks.mjs";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const PUBLIC = resolve(__dirname, "../../../public");
@@ -81,5 +83,51 @@ describe("apex: sin originales sin redactar en public/", () => {
     const short = fakePublic({ "a.png": "A" });
     expect(checkPublic(short, { min: 3, replaced: [list.replaced[0]] }).problems.join(" ")).toMatch(/falla cerrado/);
     expect(checkPublic(short, { min: 3, replaced: [] }).problems.join(" ")).toMatch(/falla cerrado/);
+  });
+
+  it("falla cerrado cuando no se escaneó ningún archivo (carpeta vacía o inexistente)", () => {
+    const list = { min: 3, replaced: [
+      { id: "X1", path: "a.png", sha256: sha("uno") },
+      { id: "X2", path: "b.png", sha256: sha("dos") },
+      { id: "X3", path: "c.png", sha256: sha("tres") },
+    ] };
+    const empty = mkdtempSync(join(tmpdir(), "apex-empty-"));
+    tmp.push(empty);
+    const r = checkTrees([empty], { list });
+    expect(r.scanned).toBe(0);
+    expect(r.problems.join(" ")).toMatch(/0 archivos escaneados \(carpeta vacía\)/);
+    expect(r.problems.join(" ")).toMatch(/0 archivos escaneados en total/);
+    const gone = checkTrees([join(empty, "no-existe")], { list });
+    expect(gone.problems.join(" ")).toMatch(/no existe/);
+    expect(gone.problems.join(" ")).toMatch(/0 archivos escaneados en total/);
+    expect(checkTrees([], { list }).problems.join(" ")).toMatch(/0 archivos escaneados en total/);
+  });
+
+  it("una carpeta vacía no tapa a otra con un original: ambos problemas salen", () => {
+    const list = { min: 3, replaced: [
+      { id: "X1", path: "a.png", sha256: sha("uno") },
+      { id: "X2", path: "b.png", sha256: sha("dos") },
+      { id: "X3", path: "c.png", sha256: sha("tres") },
+    ] };
+    const empty = mkdtempSync(join(tmpdir(), "apex-empty-"));
+    tmp.push(empty);
+    const full = fakePublic({ "a.png": "uno" });
+    const r = checkTrees([full, empty], { list });
+    expect(r.problems.some((p: string) => p.startsWith("X1: original sin redactar"))).toBe(true);
+    expect(r.problems.some((p: string) => /carpeta vacía/.test(p))).toBe(true);
+  });
+});
+
+describe("check-dist-no-leaks: dist vacío falla cerrado", () => {
+  it("scanDist sobre una carpeta sin archivos devuelve un hallazgo; con archivos limpios, ninguno", () => {
+    const empty = mkdtempSync(join(tmpdir(), "dist-empty-"));
+    tmp.push(empty);
+    const e = scanDist(empty);
+    expect(e.files).toBe(0);
+    expect(e.hits.join(" ")).toMatch(/0 archivos revisados/);
+    const ok = fakePublic({ "index.html": "<p>hola</p>" });
+    const c = scanDist(ok);
+    expect(c.files).toBe(1);
+    expect(c.hits).toEqual([]);
   });
 });

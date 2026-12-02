@@ -90,6 +90,8 @@ export function scanDist(root, deny = new Set(DENY_HASHES)) {
 
   if (!existsSync(root)) throw new Error(`falta ${root}`);
   walk(root);
+  // Falla cerrado: un dist vacío (build que no corrió) no es un dist limpio.
+  if (files === 0) hits.push(`0 archivos revisados en ${root}/ (carpeta vacía)`);
   const casoDir = join(root, "casos");
   if (existsSync(casoDir)) {
     let casoHtml = 0;
