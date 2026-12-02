@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MockupGallery } from "@/components/molecules/MockupGallery";
 import { LanguageProvider } from "@/lib/LanguageContext";
@@ -17,6 +17,12 @@ function renderGallery(props: { maxVisible?: number }) {
     </LanguageProvider>
   );
 }
+
+// El foco vuelve con un setTimeout(0) (de Radix y de la galería). Se vacía antes de cerrar cada test
+// para que ningún timer sobreviva al desmontaje y toque un document ya liberado.
+afterEach(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+});
 
 describe("MockupGallery", () => {
   it("muestra todas las capturas por defecto, sin Ver n capturas más", async () => {
@@ -65,5 +71,44 @@ describe("MockupGallery", () => {
     } finally {
       localStorage.removeItem("language");
     }
+  });
+
+  it("un clic en la lámina abre el lightbox y conserva el nombre «Ampliar imagen»", async () => {
+    const user = userEvent.setup();
+    renderGallery({});
+    const tile = document.querySelectorAll<HTMLElement>("[data-slide]")[1];
+    const open = within(tile).getByRole("button", { name: "Ampliar imagen" });
+    await user.click(open);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Captura B");
+  });
+
+  it("Enter sobre el botón enfocado abre el lightbox", async () => {
+    const user = userEvent.setup();
+    renderGallery({});
+    const open = screen.getAllByRole("button", { name: "Ampliar imagen" })[0];
+    open.focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Captura A");
+  });
+
+  it("el botón de ampliar queda por encima de la imagen (un clic real no cae en la <img>)", () => {
+    renderGallery({});
+    const zOf = (el: Element) => Number(/(?:^|\s)z-\[(\d+)\]/.exec(el.getAttribute("class") ?? "")?.[1] ?? 0);
+    const tile = document.querySelectorAll<HTMLElement>("[data-slide]")[0];
+    const img = tile.querySelector("img") as HTMLImageElement;
+    const button = within(tile).getByRole("button", { name: "Ampliar imagen" });
+    expect(zOf(button)).toBeGreaterThan(zOf(img));
+  });
+
+  it("desmontar justo después de cerrar no deja el foco en un nodo suelto ni lanza errores", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderGallery({});
+    await user.click(screen.getAllByRole("button", { name: "Ampliar imagen" })[0]);
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(document.body);
   });
 });

@@ -16,15 +16,9 @@ import {
 
 const SECTION = "scroll-mt-[calc(var(--header-height)+0.75rem)] py-10 md:py-14";
 const H2 = "text-2xl font-bold tracking-tight text-foreground sm:text-3xl";
-const TODO_CLASS =
-  "mx-0.5 inline rounded-sm border border-dashed border-amber-800/80 bg-amber-100 px-1 py-0.5 font-semibold text-foreground dark:border-amber-200/80 dark:bg-amber-950/70";
-
-function TodoMark({ text }: { text: string }) {
-  return (
-    <strong data-todo="ro" className={TODO_CLASS}>
-      {text}
-    </strong>
-  );
+/** Un marcador [TODO …] es una nota editorial: nunca se pinta; el bloque queda oculto hasta tener contenido. */
+function visibleFindings(findings: readonly string[]): string[] {
+  return findings.filter((finding) => !finding.startsWith("[TODO"));
 }
 
 function slideItems(slides: readonly CasoSlide[]): MockupItem[] {
@@ -154,9 +148,6 @@ export function CasoPiece({ casoSlug, pieceSlug }: { casoSlug: string; pieceSlug
         <div className="mx-auto max-w-3xl px-4">
         <Crumbs casoTitle={caso.title} casoHref={casoHref} pieceTitle={piece.title} />
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{piece.title}</h1>
-        <p className="mt-3">
-          <TodoMark text="[TODO Rö: «Pitch de ventas y simulación» vs «Pitch y herramientas comerciales»]" />
-        </p>
         <PieceNav casoHref={casoHref} nextHref={nextHref} label="Pieza, al inicio" />
 
         <section className={SECTION} aria-labelledby="ficha-heading">
@@ -193,15 +184,7 @@ export function CasoPiece({ casoSlug, pieceSlug }: { casoSlug: string; pieceSlug
           </h2>
           <ol className="mt-4 list-decimal space-y-3 pl-5 text-base leading-relaxed">
             {piece.process.map((step) => (
-              <li key={step}>
-                {step}
-                {step.includes("24 y el 25 de febrero") ? (
-                  <span className="mt-2 flex flex-col items-start gap-2">
-                    <TodoMark text="[TODO Rö: ¿febrero de 2023?]" />
-                    <TodoMark text="[TODO Rö: ¿se mantiene Google Meet?]" />
-                  </span>
-                ) : null}
-              </li>
+              <li key={step}>{step}</li>
             ))}
           </ol>
         </section>
@@ -215,9 +198,6 @@ export function CasoPiece({ casoSlug, pieceSlug }: { casoSlug: string; pieceSlug
             <p className="mt-2 text-sm text-foreground">
               {piece.slides.length} láminas de una selección. No es el archivo completo.
             </p>
-            <p className="mt-3">
-              <TodoMark text="[TODO Rö: pasos de los 3 diagramas raster]" />
-            </p>
           </div>
           <MockupGallery mockups={slideItems(piece.slides)} language="es" embedded columns={2} />
         </section>
@@ -228,16 +208,8 @@ export function CasoPiece({ casoSlug, pieceSlug }: { casoSlug: string; pieceSlug
             Hallazgos
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-base leading-relaxed">
-            {piece.findings.map((finding) => (
-              <li key={finding}>
-                {finding.startsWith("[TODO") ? <TodoMark text={finding} /> : finding}
-                {finding.includes("el kit reúne") ? (
-                  <>
-                    {" "}
-                    <TodoMark text="[TODO Rö: ¿el kit comercial incluye más piezas?]" />
-                  </>
-                ) : null}
-              </li>
+            {visibleFindings(piece.findings).map((finding) => (
+              <li key={finding}>{finding}</li>
             ))}
           </ul>
         </section>

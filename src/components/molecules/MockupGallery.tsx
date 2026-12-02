@@ -94,7 +94,8 @@ function MockupTile({
             if (buttonRef.current) onOpen(buttonRef.current);
           }}
           data-slide-open
-          className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          // z-[2]: la <img> de ResponsiveImage es relative z-[1]; sin esto tapa el botón y un clic real no llega.
+          className="absolute inset-0 z-[2] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           aria-label={expandLabel}
         >
           <span className="sr-only">{viewOfLabel}</span>
