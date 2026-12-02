@@ -1,7 +1,7 @@
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error — módulo .mjs sin tipos (script de QA)
 import { checkPublic, checkTrees, defaultDirs, loadList } from "../../../scripts/check-apex-unredacted-images.mjs";
@@ -52,7 +52,7 @@ describe("apex: sin originales sin redactar en public/", () => {
     const ok = fakePublic({ "a.png": "A", "b.png": "B", "c.png": "C" });
     expect(checkPublic(ok, list).problems).toEqual([]);
     const bad = fakePublic({ "a.png": "A", "b.png": "B", "c.png": "C", "otra/copia.webp": "dos" });
-    expect(checkPublic(bad, list).problems).toEqual(["X2: original sin redactar en public/otra/copia.webp"]);
+    expect(checkPublic(bad, list).problems).toEqual([`X2: original sin redactar en ${basename(bad)}/otra/copia.webp`]);
   });
 
   it("detecta un original en src/ (p. ej. un asset importado) o en un dist", () => {
