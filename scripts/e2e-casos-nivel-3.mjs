@@ -44,6 +44,27 @@ try {
   if (!/noindex/i.test(robots || "")) fail(`pieza indexable: ${robots}`);
   if ((await page.locator("body").innerText()).match(/edu[ _-]?21/i)) fail("el nombre del cliente aparece en la pieza");
 
+  const bodyText = await page.locator("body").innerText();
+  if (/\bTODO\b/.test(bodyText)) fail("texto «TODO» visible en la pieza");
+
+  // Clic real con el mouse en el centro de la lámina: debe abrir el lightbox (la <img> no puede taparlo).
+  const tile = page.locator("[data-slide]").nth(1);
+  await tile.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600); // deja terminar la animación de entrada
+  const box = await tile.locator("[data-slide-open]").boundingBox();
+  if (!box) fail("no hay caja del botón de la lámina");
+  else {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const mouseDialog = page.locator('[role="dialog"]');
+    try {
+      await mouseDialog.waitFor({ state: "visible", timeout: 5000 });
+      await page.keyboard.press("Escape");
+      await mouseDialog.waitFor({ state: "hidden", timeout: 5000 });
+    } catch {
+      fail("un clic real en el centro de la lámina no abrió el lightbox");
+    }
+  }
+
   const trigger = page.locator("[data-slide] button").first();
   await trigger.focus();
   await page.keyboard.press("Enter");
