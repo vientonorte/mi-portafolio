@@ -1,3 +1,5 @@
+import { CONTACT_RESPONSE_SLA } from "../../../../components/molecules/PrivacyNotice";
+
 export const valueArsenal = {
       badge: 'Prueba social navegable',
       title: 'Evidencia que puedes abrir ahora',
@@ -74,7 +76,7 @@ export const valueCarousel = {
           metrics: [
             { value: '3', label: 'Modalidades' },
             { value: '4', label: 'Pasos' },
-            { value: '<24 h', label: 'Respuesta' },
+            { value: CONTACT_RESPONSE_SLA, label: 'Respuesta' },
           ],
           cta: 'Iniciar onboarding',
           ctaSecondary: 'Probar árbol de decisión',
