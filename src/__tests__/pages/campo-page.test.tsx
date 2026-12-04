@@ -236,7 +236,7 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(credit!.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("video v4.3: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
+  it("video v4.4: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
     expect(CAMPO_VIDEO).not.toBeNull();
     const v = doc.querySelector("#video video")!;
     expect(v).not.toBeNull();
@@ -244,9 +244,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(v.hasAttribute("autoplay")).toBe(false);
     expect(v.hasAttribute("loop")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
-    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.3.webp");
+    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.4.webp");
     expect(v.getAttribute("aria-label")).toMatch(/21 segundos/);
-    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.3.mp4");
+    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.4.mp4");
     const tracks = [...v.querySelectorAll("track")];
     expect(tracks.map((t) => [t.getAttribute("srclang"), t.getAttribute("kind"), t.hasAttribute("default")])).toEqual([
       ["es", "subtitles", true],
@@ -271,17 +271,17 @@ describe("/campo/ prerender (react-dom/server)", () => {
   });
 
   it("archivos del video: mp4 ≤ 3 MB, poster y VTT existen; VTT con el texto del guion («Docs», no «DOX»), cues en orden y ≤ 21 s", () => {
-    const size = statSync(resolve(root, "public/videos/campo-20s-horizontal-v4.3.mp4")).size;
+    const size = statSync(resolve(root, "public/videos/campo-20s-horizontal-v4.4.mp4")).size;
     expect(size).toBeLessThanOrEqual(3 * 1024 * 1024);
-    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster-v4.3.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster-v4.4.webp"))).toBe(true);
     const cues = (lang: "es" | "en") => {
-      const vtt = readFileSync(resolve(root, `public/videos/campo-20s-v4.3.${lang}.vtt`), "utf8");
+      const vtt = readFileSync(resolve(root, `public/videos/campo-20s-v4.4.${lang}.vtt`), "utf8");
       expect(vtt.startsWith(`WEBVTT\nLanguage: ${lang}`)).toBe(true);
       const toS = (t: string) => {
         const [h, m, rest] = t.split(":");
         return Number(h) * 3600 + Number(m) * 60 + Number(rest);
       };
-      return [...vtt.matchAll(/(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})\n([^\n]+)/g)].map((m) => ({
+      return [...vtt.matchAll(/(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})(?:[^\n]*)\n([^\n]+)/g)].map((m) => ({
         start: toS(m[1]),
         end: toS(m[2]),
         text: m[3],

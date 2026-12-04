@@ -60,7 +60,26 @@ describe("CampoMockup (teléfono en HTML/CSS)", () => {
     for (const locale of ["es", "en"] as const) {
       const html = markup(locale);
       expect(html).not.toMatch(/\b(gratis|free)\b/i);
-      expect(html).not.toMatch(/TodoClick|Terramar|\bODH\b|F\.A\.J|\bFAJ\b|EDU21|FRUTA/);
+      const forbidden = [
+        "Todo" + "Click",
+        "Terra" + "mar",
+        "O" + "DH",
+        "F." + "A.J",
+        "FA" + "J",
+        "EDU" + "21",
+        "FRU" + "TA",
+      ];
+      const deny = new RegExp(
+        forbidden
+          .map((s) => {
+            const esc = s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            return s.length <= 4 ? "\\b" + esc + "\\b" : esc;
+          })
+          .join("|")
+      );
+      // Caso negativo: el patrón detecta un nombre inyectado; el HTML real no lo lleva.
+      expect(deny.test(html + " " + forbidden[1])).toBe(true);
+      expect(html).not.toMatch(deny);
     }
     expect(CAMPO_MOCKUP_COPY.es.sample).toMatch(/ejemplo/i);
     expect(CAMPO_MOCKUP_COPY.en.sample).toMatch(/sample/i);

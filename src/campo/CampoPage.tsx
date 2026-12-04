@@ -3,6 +3,7 @@ import { Navigation } from "../components/organisms/Navigation";
 import Footer from "../components/Footer";
 import { Breadcrumbs } from "../components/molecules/Breadcrumbs";
 import { CampoMockup } from "./CampoMockup";
+import { CampoVideoPlayer } from "./CampoVideo";
 import { assetUrl, SECTION_TITLE_CLASS } from "../components/marketing";
 import { trackEvent } from "../vn-core/analytics/fo-events";
 import { cn } from "../lib/utils";
@@ -342,20 +343,12 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 {t.videoCopy.heading}
               </h2>
               <figure className="m-0 mt-6">
-                <video
-                  controls
-                  playsInline
-                  preload="none"
-                  poster={assetUrl(CAMPO_VIDEO.poster)}
-                  width={CAMPO_VIDEO.width}
-                  height={CAMPO_VIDEO.height}
-                  aria-label={t.ui.videoAlt}
+                <CampoVideoPlayer
+                  video={CAMPO_VIDEO}
+                  locale={locale}
+                  label={t.ui.videoAlt}
                   className="h-auto w-full rounded-xl border border-border"
-                >
-                  <source src={assetUrl(CAMPO_VIDEO.src)} type="video/mp4" />
-                  <track kind="subtitles" srcLang="es" label="Español" src={assetUrl(CAMPO_VIDEO.captions.es)} default={locale === "es"} />
-                  <track kind="subtitles" srcLang="en" label="English" src={assetUrl(CAMPO_VIDEO.captions.en)} default={locale === "en"} />
-                </video>
+                />
                 <figcaption className="mt-3 text-sm text-muted-foreground">
                   <span className="block">{t.ui.videoNote}</span>
                   <span className="mt-1 block">{t.videoCopy.transcript}</span>

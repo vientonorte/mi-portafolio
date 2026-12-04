@@ -181,9 +181,9 @@ export const CAMPO_CONTACT = {
 } as const;
 
 /**
- * Video horizontal de Campo (v4.3, 21 s con el crédito final; 1920×1080, H.264 faststart). Sin voz: solo la
- * música original de Viento Norte y el texto del guion quemado en pantalla (el mismo de los subtítulos en español).
- * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.3.mp4, recodificado para web). El crédito de la música
+ * Video horizontal de Campo (v4.4, 21 s con el crédito final; 1920×1080, H.264 faststart). Sin voz: solo la
+ * música original de Viento Norte y subtítulos WebVTT (sin texto quemado en el vídeo).
+ * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.4.mp4, recodificado para web). El crédito de la música
  * se muestra junto al video y en el pie.
  * Subtítulos WebVTT en español e inglés (traducción fiel); los tiempos no cambian respecto de la versión anterior.
  * Sin autoplay, con controles, poster y preload="none". Publicar #419 publica este video en producción.
@@ -196,11 +196,11 @@ export interface CampoVideo {
   captions: { es: string; en: string };
 }
 export const CAMPO_VIDEO: CampoVideo | null = {
-  src: "videos/campo-20s-horizontal-v4.3.mp4",
-  poster: "images/campo/campo-video-poster-v4.3.webp",
+  src: "videos/campo-20s-horizontal-v4.4.mp4",
+  poster: "images/campo/campo-video-poster-v4.4.webp",
   width: 1920,
   height: 1080,
-  captions: { es: "videos/campo-20s-v4.3.es.vtt", en: "videos/campo-20s-v4.3.en.vtt" },
+  captions: { es: "videos/campo-20s-v4.4.es.vtt", en: "videos/campo-20s-v4.4.en.vtt" },
 };
 
 export const CAMPO_VIDEO_COPY = {
@@ -228,7 +228,7 @@ export const CAMPO_UI = {
   mockupAlt:
     "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio.",
   videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, los datos quedan estandarizados y completos, y Viento Norte no guarda la data. Las exportaciones están en desarrollo.",
-  videoNote: "Sin voz: música y texto en pantalla, con subtítulos en español.",
+  videoNote: "Sin voz: música y subtítulos en español.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */

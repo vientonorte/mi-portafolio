@@ -125,12 +125,12 @@ describe("/en/campo/ video", () => {
     expect(v.hasAttribute("autoplay")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
     expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
-    expect(v.getAttribute("aria-label")).toMatch(/music and on-screen text in Spanish, with English subtitles/);
+    expect(v.getAttribute("aria-label")).toMatch(/music, in Spanish, with English subtitles/);
     expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
       ["es", false],
       ["en", true],
     ]);
-    expect(doc.querySelector("#video figcaption")!.textContent).toContain("No voiceover: music and on-screen text in Spanish, with English subtitles.");
+    expect(doc.querySelector("#video figcaption")!.textContent).toContain("No voiceover: music, with English subtitles.");
     expect(visibleText(doc.querySelector("#video [data-campo-video-credit]")!)).toBe(
       "Music: original Viento Norte"
     );
