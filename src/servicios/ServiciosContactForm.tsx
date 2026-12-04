@@ -7,8 +7,7 @@ import {
   CONTACT_SUCCESS_MESSAGE,
   CONTACT_SUCCESS_MESSAGE_EN,
   PrivacyNotice,
-} from "../components/molecules/PrivacyNotice";
-import { track } from "../lib/track";
+} from "../components/molecules/PrivacyNotice";import { track } from "../lib/track";
 import { trackFormLead } from "../lib/form-lead";
 import {
   buildServiciosPayload,
@@ -106,13 +105,12 @@ export function ServiciosContactForm({
       document.getElementById(ids[firstInvalid])?.focus();
       return;
     }
-    setStatus({ kind: "sending", text: copy.statusSending });
-    try {
+    setStatus({ kind: "sending", text: copy.statusSending });    try {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          buildServiciosPayload(values, source, undefined, formStartedAt.current)
+          buildServiciosPayload(values, source, undefined, formStartedAt.current, locale)
         ),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -133,8 +131,7 @@ export function ServiciosContactForm({
       track("form_submit", { status: "error" });
       setStatus({
         kind: "error",
-        text: copy.statusError(CONTACT_EMAIL),
-      });
+        text: copy.statusError(CONTACT_EMAIL),      });
     }
   };
 
@@ -164,14 +161,12 @@ export function ServiciosContactForm({
     >
       <input type="hidden" name="source" value={source} />
       <p id={`${uid}-required-note`} className="text-sm text-muted-foreground">
-        {copy.requiredNote}
-      </p>
+        {copy.requiredNote}      </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.nombre} className={labelClass}>
-            {copy.name}
-          </label>
+            {copy.name}          </label>
           <Input {...fieldProps("nombre")} autoComplete="name" required className={controlClass} />
           {errors.nombre && (
             <p id={errorId("nombre")} className={errorClass}>
@@ -181,8 +176,7 @@ export function ServiciosContactForm({
         </div>
         <div>
           <label htmlFor={ids.correo} className={labelClass}>
-            {copy.email}
-          </label>
+            {copy.email}          </label>
           <Input
             {...fieldProps("correo")}
             type="email"
@@ -201,8 +195,7 @@ export function ServiciosContactForm({
 
       <div>
         <label htmlFor={ids.empresa} className={labelClass}>
-          {copy.company} <span className="font-normal text-muted-foreground">{copy.optional}</span>
-        </label>
+          {copy.company} <span className="font-normal text-muted-foreground">{copy.optional}</span>        </label>
         <Input id={ids.empresa} name="empresa" autoComplete="organization" className={controlClass} />
       </div>
 
@@ -214,8 +207,7 @@ export function ServiciosContactForm({
         aria-describedby={intentError ? errorId("intent") : undefined}
         className="min-w-0 space-y-2 rounded-md focus:outline-2 focus:outline-offset-2 focus:outline-primary"
       >
-        <legend className={labelClass}>{copy.intentLegend}</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <legend className={labelClass}>{copy.intentLegend}</legend>        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {intents.map((opt) => {
             const selected = intent === opt;
             return (
@@ -254,8 +246,7 @@ export function ServiciosContactForm({
           {copy.detail}
         </label>
         <p id={`${ids.detalle}-hint`} className="mt-1 text-sm text-muted-foreground">
-          {copy.detailHint}
-        </p>
+          {copy.detailHint}        </p>
         <Textarea
           {...fieldProps("detalle")}
           aria-describedby={cn(`${ids.detalle}-hint`, errors.detalle && errorId("detalle"))}
@@ -289,8 +280,7 @@ export function ServiciosContactForm({
             className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[color:var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <label htmlFor={ids.consent} className="text-sm leading-snug text-foreground">
-            {copy.consent}
-          </label>
+            {copy.consent}          </label>
         </div>
         {errors.consent && (
           <p id={errorId("consent")} className={errorClass}>
@@ -309,7 +299,6 @@ export function ServiciosContactForm({
       </Button>
 
       <PrivacyNotice locale={locale} />
-
       <p
         role="status"
         aria-live="polite"

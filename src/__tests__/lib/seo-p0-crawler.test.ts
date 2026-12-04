@@ -77,6 +77,7 @@ describe("SEO P0 · sitemap HTTP only (canon 2026-09-27)", () => {
       "https://vientonorte.io/",
       "https://vientonorte.io/campo/",
       "https://vientonorte.io/contacto/",
+      "https://vientonorte.io/en/campo/",
       "https://vientonorte.io/nosotros/",
       "https://vientonorte.io/noticias/",
       "https://vientonorte.io/noticias/accesibilidad-transvip/",

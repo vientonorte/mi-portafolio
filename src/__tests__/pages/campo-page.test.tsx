@@ -171,7 +171,10 @@ describe("/campo/ prerender (react-dom/server)", () => {
     const text = doc.body.textContent!;
     expect(text).toMatch(/a cotizar/i);
     expect(text).not.toMatch(/US\$|USD|CLP|UF\b|\$\s?\d|\d+\s?%|testimonio|clientes que confían/i);
-    expect(doc.querySelector("main img")).toBeNull();
+    // única imagen: la captura real de la app (Estudios), sin datos de personas
+    const imgs = [...doc.querySelectorAll("main img")];
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].getAttribute("src")).toContain("images/campo/estudios-app-560.webp");
   });
 
   it("si menciona export o envío cifrado desde el celular, lo marca en desarrollo", () => {

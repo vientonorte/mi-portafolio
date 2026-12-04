@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from "react";
 import { Navigation } from "../components/organisms/Navigation";
 import Footer from "../components/Footer";
 import { Breadcrumbs } from "../components/molecules/Breadcrumbs";
+import { DeviceMockup } from "../components/molecules/DeviceMockup";
 import { assetUrl, SECTION_TITLE_CLASS } from "../components/marketing";
 import { trackEvent } from "../vn-core/analytics/fo-events";
 import { cn } from "../lib/utils";
@@ -13,19 +14,8 @@ import {
   CONTACT_EMAIL,
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
-import {
-  CAMPO_ACTORS,
-  CAMPO_AUDIENCE,
-  CAMPO_CONTACT,
-  CAMPO_EVENTS,
-  CAMPO_HERO,
-  CAMPO_PRIVACY,
-  CAMPO_STEPS,
-  CAMPO_TERMS,
-  CAMPO_VIDEO,
-  CAMPO_VIDEO_COPY,
-  CAMPO_VOICE_CREDIT,
-} from "./campo-content";
+import { CAMPO_EVENTS, CAMPO_MOCKUP, CAMPO_VIDEO } from "./campo-content";
+import { campoCopy, type CampoLocale } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent, campoNavLinks } from "./campo-helpers";
 
@@ -45,14 +35,15 @@ function prefersReducedMotion(): boolean {
  * El CTA lleva al formulario de esta página, que envía al relay existente (contact.vientonorte.io) con
  * source = "campo" y una intención propia de Campo. No hace falta tocar el worker.
  */
-export function CampoPage() {
+export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
+  const t = campoCopy(locale);
   const [intent, setIntent] = useState<ServiciosIntentValue>(CAMPO_INTENTS[0]);
   const [announcement, setAnnouncement] = useState("");
 
   const goToForm = (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     setIntent(CAMPO_INTENTS[0]);
-    setAnnouncement(`Opción seleccionada en el formulario: ${CAMPO_INTENTS[0]}.`);
+    setAnnouncement(t.ui.announcement(t.intentLabels[CAMPO_INTENTS[0]] ?? CAMPO_INTENTS[0]));
     const target = document.getElementById("contacto");
     target?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     try {
@@ -66,7 +57,7 @@ export function CampoPage() {
   return (
     <>
       <a href="#main" className="skip-link">
-        Ir al contenido principal
+        {t.ui.skipLink}
       </a>
       <Navigation staticLinks={campoNavLinks()} staticHomeHref={homeHref()} staticEnglishHref={homeHref()} />
       <main
@@ -89,23 +80,23 @@ export function CampoPage() {
           <div className="container mx-auto max-w-6xl px-4">
             <Breadcrumbs
               className="mb-6 [&_a]:text-[#1B1B1B] [&_a]:underline [&_span]:text-[#1B1B1B] [&_svg]:text-[#1B1B1B]"
-              links={[{ label: "Inicio", href: homeHref() }, { label: "Campo", current: true }]}
+              links={[{ label: t.ui.breadcrumbHome, href: homeHref() }, { label: t.ui.breadcrumbCurrent, current: true }]}
             />
             <div className="grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
               <div>
-                <p className="text-sm font-bold uppercase tracking-[0.14em]">{CAMPO_HERO.eyebrow}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.14em]">{t.hero.eyebrow}</p>
                 <h1
                   id="campo-heading"
                   className="mt-4 text-4xl font-bold leading-[1.08] tracking-tight font-[family-name:var(--font-chillax)] sm:text-5xl"
                 >
-                  {CAMPO_HERO.h1}
+                  {t.hero.h1}
                 </h1>
                 <p className="mt-4 text-2xl font-bold leading-snug font-[family-name:var(--font-chillax)]">
-                  {CAMPO_HERO.lead}
+                  {t.hero.lead}
                 </p>
-                <p className="mt-3 max-w-xl text-lg">{CAMPO_HERO.sub}</p>
-                <p className="mt-1 max-w-xl text-lg">{CAMPO_HERO.audience}</p>
-                <p className="mt-3 max-w-xl text-base font-medium">{CAMPO_HERO.custody}</p>
+                <p className="mt-3 max-w-xl text-lg">{t.hero.sub}</p>
+                <p className="mt-1 max-w-xl text-lg">{t.hero.audience}</p>
+                <p className="mt-3 max-w-xl text-base font-medium">{t.hero.custody}</p>
                 <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
                   <a
                     href="#contacto"
@@ -114,7 +105,7 @@ export function CampoPage() {
                     data-campo-cta="hablemos"
                     data-campo-pos="hero"
                   >
-                    {CAMPO_HERO.ctaPrimary}
+                    {t.hero.ctaPrimary}
                   </a>
                   <a
                     href="#privacidad"
@@ -122,11 +113,11 @@ export function CampoPage() {
                     data-campo-cta="privacidad"
                     data-campo-pos="hero"
                   >
-                    {CAMPO_HERO.ctaSecondary}
+                    {t.hero.ctaSecondary}
                   </a>
                 </div>
                 <p className="mt-5 inline-flex min-h-8 items-center rounded-full border-2 border-[#1B1B1B] px-3 text-sm font-bold">
-                  {CAMPO_HERO.priceChip}
+                  {t.hero.priceChip}
                 </p>
               </div>
               <CampoRouteMap className="mx-auto w-full max-w-[22rem] md:max-w-none" />
@@ -143,11 +134,11 @@ export function CampoPage() {
         >
           <div className="container mx-auto max-w-6xl px-4">
             <h2 id="actores-heading" className={H2.replace("text-foreground", "text-[#1B1B1B]")}>
-              {CAMPO_ACTORS.heading}
+              {t.actors.heading}
             </h2>
-            <p className="mt-2 text-base">{CAMPO_ACTORS.intro}</p>
+            <p className="mt-2 text-base">{t.actors.intro}</p>
             <ol className="m-0 mt-8 grid list-none gap-4 p-0 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-stretch md:gap-3">
-              {CAMPO_ACTORS.items.flatMap((actor, i) => {
+              {t.actors.items.flatMap((actor, i) => {
                 const node = (
                   <li
                     key={actor.title}
@@ -169,7 +160,7 @@ export function CampoPage() {
                     <p className="mt-1 text-sm">{actor.body}</p>
                   </li>
                 );
-                if (i === CAMPO_ACTORS.items.length - 1) return [node];
+                if (i === t.actors.items.length - 1) return [node];
                 return [
                   node,
                   <li
@@ -203,16 +194,16 @@ export function CampoPage() {
           data-section="privacidad"
         >
           <div className="container mx-auto max-w-6xl px-4">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-muted-foreground">Lo central de Campo</p>
+            <p className="text-sm font-bold uppercase tracking-[0.14em] text-muted-foreground">{t.ui.privacyEyebrow}</p>
             <h2 id="privacidad-heading" className={cn(H2, "mt-2 sm:text-4xl")}>
-              {CAMPO_PRIVACY.heading}
+              {t.privacy.heading}
             </h2>
             <p className="mt-3 text-xl font-bold text-foreground font-[family-name:var(--font-chillax)]">
-              {CAMPO_PRIVACY.lead}
+              {t.privacy.lead}
             </p>
-            <p className="mt-2 text-base text-muted-foreground">{CAMPO_PRIVACY.intro}</p>
+            <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>
             <ul className="m-0 mt-8 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              {CAMPO_PRIVACY.items.map((item, i) => (
+              {t.privacy.items.map((item, i) => (
                 <li
                   key={item.title}
                   className={cn(
@@ -234,7 +225,7 @@ export function CampoPage() {
               ))}
             </ul>
             <p className="mt-6 text-sm text-muted-foreground" data-campo-roadmap>
-              {CAMPO_PRIVACY.roadmap}
+              {t.privacy.roadmap}
             </p>
           </div>
         </section>
@@ -242,11 +233,11 @@ export function CampoPage() {
         <section id="como-funciona" aria-labelledby="como-funciona-heading" className={cn(SECTION, "bg-background")}>
           <div className="container mx-auto max-w-6xl px-4">
             <h2 id="como-funciona-heading" className={H2}>
-              {CAMPO_STEPS.heading}
+              {t.steps.heading}
             </h2>
-            <p className="mt-2 text-base text-muted-foreground">{CAMPO_STEPS.intro}</p>
+            <p className="mt-2 text-base text-muted-foreground">{t.steps.intro}</p>
             <ol className="m-0 mt-8 grid list-none gap-6 p-0 md:grid-cols-3">
-              {CAMPO_STEPS.items.map((step, i) => (
+              {t.steps.items.map((step, i) => (
                 <li key={step.title} className={cn(CARD, "flex flex-col items-center text-center")} data-step={i + 1}>
                   <span className="relative">
                     <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[2.5px] border-[#1B1B1B] bg-[#FF931E]">
@@ -260,14 +251,41 @@ export function CampoPage() {
                     </span>
                   </span>
                   <h3 className="mt-4 text-lg font-bold text-foreground">
-                    <span className="sr-only">Paso {i + 1}: </span>
+                    <span className="sr-only">{t.ui.stepPrefix} {i + 1}: </span>
                     {step.title}
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
                 </li>
               ))}
             </ol>
-            <p className="mt-6 text-sm text-muted-foreground">{CAMPO_STEPS.note}</p>
+            <p className="mt-6 text-sm text-muted-foreground">{t.steps.note}</p>
+          </div>
+        </section>
+
+        {/* Pantalla real de la app (Estudios), sin datos de personas. */}
+        <section
+          id="asi-se-ve"
+          aria-labelledby="asi-se-ve-heading"
+          className={cn(SECTION, "border-t border-border/40 bg-[#FFF3E3] text-[#1B1B1B]")}
+          data-section="mockup"
+        >
+          <div className="container mx-auto max-w-6xl px-4">
+            <div className="grid items-center gap-8 md:grid-cols-[minmax(0,26rem)_auto] md:justify-center md:gap-16">
+              <div>
+                <h2 id="asi-se-ve-heading" className={H2.replace("text-foreground", "text-[#1B1B1B]")}>
+                  {t.ui.mockupHeading}
+                </h2>
+                <p className="mt-3 max-w-xl text-base">{t.ui.mockupCaption}</p>
+              </div>
+              <DeviceMockup
+                variant="phone"
+                src={assetUrl(CAMPO_MOCKUP.src)}
+                alt={t.ui.mockupAlt}
+                glow={false}
+                loading="lazy"
+                className="max-w-[240px] md:max-w-[260px]"
+              />
+            </div>
           </div>
         </section>
 
@@ -278,10 +296,10 @@ export function CampoPage() {
         >
           <div className="container mx-auto max-w-6xl px-4">
             <h2 id="para-quien-heading" className={H2}>
-              {CAMPO_AUDIENCE.heading}
+              {t.audience.heading}
             </h2>
             <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-              {CAMPO_AUDIENCE.items.map((item) => (
+              {t.audience.items.map((item) => (
                 <li key={item.title} className={CARD} data-audience={item.title}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
@@ -300,7 +318,7 @@ export function CampoPage() {
           >
             <div className="container mx-auto max-w-4xl px-4">
               <h2 id="video-heading" className={H2}>
-                {CAMPO_VIDEO_COPY.heading}
+                {t.videoCopy.heading}
               </h2>
               <figure className="m-0 mt-6">
                 <video
@@ -310,12 +328,12 @@ export function CampoPage() {
                   poster={assetUrl(CAMPO_VIDEO.poster)}
                   width={CAMPO_VIDEO.width}
                   height={CAMPO_VIDEO.height}
-                  aria-label={CAMPO_VIDEO.alt}
+                  aria-label={t.ui.videoAlt}
                   className="h-auto w-full rounded-xl border border-border"
                 >
                   <source src={assetUrl(CAMPO_VIDEO.src)} type="video/mp4" />
                 </video>
-                <figcaption className="mt-3 text-sm text-muted-foreground">{CAMPO_VIDEO_COPY.transcript}</figcaption>
+                <figcaption className="mt-3 text-sm text-muted-foreground">{t.videoCopy.transcript}</figcaption>
               </figure>
             </div>
           </section>
@@ -324,10 +342,10 @@ export function CampoPage() {
         <section id="como-trabajamos" aria-labelledby="como-trabajamos-heading" className={cn(SECTION, "border-t border-border/40 bg-background")}>
           <div className="container mx-auto max-w-6xl px-4">
             <h2 id="como-trabajamos-heading" className={H2}>
-              {CAMPO_TERMS.heading}
+              {t.terms.heading}
             </h2>
             <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-              {CAMPO_TERMS.items.map((item) => (
+              {t.terms.items.map((item) => (
                 <li key={item.title} className={CARD}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
@@ -335,7 +353,7 @@ export function CampoPage() {
               ))}
             </ul>
             <p className="mt-6 text-sm font-medium text-foreground" data-campo-status>
-              {CAMPO_TERMS.status}
+              {t.terms.status}
             </p>
           </div>
         </section>
@@ -347,9 +365,9 @@ export function CampoPage() {
         >
           <div className="container mx-auto max-w-3xl px-4">
             <h2 id="contacto-heading" className={H2}>
-              {CAMPO_CONTACT.heading}
+              {t.contact.heading}
             </h2>
-            <p className="mt-2 text-base text-muted-foreground">{CAMPO_CONTACT.intro}</p>
+            <p className="mt-2 text-base text-muted-foreground">{t.contact.intro}</p>
             {/* Los campos de texto del formulario compartido usan --input: transparent (sin borde visible). Aquí se les da borde #767676 (≥ 3:1) solo en /campo/. */}
             <div
               className="mt-8 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8 [&_input:not([type=radio]):not([type=checkbox])]:border-[#767676] [&_textarea]:border-[#767676]"
@@ -361,13 +379,15 @@ export function CampoPage() {
                 announcement={announcement}
                 source={CAMPO_SOURCE}
                 intents={CAMPO_INTENTS}
+                locale={locale}
+                intentLabels={t.intentLabels}
                 ctaClassName={CAMPO_CTA_CLASS}
               />
             </div>
             <p className="mt-6 text-sm text-muted-foreground">
-              ¿Prefieres el correo? Escríbenos a{" "}
+              {t.ui.mailPrompt}{" "}
               <a
-                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Campo · app de terreno")}`}
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.ui.mailSubject)}`}
                 className="font-medium text-foreground underline underline-offset-2 hover:text-primary"
                 data-campo-cta="correo"
                 data-campo-pos="contacto"
@@ -386,8 +406,8 @@ export function CampoPage() {
             className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC]"
             data-campo-voice-credit
           >
-            {CAMPO_VOICE_CREDIT.intro}
-            {CAMPO_VOICE_CREDIT.items.map((item) => (
+            {t.voiceCredit.intro}
+            {t.voiceCredit.items.map((item) => (
               <span key={item.href}>
                 {" · "}
                 <a
@@ -397,7 +417,7 @@ export function CampoPage() {
                   className="underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] focus-visible:ring-[#E8E5DF]"
                 >
                   {item.label}
-                  <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                  <span className="sr-only">{t.ui.newTab}</span>
                 </a>
               </span>
             ))}

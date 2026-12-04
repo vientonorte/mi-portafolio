@@ -191,6 +191,8 @@
               privacidad: path.resolve(__dirname, 'privacidad/index.html'),
               // /campo/: landing de Campo (SEO/SEM), prerenderizada (scripts/prerender-servicios.mjs).
               campo: path.resolve(__dirname, 'campo/index.html'),
+              // /en/campo/: versión en inglés de la landing de Campo (mismo entry-server con locale=en).
+              campoEn: path.resolve(__dirname, 'en/campo/index.html'),
               // Plantilla de rubros (P4): no se publica tal cual. scripts/prerender-servicios.mjs genera
               // dist/servicios/<slug>/index.html por entrada de src/data/rubros.json y borra dist/rubros/.
               rubros: path.resolve(__dirname, 'rubros/index.html'),

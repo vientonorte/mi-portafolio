@@ -37,15 +37,13 @@ export function PrivacyNotice({
   const en = locale === "en";
   return (
     <p id={id} className={cn("text-xs leading-relaxed text-muted-foreground", className)} data-privacy-notice>
-      {en ? PRIVACY_NOTICE_BEFORE_EN : PRIVACY_NOTICE_BEFORE}
-      <a
+      {en ? PRIVACY_NOTICE_BEFORE_EN : PRIVACY_NOTICE_BEFORE}      <a
         href={sitePrivacyHref()}
         className="text-primary underline underline-offset-2 hover:opacity-90"
         data-privacy-link
       >
         {en ? PRIVACY_NOTICE_LINK_EN : PRIVACY_NOTICE_LINK}
       </a>
-      {en ? PRIVACY_NOTICE_AFTER_EN : PRIVACY_NOTICE_AFTER}
-    </p>
+      {en ? PRIVACY_NOTICE_AFTER_EN : PRIVACY_NOTICE_AFTER}    </p>
   );
 }

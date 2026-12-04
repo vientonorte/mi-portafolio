@@ -13,10 +13,14 @@
     <title>Campo: app de recolección de datos de terreno · Viento Norte</title>
     <meta name="description" content="App web para el trabajo de campo: el protocolo se aplica parejo en terreno y los datos quedan estandarizados y completos. Privacidad desde el diseño." />
     <link rel="canonical" href="https://vientonorte.io/campo/" />
+    <link rel="alternate" hreflang="es" href="https://vientonorte.io/campo/" />
+    <link rel="alternate" hreflang="en" href="https://vientonorte.io/en/campo/" />
+    <link rel="alternate" hreflang="x-default" href="https://vientonorte.io/campo/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Viento Norte" />
     <meta property="og:locale" content="es_CL" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://vientonorte.io/campo/" />
     <meta property="og:title" content="Campo: app de recolección de datos de terreno · Viento Norte" />
     <meta property="og:description" content="App web para el trabajo de campo: el protocolo se aplica parejo en terreno y los datos quedan estandarizados y completos. Privacidad desde el diseño." />
@@ -54,7 +58,7 @@
     </script>
   </head>
   <body>
-    <div id="campo-root"><!--ssr-outlet--></div>
+    <div id="campo-root" data-locale="es"><!--ssr-outlet--></div>
     <script type="module" src="/src/campo/entry-client.tsx"></script>
   </body>
 </html>

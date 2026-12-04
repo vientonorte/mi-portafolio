@@ -218,6 +218,32 @@ export const CAMPO_VOICE_CREDIT = {
   ],
 } as const;
 
+/** Captura real de la pantalla Estudios de la app (estado vacío, sin datos de personas). Ruta relativa a public/. */
+export const CAMPO_MOCKUP = {
+  src: "images/campo/estudios-app-560.webp",
+  width: 560,
+  height: 1212,
+} as const;
+
+/** Textos de la interfaz de /campo/ (barra de salto, migas, etiquetas). El inglés va en campo-content.en.ts. */
+export const CAMPO_UI = {
+  skipLink: "Ir al contenido principal",
+  breadcrumbHome: "Inicio",
+  breadcrumbCurrent: "Campo",
+  privacyEyebrow: "Lo central de Campo",
+  stepPrefix: "Paso",
+  newTab: " (se abre en una pestaña nueva)",
+  announcement: (intentLabel: string) => `Opción seleccionada en el formulario: ${intentLabel}.`,
+  mailPrompt: "¿Prefieres el correo? Escríbenos a",
+  mailSubject: "Campo · app de terreno",
+  mockupHeading: "Así se ve Campo",
+  mockupCaption: "Pantalla «Mis estudios» de la app, sin estudios cargados.",
+  mockupAlt:
+    "Pantalla «Mis estudios» de la app Campo en un teléfono. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y que todavía no hay estudios: ofrece crear el primero.",
+  videoAlt: "Video de 20 segundos: el protocolo se aplica igual en terreno, los datos quedan estandarizados y completos, y Viento Norte no guarda la data. Las exportaciones están en desarrollo.",
+  videoNote: "Con voz en español y subtítulos en español.",
+} as const;
+
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */
 export const CAMPO_EVENTS = {
   cta: "click_campo_cta",
