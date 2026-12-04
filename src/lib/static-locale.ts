@@ -1,6 +1,6 @@
 /**
  * Páginas estáticas bilingües (prerender sin LanguageProvider): /servicios/ ↔ /en/servicios/
- * y las que se sumen (p. ej. /campo/ en #419). Única fuente para:
+ * incluye /campo/ (#419) y /servicios/ (#418). Única fuente para:
  *  - el `locale` que recibe cada entry-server (`render({ locale })`),
  *  - la URL del par ES↔EN para el toggle (el componente llama a persistLanguage),
  *  - `<html lang>`, el canonical propio y los hreflang es / en / x-default,
@@ -27,7 +27,7 @@ export const DEFAULT_STATIC_LOCALE: StaticLocale = "es";
 export const EN_PREFIX = "/en";
 
 /** Rutas lógicas (sin base, sin /en) que tienen versión EN publicada. Agrega aquí la tuya. */
-export const BILINGUAL_STATIC_PATHS: readonly string[] = ["/servicios/"];
+export const BILINGUAL_STATIC_PATHS: readonly string[] = ["/servicios/", "/campo/"];
 
 /** Props que recibe el componente de página desde el entry-server o el entry-client. */
 export interface StaticLocaleProps {

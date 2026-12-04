@@ -6,7 +6,9 @@ import { DeviceMockup } from "../components/molecules/DeviceMockup";
 import { assetUrl, SECTION_TITLE_CLASS } from "../components/marketing";
 import { trackEvent } from "../vn-core/analytics/fo-events";
 import { cn } from "../lib/utils";
-import { homeHref } from "../lib/site-nav";
+import { homeHref, minimalNavLinks } from "../lib/site-nav";
+import { staticHref, staticLanguageSwitch, type StaticLocaleProps } from "../lib/static-locale";
+import { GlassCard } from "../components/ui/glass";
 import { ServiciosContactForm } from "../servicios/ServiciosContactForm";
 import {
   CAMPO_INTENTS,
@@ -15,13 +17,13 @@ import {
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
 import { CAMPO_EVENTS, CAMPO_MOCKUP, CAMPO_VIDEO } from "./campo-content";
-import { campoCopy, type CampoCopy, type CampoLocale } from "./campo-copy";
+import { campoCopy, type CampoCopy } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
-import { CAMPO_CTA_CLASS, campoCtaEvent, campoNavLinks } from "./campo-helpers";
+import { CAMPO_CTA_CLASS, campoCtaEvent } from "./campo-helpers";
 
 const SECTION = "scroll-mt-[calc(var(--header-height)+0.75rem)] py-12 md:py-16";
 const H2 = cn(SECTION_TITLE_CLASS, "font-[family-name:var(--font-chillax)]");
-const CARD = "rounded-xl border border-border bg-card p-5 shadow-sm";
+const CARD = "rounded-xl p-5";
 /** CTA del hero: sobre naranja, botón oscuro (blanco sobre #1B1B1B 16:1). */
 const HERO_CTA_CLASS =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-[#1B1B1B] px-7 text-lg font-bold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1B1B1B]";
@@ -58,8 +60,15 @@ function prefersReducedMotion(): boolean {
  * El CTA lleva al formulario de esta página, que envía al relay existente (contact.vientonorte.io) con
  * source = "campo" y una intención propia de Campo. No hace falta tocar el worker.
  */
-export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
+export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
   const t = campoCopy(locale);
+  const base = import.meta.env.BASE_URL || "/";
+  const languageSwitch = staticLanguageSwitch("/campo/", locale, base);
+  const navLinks = minimalNavLinks({
+    contactHref: "#contacto",
+    locale,
+    serviciosHref: locale === "en" ? staticHref("/servicios/", "en", base) : undefined,
+  });
   const [intent, setIntent] = useState<ServiciosIntentValue>(CAMPO_INTENTS[0]);
   const [announcement, setAnnouncement] = useState("");
 
@@ -82,7 +91,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
       <a href="#main" className="skip-link">
         {t.ui.skipLink}
       </a>
-      <Navigation staticLinks={campoNavLinks()} staticHomeHref={homeHref()} staticEnglishHref={homeHref()} />
+      <Navigation staticLinks={navLinks} staticHomeHref={homeHref()} staticLanguageSwitch={languageSwitch} />
       <main
         id="main"
         tabIndex={-1}
@@ -163,9 +172,12 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             <ol className="m-0 mt-8 grid list-none gap-4 p-0 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-stretch md:gap-3">
               {t.actors.items.flatMap((actor, i) => {
                 const node = (
-                  <li
+                  <GlassCard
+                    as="li"
                     key={actor.title}
-                    className="flex flex-col items-center rounded-xl border-2 border-[#1B1B1B] bg-white p-5 text-center"
+                    className="flex flex-col items-center rounded-xl p-5 text-center text-[#1B1B1B]"
+                    // .vn-glass pinta --card; esta banda es crema con texto oscuro, así que el relleno sólido queda blanco (como antes) y gana por estilo en línea.
+                    style={{ backgroundColor: "#ffffff" }}
                     data-actor={i + 1}
                   >
                     <span className="relative">
@@ -181,7 +193,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                     </span>
                     <h3 className="mt-4 text-lg font-bold">{actor.title}</h3>
                     <p className="mt-1 text-sm">{actor.body}</p>
-                  </li>
+                  </GlassCard>
                 );
                 if (i === t.actors.items.length - 1) return [node];
                 return [
@@ -227,14 +239,17 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>
             <ul className="m-0 mt-8 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {t.privacy.items.map((item, i) => (
-                <li
+                <GlassCard
+                  as="li"
                   key={item.title}
                   className={cn(
-                    "flex items-start gap-4 rounded-xl border-2 p-5",
+                    "flex items-start gap-4 rounded-xl p-5",
                     i === 0
-                      ? "border-[#1B1B1B] bg-[#FF931E] text-[#1B1B1B] sm:col-span-2 lg:col-span-3"
-                      : "border-border bg-card text-foreground shadow-sm"
+                      ? "text-[#1B1B1B] sm:col-span-2 lg:col-span-3"
+                      : "text-foreground"
                   )}
+                  // La card naranja debe conservar #FF931E: .vn-glass usa background-color: var(--card) y empataría con un bg-* de Tailwind.
+                  style={i === 0 ? { backgroundColor: "#FF931E" } : undefined}
                   data-privacidad={item.icon}
                 >
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-white">
@@ -244,7 +259,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                     <h3 className="text-lg font-bold">{item.title}</h3>
                     <p className={cn("mt-1 text-sm", i !== 0 && "text-muted-foreground")}>{item.body}</p>
                   </div>
-                </li>
+                </GlassCard>
               ))}
             </ul>
             <p className="mt-6 text-sm text-muted-foreground" data-campo-roadmap>
@@ -261,7 +276,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             <p className="mt-2 text-base text-muted-foreground">{t.steps.intro}</p>
             <ol className="m-0 mt-8 grid list-none gap-6 p-0 md:grid-cols-3">
               {t.steps.items.map((step, i) => (
-                <li key={step.title} className={cn(CARD, "flex flex-col items-center text-center")} data-step={i + 1}>
+                <GlassCard as="li" key={step.title} className={cn(CARD, "flex flex-col items-center text-center")} data-step={i + 1}>
                   <span className="relative">
                     <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[2.5px] border-[#1B1B1B] bg-[#FF931E]">
                       <CampoIcon id={step.icon} />
@@ -278,7 +293,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                     {step.title}
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-                </li>
+                </GlassCard>
               ))}
             </ol>
             <p className="mt-6 text-sm text-muted-foreground">{t.steps.note}</p>
@@ -300,14 +315,16 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                 </h2>
                 <p className="mt-3 max-w-xl text-base">{t.ui.mockupCaption}</p>
               </div>
-              <DeviceMockup
-                variant="phone"
-                src={assetUrl(CAMPO_MOCKUP.src)}
-                alt={t.ui.mockupAlt}
-                glow={false}
-                loading="lazy"
-                className="max-w-[240px] md:max-w-[260px]"
-              />
+              <GlassCard className="mx-auto max-w-[240px] rounded-[2.4rem] p-3 md:max-w-[260px]" data-campo-mockup>
+                <DeviceMockup
+                  variant="phone"
+                  src={assetUrl(CAMPO_MOCKUP.src)}
+                  alt={t.ui.mockupAlt}
+                  glow={false}
+                  loading="lazy"
+                  className="max-w-none"
+                />
+              </GlassCard>
             </div>
           </div>
         </section>
@@ -323,10 +340,10 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             </h2>
             <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {t.audience.items.map((item) => (
-                <li key={item.title} className={CARD} data-audience={item.title}>
+                <GlassCard as="li" key={item.title} className={CARD} data-audience={item.title}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
-                </li>
+                </GlassCard>
               ))}
             </ul>
           </div>
@@ -380,10 +397,10 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             </h2>
             <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
               {t.terms.items.map((item) => (
-                <li key={item.title} className={CARD}>
+                <GlassCard as="li" key={item.title} className={CARD}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
-                </li>
+                </GlassCard>
               ))}
             </ul>
             <p className="mt-6 text-sm font-medium text-foreground" data-campo-status>
@@ -403,8 +420,8 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
             </h2>
             <p className="mt-2 text-base text-muted-foreground">{t.contact.intro}</p>
             {/* Los campos de texto del formulario compartido usan --input: transparent (sin borde visible). Aquí se les da borde #767676 (≥ 3:1) solo en /campo/. */}
-            <div
-              className="mt-8 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8 [&_input:not([type=radio]):not([type=checkbox])]:border-[#767676] [&_textarea]:border-[#767676]"
+            <GlassCard
+              className="mt-8 rounded-xl p-5 sm:p-8 [&_input:not([type=radio]):not([type=checkbox])]:border-[#767676] [&_textarea]:border-[#767676]"
               data-campo-form
             >
               <ServiciosContactForm
@@ -417,7 +434,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                 intentLabels={t.intentLabels}
                 ctaClassName={CAMPO_CTA_CLASS}
               />
-            </div>
+            </GlassCard>
             <p className="mt-6 text-sm text-muted-foreground">
               {t.ui.mailPrompt}{" "}
               <a
@@ -435,6 +452,7 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
       </main>
       <Footer
         variant="contact-only"
+        locale={locale}
         credits={
           <VoiceCredit
             copy={t.voiceCredit}

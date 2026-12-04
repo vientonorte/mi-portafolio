@@ -97,7 +97,7 @@ export function sourcesFor(route) {
   if (route === "/contacto/") return ["contacto/index.html", "src/contacto", "src/components/organisms/Contact.tsx"];
   if (route === "/campo/") return ["campo/index.html", "src/campo", "src/servicios/ServiciosContactForm.tsx", "scripts/prerender-servicios.mjs"];
   if (route === "/en/campo/")
-    return ["en/campo/index.html", "campo/index.html", "src/campo", "src/servicios/ServiciosContactForm.tsx", "scripts/prerender-servicios.mjs"];
+    return ["campo/index.html", "src/campo", "src/servicios/ServiciosContactForm.tsx", "scripts/prerender-servicios.mjs"];
   if (route === "/privacidad/") return ["privacidad/index.html", "src/privacidad"];
   if (/^\/casos\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(route))
     return ["casos/index.html", "src/casos", "src/data/casos.ts", "scripts/prerender-servicios.mjs"];

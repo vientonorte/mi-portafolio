@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render } from "@/campo/entry-server";
+import { render, localizeCampoShell } from "@/campo/entry-server";
 import { CampoPage } from "@/campo/CampoPage";
 import { campoCopy, type CampoCopy } from "@/campo/campo-copy";
 import { CAMPO_EN_URL } from "@/campo/campo-content.en";
@@ -20,11 +20,12 @@ import { formLeadParams } from "@/lib/form-lead";
 const root = process.cwd();
 const en = campoCopy("en");
 const es = campoCopy("es");
-const shellEn = readFileSync(resolve(root, "en/campo/index.html"), "utf8");
-const shellEs = readFileSync(resolve(root, "campo/index.html"), "utf8");
+const shellEsRaw = readFileSync(resolve(root, "campo/index.html"), "utf8");
+const shellEn = localizeCampoShell(shellEsRaw, "en");
+const shellEs = localizeCampoShell(shellEsRaw, "es");
 const headEn = new DOMParser().parseFromString(shellEn, "text/html");
 const headEs = new DOMParser().parseFromString(shellEs, "text/html");
-const html = render("en");
+const html = render({ locale: "en" });
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 
 /** Texto visible: sin los avisos solo para lector de pantalla. */
@@ -74,9 +75,8 @@ describe("/en/campo/ content", () => {
     }
   });
 
-  // TODO(#418 helper): nav, language toggle and footer chrome in English; then widen this test to doc.body.
-  it("the rendered <main> has no Spanish text", () => {
-    let text = doc.querySelector("main")!.textContent ?? "";
+  it("the rendered page (nav, main and footer) has no Spanish text", () => {
+    let text = doc.body.textContent ?? "";
     for (const a of ALLOWED) text = text.replaceAll(a, "");
     expect(text.replace(/Viento Norte|Rodrigo Gaete/g, "")).not.toMatch(/[áéíóúñ¿¡]|\bdesarrollo\b|\bterreno\b/i);
   });
@@ -113,8 +113,8 @@ describe("/en/campo/ content", () => {
   });
 
   it("the Spanish page is unchanged by the locale prop (default es)", () => {
-    expect(render()).toBe(render("es"));
-    expect(render("es")).not.toBe(render("en"));
+    expect(render()).toBe(render({ locale: "es" }));
+    expect(render({ locale: "es" })).not.toBe(render({ locale: "en" }));
   });
 });
 
@@ -182,6 +182,31 @@ describe("/en/campo/ head (en/campo/index.html)", () => {
       ["Home", "https://vientonorte.io/"],
       ["Campo", CAMPO_EN_URL],
     ]);
+  });
+});
+
+
+describe("/en/campo/ helper (nav, toggle, footer)", () => {
+  it("toggle ES↔EN uses staticLanguageSwitch and persistLanguage target", () => {
+    const esToggle = new DOMParser().parseFromString(`<body>${render({ locale: "es" })}</body>`, "text/html");
+    const enToggle = doc;
+    const toEn = esToggle.querySelector('[data-lang-switch="en"]');
+    const toEs = enToggle.querySelector('[data-lang-switch="es"]');
+    expect(toEn).not.toBeNull();
+    expect(toEs).not.toBeNull();
+    expect(toEn!.getAttribute("href")).toBe("/en/campo/");
+    expect(toEs!.getAttribute("href")).toBe("/campo/");
+    expect(toEn!.getAttribute("hreflang")).toBe("en");
+    expect(toEs!.getAttribute("hreflang")).toBe("es");
+    expect(toEn!.getAttribute("data-lang-current")).toBe("es");
+    expect(toEs!.getAttribute("data-lang-current")).toBe("en");
+  });
+
+  it("nav and footer are in English on /en/campo/", () => {
+    const labels = [...doc.querySelectorAll("header nav a, [role='navigation'] a, header a")].map((a) => a.textContent?.trim()).filter(Boolean);
+    expect(labels.some((l) => /Services|News|Contact/.test(l ?? ""))).toBe(true);
+    expect((doc.body.textContent ?? "")).not.toMatch(/\bServicios\b|\bNoticias\b|\bContacto\b|\bInicio\b|Diseño que reduce el ruido/);
+    expect(doc.querySelector("footer")!.textContent).toContain("Design that cuts the noise.");
   });
 });
 

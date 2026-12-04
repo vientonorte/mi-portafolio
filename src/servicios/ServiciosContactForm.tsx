@@ -161,12 +161,14 @@ export function ServiciosContactForm({
     >
       <input type="hidden" name="source" value={source} />
       <p id={`${uid}-required-note`} className="text-sm text-muted-foreground">
-        {copy.requiredNote}      </p>
+        {copy.requiredNote}
+      </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.nombre} className={labelClass}>
-            {copy.name}          </label>
+            {copy.name}
+          </label>
           <Input {...fieldProps("nombre")} autoComplete="name" required className={controlClass} />
           {errors.nombre && (
             <p id={errorId("nombre")} className={errorClass}>
@@ -176,7 +178,8 @@ export function ServiciosContactForm({
         </div>
         <div>
           <label htmlFor={ids.correo} className={labelClass}>
-            {copy.email}          </label>
+            {copy.email}
+          </label>
           <Input
             {...fieldProps("correo")}
             type="email"
@@ -246,7 +249,8 @@ export function ServiciosContactForm({
           {copy.detail}
         </label>
         <p id={`${ids.detalle}-hint`} className="mt-1 text-sm text-muted-foreground">
-          {copy.detailHint}        </p>
+          {copy.detailHint}
+        </p>
         <Textarea
           {...fieldProps("detalle")}
           aria-describedby={cn(`${ids.detalle}-hint`, errors.detalle && errorId("detalle"))}
@@ -280,7 +284,8 @@ export function ServiciosContactForm({
             className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[color:var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <label htmlFor={ids.consent} className="text-sm leading-snug text-foreground">
-            {copy.consent}          </label>
+            {copy.consent}
+          </label>
         </div>
         {errors.consent && (
           <p id={errorId("consent")} className={errorClass}>

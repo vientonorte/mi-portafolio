@@ -311,17 +311,19 @@ export async function prerenderServicios({ root, outDir, base }) {
     const privApp = (await load('privacidad')).render();
     publish(privTarget, privHtml, privApp);
 
-    // /campo/ y /en/campo/ (landing de Campo, SEO/SEM): mismo entry-server, con locale.
+    // /campo/ y /en/campo/: mismo shell y mismo entry, con locale
+    // (src/lib/static-locale.ts: <html lang>, canonical propio y hreflang es/en/x-default).
     const campo = await load('campo');
-    for (const [segments, locale] of [[['campo'], 'es'], [['en', 'campo'], 'en']]) {
-      const campoTarget = path.join(outDir, ...segments, 'index.html');
-      if (!fs.existsSync(campoTarget)) throw new Error(`[prerender-servicios] falta ${campoTarget}`);
-      const campoHtml = fs.readFileSync(campoTarget, 'utf8');
-      if (!campoHtml.includes(OUTLET)) {
-        throw new Error(`[prerender-servicios] dist/${segments.join('/')}/index.html sin <!--ssr-outlet-->`);
-      }
-      publish(campoTarget, campoHtml, campo.render(locale));
+    const campoTarget = path.join(outDir, 'campo', 'index.html');
+    if (!fs.existsSync(campoTarget)) throw new Error(`[prerender-servicios] falta ${campoTarget}`);
+    const campoHtml = fs.readFileSync(campoTarget, 'utf8');
+    if (!campoHtml.includes(OUTLET)) {
+      throw new Error('[prerender-servicios] dist/campo/index.html sin <!--ssr-outlet-->');
     }
+    const campoEnTarget = path.join(outDir, 'en', 'campo', 'index.html');
+    fs.mkdirSync(path.dirname(campoEnTarget), { recursive: true });
+    publish(campoEnTarget, campo.localizeCampoShell(campoHtml, 'en'), campo.render({ locale: 'en' }));
+    publish(campoTarget, campo.localizeCampoShell(campoHtml, 'es'), campo.render({ locale: 'es' }));
 
     // /sobre-mi/ = la misma ficha que /#/sobre-mi (sin página paralela).
     const sobreMiTarget = path.join(outDir, 'sobre-mi', 'index.html');

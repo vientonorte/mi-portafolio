@@ -349,7 +349,7 @@ describe("/campo/ CTA y formulario (worker existente, sin cambios)", () => {
       consent: true,
       gotcha: "",
     };
-    expect(validateServiciosContact(values, CAMPO_INTENTS)).toEqual({});
+    expect(validateServiciosContact(values, undefined, CAMPO_INTENTS)).toEqual({});
     expect(validateServiciosContact(values).intent).toBeTruthy(); // por defecto solo las de /servicios/
     const payload = buildServiciosPayload(values, CAMPO_SOURCE, null, 1);
     expect(payload.source).toBe("campo");
