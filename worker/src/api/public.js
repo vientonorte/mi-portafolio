@@ -3,7 +3,7 @@ import { getCases, getCompany, getServices } from '../data/catalog.js';
 import { SKILLS_CATALOG, getSkill, getSkills } from '../data/skills.js';
 import { listRecords, newId, nowIso, prependRecord, updateRecord } from '../lib/store.js';
 import { notifyInbox, notifyVisitor } from '../lib/notify.js';
-import { ga4MpConfigured, sendGa4MpEvent } from '../lib/ga4-mp.js';
+import { ga4MpConfigured, sendGa4MpEvent, SERVER_LEAD_EVENT, SERVER_LEAD_CHANNEL_AGENTS } from '../lib/ga4-mp.js';
 import { buildKickoffBookingConfirmation, escapeHtml } from '../lib/email-templates.js';
 
 const MAX_NAME = 120;
@@ -266,10 +266,12 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
   const packageId =
     typeof body.packageId === 'string' ? body.packageId.trim().slice(0, 40) : '';
   await sendGa4MpEvent(env, {
-    eventName: 'generate_lead',
+    // Mismo evento de respaldo que el formulario web (`lead_server`), con channel propio:
+    // un lead de la herramienta de agentes no puede contar como conversión de Ads.
+    eventName: SERVER_LEAD_EVENT,
     params: {
       lead_type: intent || 'form',
-      channel: 'leads',
+      channel: SERVER_LEAD_CHANNEL_AGENTS,
       package_id: packageId,
     },
   });
