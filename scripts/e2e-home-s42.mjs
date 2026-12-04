@@ -19,7 +19,8 @@
  *  1. Primera visita (contexto limpio, SW habilitado): exactamente 1 carga de documento
  *     en el main frame (sin location.reload() por el SW) y ningún /g/collect con dr = origen propio.
  *  2. Hero v2: un solo CTA «Pide tu diagnóstico» → #contacto; DeviceMockup en la caja
- *     baseline (±2 px); CTA visible, no tapado, sin solape con el mockup.
+ *     baseline (±2 px); CTA visible, sin solape con el mockup, y sin quedar bajo el
+ *     dock (WCAG 2.4.11) a 320×568, 360×740 y 390×844 (también 375×667).
  *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos, #home-logos,
  *     #home-funnel, #contacto.
  *  4. Sin scroll horizontal en 320, 375 y 1440.
@@ -54,14 +55,21 @@ const DOCK_START_EXPECTED = new URL(`${BASE_PATH}servicios/#web-pymes`, ORIGIN).
  * contexto mobile (isMobile, DPR 2), scrollY 0, fuentes cargadas.
  */
 const MOCKUP_BASELINE = {
-  '360x740': { x: 30, y: 384, width: 300, height: 260.5 },
-  '390x844': { x: 45, y: 368, width: 300, height: 260.5 },
+  '360x740': { x: 30, y: 352, width: 300, height: 260.5 },
+  '390x844': { x: 45, y: 336, width: 300, height: 260.5 },
 };
 const TOL = 2;
 
 const MOBILE_VIEWPORTS = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
+];
+/** Anchos donde el CTA no puede quedar bajo el dock (WCAG 2.4.11). */
+const CTA_CLEAR_VIEWPORTS = [
+  { width: 320, height: 568, atRest: false },
+  { width: 360, height: 740, atRest: true },
+  { width: 375, height: 667, atRest: false },
+  { width: 390, height: 844, atRest: true },
 ];
 const OVERFLOW_VIEWPORTS = [
   { width: 320, height: 720 },
@@ -241,6 +249,70 @@ const inside = (b, vp) => b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b
 const overlap = (a, b) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const near = (a, b) => ['x', 'y', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) <= TOL);
+
+/** Caja y cobertura del CTA vs el dock (elementFromPoint en el centro del CTA). */
+async function measureCtaDock(page) {
+  return page.evaluate(() => {
+    const cta = document.querySelector('#inicio a[data-marketing-cta="hero-primary"]');
+    const dock = document.querySelector('nav.bottom-nav-mobile');
+    const box = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), width: +r.width.toFixed(1), height: +r.height.toFixed(1) };
+    };
+    if (!cta) return { ok: false, reason: 'no-cta' };
+    const ctaBox = box(cta);
+    const dockBox = box(dock);
+    const cx = ctaBox.x + ctaBox.width / 2;
+    const cy = ctaBox.y + ctaBox.height / 2;
+    const inViewport =
+      cx >= 0 && cy >= 0 && cx <= window.innerWidth && cy <= window.innerHeight;
+    const hit = inViewport ? document.elementFromPoint(cx, cy) : null;
+    const hitIsCta = Boolean(hit && (hit === cta || cta.contains(hit)));
+    const intersectsDock = Boolean(
+      dockBox &&
+        ctaBox.x < dockBox.x + dockBox.width &&
+        dockBox.x < ctaBox.x + ctaBox.width &&
+        ctaBox.y < dockBox.y + dockBox.height &&
+        dockBox.y < ctaBox.y + ctaBox.height
+    );
+    return {
+      ok: hitIsCta && !intersectsDock,
+      hitIsCta,
+      intersectsDock,
+      inViewport,
+      cta: ctaBox,
+      dock: dockBox,
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+async function checkCtaClearOfDock(browser) {
+  for (const vp of CTA_CLEAR_VIEWPORTS) {
+    const key = `${vp.width}x${vp.height}`;
+    const { context, page } = await openPage(browser, vp, { mobile: true });
+    try {
+      if (!vp.atRest) {
+        await page.evaluate(() => {
+          document.querySelector('#inicio a[data-marketing-cta="hero-primary"]')
+            ?.scrollIntoView({ block: 'end', inline: 'nearest' });
+        });
+        await page.waitForTimeout(400);
+      }
+      const m = await measureCtaDock(page);
+      record(
+        `${key} CTA hero no queda bajo el dock (2.4.11)`,
+        Boolean(m.ok),
+        `hitIsCta=${m.hitIsCta} intersectsDock=${m.intersectsDock} inViewport=${m.inViewport} scrollY=${m.scrollY} cta=${JSON.stringify(m.cta)} dock=${JSON.stringify(m.dock)}`
+      );
+    } catch (err) {
+      record(`${key} CTA hero no queda bajo el dock`, false, err.message.split('\n')[0]);
+    } finally {
+      await context.close();
+    }
+  }
+}
 
 /** Bottom nav: «Empezar» (CTA central del dock) → /servicios/#web-pymes, resuelto contra origen + base path. */
 async function checkDockStart(page, key) {
@@ -430,6 +502,7 @@ async function main() {
     await checkHeroCtas(browser);
     await checkHomeSections(browser);
     await checkMobileHero(browser);
+    await checkCtaClearOfDock(browser);
     await checkNoHorizontalScroll(browser);
     await checkNoFloatingCta(browser);
   } finally {
