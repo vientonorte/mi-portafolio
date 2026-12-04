@@ -126,7 +126,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(t).toContain("Viento Norte no guarda tus datos de terreno");
     expect(t).toContain("En desarrollo: exportar a Figma, Miro y Docs");
     expect(t).toContain("Figma (SVG o PNG)");
-    expect(t).toContain("Miro (CSV)");
+    expect(t).toContain("Miro (tabla o stickies)");
+    expect(t).not.toMatch(/Miro \([^)]*tarjetas/i);
+    expect(t).not.toMatch(/Miro \(CSV\)/);
     expect(t).toContain("Google Docs (.docx)");
     expect(t).not.toMatch(/\.fig\b/);
     expect(t).toContain("solo por invitación");
