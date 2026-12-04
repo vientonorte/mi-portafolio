@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SITE_CONTACT, getContactMailtoUrl } from '../lib/site-contact';
 import { VIENTO_NORTE_LINKS } from '../lib/viento-norte-links';
 import { useLanguage } from '../lib/LanguageContext';
@@ -12,9 +13,11 @@ interface FooterProps {
   variant?: 'site' | 'contact-only';
   /** Solo contact-only: idioma de la página estática. */
   locale?: 'es' | 'en';
+  /** Créditos opcionales (p. ej. atribución de voz en /campo/). Solo las páginas que lo pasan lo muestran. */
+  credits?: ReactNode;
 }
 
-export function ContactOnlyFooter({ locale = "es" }: { locale?: "es" | "en" } = {}) {
+export function ContactOnlyFooter({ locale = "es", credits }: { locale?: "es" | "en"; credits?: ReactNode } = {}) {
   return (
     <footer
       role="contentinfo"
@@ -32,12 +35,13 @@ export function ContactOnlyFooter({ locale = "es" }: { locale?: "es" | "en" } = 
       <p className="mt-1 text-sm text-white/75">
         {locale === "en" ? "Viento Norte · Design that cuts the noise." : "Viento Norte · Diseño que reduce el ruido."}
       </p>
+      {credits}
     </footer>
   );
 }
 
-const Footer = ({ variant = 'site', locale = 'es' }: FooterProps = {}) => {
-  if (variant === 'contact-only') return <ContactOnlyFooter locale={locale} />;
+const Footer = ({ variant = 'site', locale = 'es', credits }: FooterProps = {}) => {
+  if (variant === 'contact-only') return <ContactOnlyFooter locale={locale} credits={credits} />;
   return <SiteFooter />;
 };
 

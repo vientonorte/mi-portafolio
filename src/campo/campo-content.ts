@@ -203,6 +203,21 @@ export const CAMPO_VIDEO_COPY = {
     "Resumen en texto: defines tu protocolo con Google Docs o Sheets y tu equipo captura igual en terreno. Tus datos quedan en el dispositivo o en tu infraestructura: VN no los guarda. Las exportaciones a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx) están en desarrollo.",
 } as const;
 
+/** Créditos de la voz del video de Campo. Solo se muestran en /campo/, en el pie, discretos. */
+export const CAMPO_VOICE_CREDIT = {
+  intro: "Voz: Piper",
+  items: [
+    {
+      label: "sharvard (CC BY 3.0)",
+      href: "https://datashare.ed.ac.uk/handle/10283/574",
+    },
+    {
+      label: "Hi-Fi TTS (CC BY 4.0)",
+      href: "https://www.openslr.org/109/",
+    },
+  ],
+} as const;
+
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */
 export const CAMPO_EVENTS = {
   cta: "click_campo_cta",
