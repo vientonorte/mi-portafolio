@@ -66,3 +66,61 @@ enabled = true
 # console.log del código seguiría registrándose; el worker no loguea PII.
 [observability.logs]
 invocation_logs = false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# [env.qa] — entorno de QA del worker de contacto (worker aparte: mi-portafolio-contact-qa)
+#
+# Wrangler 4.x: las claves no heredables (vars, kv_namespaces, r2_buckets,
+# send_email, ...) NO se heredan del nivel superior; hay que repetirlas aquí.
+# Las heredables (routes, workers_dev, observability, ...) sí: por eso `routes = []`
+# explícito, para que qa NUNCA tome el custom domain contact.vientonorte.io.
+#
+# Garantías de QA:
+#   - Sin rutas: solo https://mi-portafolio-contact-qa.vientonorte.workers.dev
+#   - KV propio (no comparte leads/rate-limit/admin con prod).
+#   - Sin R2 (IMAGES_BUCKET): el panel de fotos no existe en qa y no toca el bucket de prod.
+#   - EMAIL solo puede mandar a qa@vientonorte.io (destino, incluida la confirmación
+#     al "visitante" qa@) y solo DESDE contacto@vientonorte.io.
+#   - Sin EMAIL_LEADS: un binding sin allowed_destination_addresses permitiría
+#     mandar a cualquier destinatario. No se crea en qa.
+#   - Secrets de qa son propios (`--env qa`). CONTACT_INBOX en qa = qa@vientonorte.io.
+#
+# Despliegue: SOLO M5, tras OK de Rö en el chat de M5. Ver QA-E2E.md.
+# ─────────────────────────────────────────────────────────────────────────────
+[env.qa]
+name = "mi-portafolio-contact-qa"
+workers_dev = true
+routes = []
+
+[env.qa.vars]
+ALLOWED_ORIGIN = "https://vientonorte.io,https://www.vientonorte.io,https://vientonorte.github.io,https://ro.vientonorte.io,http://localhost:3000,http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173"
+CONTACT_FROM = "contacto@vientonorte.io"
+CONTACT_FROM_NAME = "Viento Norte"
+CONTACT_RATE_LIMIT = "5"
+CONTACT_RATE_WINDOW_SEC = "600"
+CONTACT_MIN_FILL_MS = "3000"
+ADMIN_GITHUB_USER = "vientonorte"
+STATIC_IMAGE_BASE = "https://vientonorte.io/mi-portafolio"
+WEBAUTHN_RP_ID = "vientonorte.io"
+CALENDAR_BOOKING_URL = "https://calendar.app.google/NvXgpHrpSnJ2186X7"
+GA4_MEASUREMENT_ID = "G-G7JXJKGCDV"
+# CONTACT_INBOX: secret de qa (`wrangler secret put CONTACT_INBOX --env qa`), valor qa@vientonorte.io.
+
+[[env.qa.send_email]]
+name = "EMAIL"
+allowed_destination_addresses = ["qa@vientonorte.io"]
+allowed_sender_addresses = ["contacto@vientonorte.io"]
+
+[[env.qa.kv_namespaces]]
+binding = "ADMIN_KV"
+# PLACEHOLDER: no es un id real. Antes de desplegar qa, M5/Rö crean el namespace:
+#   cd worker && npx --no-install wrangler kv namespace create ADMIN_KV --env qa
+# (título resultante: mi-portafolio-contact-qa-ADMIN_KV) y pegan aquí el id que devuelve.
+# Mientras siga el placeholder, `wrangler deploy --env qa` falla en la API (fail-safe): no puede apuntar al KV de prod.
+id = "REPLACE_WITH_QA_KV_NAMESPACE_ID"
+
+[env.qa.observability]
+enabled = true
+
+[env.qa.observability.logs]
+invocation_logs = false

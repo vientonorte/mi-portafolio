@@ -548,7 +548,7 @@ Decide: UI / DoD = `/#/consultoria`. Orgánico = `/servicios/*`. `/s/consultoria
 ## [2026-07-07] — Contacto Google Forms, hero buscador
 
 ### Added
-- **Contacto → Google Forms**: front sin cambios; POST vía iframe con copia al remitente (config en el form) y notificación a `gaete.gaona@gmail.com` / alias `contacto@vientonorte.cl`. FormSubmit queda como respaldo.
+- **Contacto → Google Forms**: front sin cambios; POST vía iframe con copia al remitente (config en el form) y notificación a `<INBOX_DUEÑO>` / alias `contacto@vientonorte.cl`. FormSubmit queda como respaldo.
 
 ## [2026-07-07] — Hero buscador inteligente, impacto por audiencia
 
@@ -656,7 +656,7 @@ Decide: UI / DoD = `/#/consultoria`. Orgánico = `/servicios/*`. `/s/consultoria
 - **MobileMenu.tsx bug P1**: `"case-studies"` → `"cases"` — Casos ahora navega correctamente desde móvil.
 - **MobileMenu.tsx useCallback deps P1**: `onNavigateToAuditoria` añadido al deps array de `handleNavClick` (stale closure).
 - **Hero Tailwind v4 compat**: `pt-28` y `text-[clamp()]` no se generan en Tailwind v4 — padding del container y font-size del anchor movidos a `style` props; `md:gap-10` → `md:gap-8` (gap-10 no escaneado).
-- **Contact info**: email `gaete.gaona@gmail.com` y LinkedIn `rodrigo-gaete-ux` corregidos en Footer, Contact y AuditoriaPortfolio.
+- **Contact info**: email `<INBOX_DUEÑO>` y LinkedIn `rodrigo-gaete-ux` corregidos en Footer, Contact y AuditoriaPortfolio.
 - **AuditoriaPortfolio.tsx**: removido botón con URL cliente `laura-portfoli0.webflow.io`; nombre anonimizado `"Laura López"` → `"[Cliente]"`.
 - **Hero**: eliminados Logo import, orb animado, partículas, flow-nodes con íconos; ambient light reducido a un único blur `opacity-[0.06]`.
 

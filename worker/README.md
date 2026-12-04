@@ -6,7 +6,7 @@ Contrato: [`docs/API-KICKOFF.md`](../docs/API-KICKOFF.md).
 
 # Contact relay — mi-portafolio
 
-Reenvía el formulario de contacto a tu Gmail **sin publicar** `gaete.gaona@gmail.com` en el sitio.
+Reenvía el formulario de contacto al inbox de VN **sin publicar** la dirección de destino en el sitio. Esa dirección es la que está en `allowed_destination_addresses` del binding `EMAIL` (`wrangler.toml`) y que debe coincidir con el secret `CONTACT_INBOX`.
 
 ## Arquitectura
 
@@ -22,7 +22,7 @@ Reenvía el formulario de contacto a tu Gmail **sin publicar** `gaete.gaona@gmai
 
 En Cloudflare Dashboard → **Email** → **Email Routing** (zona `vientonorte.cl`):
 
-1. Verificar destino: `gaete.gaona@gmail.com`
+1. Verificar destino: la dirección configurada en `allowed_destination_addresses` / secret `CONTACT_INBOX`
 2. Crear dirección: `contacto@vientonorte.cl` → reenviar a Gmail
 
 ### 2. Email Sending — dominio para enviar desde el Worker
@@ -67,13 +67,17 @@ Runbook completo del sitio: [`docs/CONTACT_AND_PRIVACY.md`](../docs/CONTACT_AND_
 ## QA
 
 ```bash
-curl -X POST https://mi-portafolio-contact.vientonorte.workers.dev/api/contact \
+# Solo contra el worker qa (ver QA-E2E.md), nunca contra prod con un email real.
+curl -X POST https://mi-portafolio-contact-qa.vientonorte.workers.dev/api/contact \
   -H "Origin: https://vientonorte.github.io" \
   -H "Content-Type: application/json" \
-  -d '{"name":"QA Test","email":"tu@email.com","message":"Mensaje de prueba del relay."}'
+  -d '{"name":"QA Test","email":"qa@vientonorte.io","message":"Mensaje de prueba del relay."}'
 ```
 
-Debe llegar a Gmail con asunto `Portfolio · mensaje de QA Test`.
+Debe llegar al inbox configurado (`CONTACT_INBOX`) con asunto `VN · mensaje de QA Test`.
+
+> Las pruebas E2E **no** van contra prod ni con un email real de visitante. Usar el entorno `qa`
+> (worker `mi-portafolio-contact-qa`, solo puede enviar a `qa@vientonorte.io`): ver [`QA-E2E.md`](QA-E2E.md).
 
 ---
 

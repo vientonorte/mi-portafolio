@@ -599,7 +599,7 @@ Lógica en `src/lib/submit-contact.ts`: **FormSubmit (navegador) → Worker → 
 
 ### Activar FormSubmit (producción)
 
-Tras el primer envío, abrir el enlace de activación en `gaete.gaona@gmail.com`. Sin esto el formulario falla aunque el deploy esté OK.
+Tras el primer envío, abrir el enlace de activación en `<INBOX_DUEÑO>`. Sin esto el formulario falla aunque el deploy esté OK.
 
 ---
 
