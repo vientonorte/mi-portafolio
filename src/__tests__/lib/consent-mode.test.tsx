@@ -177,7 +177,7 @@ describe("GTM y generate_lead según la elección", () => {
 describe("banner de cookies", () => {
   it("sin elección previa muestra Aceptar y Rechazar con el mismo peso, sin casillas ni una X, y enlaza a /privacidad/", async () => {
     render(<CookieConsentBanner />);
-    const banner = await screen.findByRole("dialog", { name: "Cookies de medición" });
+    const banner = await screen.findByRole("region", { name: "Cookies de medición" });
     const accept = screen.getByRole("button", { name: "Aceptar" });
     const reject = screen.getByRole("button", { name: "Rechazar" });
     expect(accept.className).toBe(reject.className);
@@ -196,22 +196,22 @@ describe("banner de cookies", () => {
         <CookieConsentBanner />
       </>
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Cookies de medición" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Preferencias de cookies" }));
-    expect(await screen.findByRole("dialog", { name: "Cookies de medición" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cookies de medición" })).toBeInTheDocument();
   });
 
   it("el footer del sitio incluye Preferencias de cookies que reabre el aviso", async () => {
     granted();
     render(<LanguageProvider><Footer /></LanguageProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Preferencias de cookies" }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cookies de medición" })).toBeInTheDocument();
   });
 
   it("el footer contact-only incluye Preferencias de cookies que reabre el aviso", async () => {
     granted();
     render(<ContactOnlyFooter />);
     fireEvent.click(screen.getByRole("button", { name: "Preferencias de cookies" }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Cookies de medición" })).toBeInTheDocument();
   });
 });
