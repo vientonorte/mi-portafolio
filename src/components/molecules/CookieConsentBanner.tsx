@@ -23,6 +23,8 @@ function getConsentMount(): HTMLElement | null {
  * Aviso mínimo de cookies (Consent Mode v2, modo básico).
  * No hay casillas ni una X que equivalga a aceptar. Va en el flujo del
  * documento (no es `fixed`), así a 375 px no tapa el CTA del formulario.
+ * Es un `region` nombrado, no un `dialog`: el aviso no es modal y no debe
+ * chocar con lightboxes u otros `role="dialog"` (p. ej. QA rutas /casos/).
  */
 export function CookieConsentBanner() {
   const titleId = useId();
@@ -65,8 +67,7 @@ export function CookieConsentBanner() {
   return createPortal(
     <div
       id="vn-consent-banner"
-      role="dialog"
-      aria-modal="false"
+      role="region"
       aria-labelledby={titleId}
       aria-describedby={descId}
       data-consent-banner
