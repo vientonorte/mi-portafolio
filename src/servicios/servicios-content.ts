@@ -358,7 +358,8 @@ export function webPrice(): string {
 }
 
 export const SERVICIOS_SEO = {
-  title: "Servicios para pymes · Viento Norte",
+  // TODO(rebase #418): «2 días hábiles» debe salir de CONTACT_RESPONSE_SLA cuando #418 se mergee (no duplicar).
+  title: "Servicios para pymes · Respuesta en 2 días hábiles",
   description:
     "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
   canonical: "https://vientonorte.io/servicios/",
