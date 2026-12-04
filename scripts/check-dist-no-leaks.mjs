@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { checkTrees } from "./check-apex-unredacted-images.mjs";
 
 export const DENY_HASHES = [
   "b8b9d5d91dc6b98ea0d5eeea0e95e96f6c1201e2ba1740c8773eaf39b25c9881",
@@ -111,6 +112,13 @@ if (process.argv[1]?.endsWith("check-dist-no-leaks.mjs")) {
   if (hits.length) {
     console.error(`❌ token denegado en ${root}/ (${hits.length}):`);
     for (const hit of hits) console.error(`  - ${hit}`);
+    process.exit(1);
+  }
+  // Mismo paso de CI: ningún archivo del dist con el sha256 de un original sin redactar (solo hashes en el repo).
+  const apex = checkTrees([root]);
+  if (apex.problems.length) {
+    console.error(`❌ original sin redactar en ${root}/ (${apex.problems.length}):`);
+    for (const p of apex.problems) console.error(`  - ${p}`);
     process.exit(1);
   }
   console.log(`✅ ${root}/ sin tokens denegados — ${files} archivos, ${pdfs} PDF revisados (pdftotext ${pdfOk ? "ok" : "n/a"})`);

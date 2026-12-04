@@ -1,0 +1,9 @@
+{
+  "_doc": "Solo hashes sha256 de los archivos ANTIGUOS (sin redactar) que el apex servía desde public/. Nunca guardar el contenido ni nombres. Si alguno reaparece en public/, scripts/check-apex-unredacted-images.mjs falla. No quitar entradas.",
+  "min": 3,
+  "replaced": [
+    { "id": "C4", "path": "images/karri/okrs-board.png", "sha256": "6573153208ec09f3ff937b8cf8fe0203bdeea231937d9ceab97f9f98015e5f53" },
+    { "id": "D2", "path": "images/vn-assets/claro-portal-carrito.png", "sha256": "eb578a6021ff82939508fe3accb9927d6200814b2e989859085660c80eeb1d8e" },
+    { "id": "D3", "path": "images/vn-assets/claro-tienda-comparar.png", "sha256": "ae7176731fa48741c7846ffd246510484db20b2460ba4356ff9390cd41d9e95b" }
+  ]
+}
