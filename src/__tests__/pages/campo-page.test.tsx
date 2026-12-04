@@ -131,7 +131,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(t).not.toMatch(/Miro \(CSV\)/);
     expect(t).toContain("Google Docs (.docx)");
     expect(t).not.toMatch(/\.fig\b/);
-    expect(t).toContain("solo por invitación");
+    expect(t).toContain("En desarrollo: acceso solo por invitación");
+    expect(t).toContain("invitará a sus investigadores");
+    expect(t).not.toContain("El administrador de tu empresa invita a sus investigadores");
     expect(CAMPO_PRIVACY.items.length).toBe(3);
     expect(sec.querySelectorAll("[data-privacidad]")).toHaveLength(3);
   });
@@ -164,6 +166,10 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(text).not.toMatch(/ya puedes|ya está|lanzamiento|disponible ya|disponible todavía/i);
     expect(doc.querySelector("[data-campo-status]")!.textContent).toContain("en desarrollo");
     expect(text).toContain("Se instala en tu infraestructura y con tu dominio. La instalación se cotiza.");
+    expect(text).toContain("Esas exportaciones están en desarrollo. La instalación en tu infraestructura se cotiza.");
+    expect(text).not.toContain("Otras integraciones se cotizan aparte");
+    expect(text).not.toContain("App Campo e integraciones");
+    expect(text).toContain("App Campo con exportación a Figma Miro y Docs");
     expect(text).toContain("Respuesta en 2 días hábiles");
     expect(text).not.toContain("equipos B2B");
     expect(text).not.toMatch(/\.fig\b/);

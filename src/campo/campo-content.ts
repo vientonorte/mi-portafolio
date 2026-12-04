@@ -71,7 +71,7 @@ export const CAMPO_STEPS = {
     { icon: "ficha", title: "Captura igual en terreno", body: "Todo el equipo, un mismo formato." },
     { icon: "bifurca", title: "Elige el destino", body: "Exportas a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx). En desarrollo." },
   ],
-  note: "Esas exportaciones e integraciones están en desarrollo. Otras integraciones se cotizan aparte.",
+  note: "Esas exportaciones están en desarrollo. La instalación en tu infraestructura se cotiza.",
 } as const satisfies {
   heading: string;
   intro: string;
@@ -100,7 +100,7 @@ export const CAMPO_ACTORS = {
     {
       icon: "agencia",
       title: "Tu agencia define",
-      body: "Armas el protocolo con Google Docs o Sheets e invitas a tus investigadores.",
+      body: "Armas el protocolo con Google Docs o Sheets. El alta de investigadores, solo por invitación, está en desarrollo.",
     },
     {
       icon: "investigador",
@@ -137,8 +137,8 @@ export const CAMPO_PRIVACY = {
     },
     {
       icon: "llave",
-      title: "Acceso solo por invitación",
-      body: "El administrador de tu empresa invita a sus investigadores. No hay registro público.",
+      title: "En desarrollo: acceso solo por invitación",
+      body: "Cuando esté listo, el administrador de tu empresa invitará a sus investigadores. No habrá registro público.",
     },
   ],
   /** Única mención pública de la nube: un renglón de hoja de ruta, sin CTA. Definición de Rö, ajuste de TL. */
@@ -155,7 +155,7 @@ export const CAMPO_PRIVACY = {
 export const CAMPO_TERMS = {
   heading: "Cómo trabajamos juntos",
   items: [
-    { title: "Precio: a cotizar", body: "Sin cifras publicadas. El precio se cotiza según tu equipo y tus integraciones." },
+    { title: "Precio: a cotizar", body: "Sin cifras publicadas. El precio se cotiza según tu equipo y la instalación." },
     { title: "Entregable definido al inicio", body: "Se acuerda por escrito antes de partir." },
     { title: "Autoría de Rodrigo Gaete", body: "Asesoría o freelance, con la autoría a nombre de Rodrigo Gaete." },
     {
