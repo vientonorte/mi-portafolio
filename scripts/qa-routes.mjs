@@ -51,9 +51,12 @@ const PROJECT_IDS = [
 // Legacy /consultoria/embudo redirige a / — las secciones se checan en home.
 const SECTION_CHECKS = [
   { path: '/', sectionId: 'inicio', label: 'Home embudo #inicio' },
-  { path: '/', sectionId: 'modalidades', label: 'Home embudo #modalidades' },
-  { path: '/', sectionId: 'consultoria-onboarding', label: 'Home embudo #consultoria-onboarding' },
-  { path: '/', sectionId: 'news', label: 'Home #news' },
+  // Home v2 (#418): pasos → formas → casos → prueba → CTA final. Modalidades/onboarding/news quedan en SEM.
+  { path: '/', sectionId: 'home-pasos', label: 'Home v2 #home-pasos' },
+  { path: '/', sectionId: 'home-servicios', label: 'Home v2 #home-servicios' },
+  { path: '/', sectionId: 'home-casos', label: 'Home v2 #home-casos' },
+  { path: '/', sectionId: 'home-logos', label: 'Home v2 #home-logos' },
+  { path: '/', sectionId: 'home-funnel', label: 'Home v2 #home-funnel' },
   { path: '/', sectionId: 'contacto', label: 'Home embudo #contacto' },
   { path: '/consultoria', sectionId: 'modalidades', label: 'SEM #modalidades' },
   { path: '/consultoria', sectionId: 'consultoria-onboarding', label: 'SEM #consultoria-onboarding' },
@@ -192,7 +195,7 @@ async function checkRoute(page, { path, label }) {
   }
 }
 
-/** Home FO = Radio: H1 en #inicio, CTA único en #modalidades (no CTAs en hero). */
+/** Home v2 (#418): H1 en #inicio y un solo CTA «Pide tu diagnóstico» visible en el hero. */
 async function checkHeroMobileSuggestions(browser) {
   const ctx = await browser.newContext({
     serviceWorkers: 'block',
@@ -205,11 +208,10 @@ async function checkHeroMobileSuggestions(browser) {
     await mPage.waitForSelector('#inicio', { timeout: 15000 });
     const h1 = mPage.locator('#inicio h1').first();
     const h1Visible = await h1.isVisible();
-    const radios = mPage.locator('#modalidades [role="radiogroup"]');
-    const cta = mPage.locator('#modalidades').getByRole('button').first();
-    const hasRadios = (await radios.count()) > 0;
-    const ctaVisible = await cta.isVisible();
-    const ok = h1Visible && hasRadios && ctaVisible;
+    const ctas = mPage.locator('#inicio [data-marketing-cta]');
+    const ctaCount = await ctas.count();
+    const ctaVisible = ctaCount > 0 && (await ctas.first().isVisible());
+    const ok = h1Visible && ctaCount === 1 && ctaVisible;
     return {
       label: 'Home embudo mobile hero',
       ok,
@@ -217,8 +219,8 @@ async function checkHeroMobileSuggestions(browser) {
         ? []
         : [
             !h1Visible ? 'H1 no visible en #inicio' : '',
-            !hasRadios ? 'falta radiogroup en #modalidades' : '',
-            !ctaVisible ? 'CTA no visible en #modalidades' : '',
+            ctaCount !== 1 ? `se esperaba 1 CTA en #inicio (hay ${ctaCount})` : '',
+            !ctaVisible ? 'CTA no visible en #inicio' : '',
           ].filter(Boolean),
     };
   } catch (err) {

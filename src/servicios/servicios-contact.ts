@@ -1,5 +1,11 @@
 import { attributionFields, type FirstTouch } from "../lib/utm";
-import { SERVICIOS_INTENTS, SERVICIOS_SOURCE, type ServiciosIntentValue } from "./servicios-content";
+import {
+  SERVICIOS_FORM,
+  SERVICIOS_INTENTS,
+  SERVICIOS_SOURCE,
+  type ServiciosFormCopy,
+  type ServiciosIntentValue,
+} from "./servicios-content";
 
 export interface ServiciosContactValues {
   nombre: string;
@@ -16,19 +22,22 @@ export type ServiciosFieldErrors = Partial<Record<"nombre" | "correo" | "intent"
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Validación cliente = reglas del worker (worker/src/contact.js). */
-export function validateServiciosContact(v: ServiciosContactValues): ServiciosFieldErrors {
+export function validateServiciosContact(
+  v: ServiciosContactValues,
+  messages: ServiciosFormCopy["errors"] = SERVICIOS_FORM.errors,
+): ServiciosFieldErrors {
   const errors: ServiciosFieldErrors = {};
-  if (v.nombre.trim().length < 2) errors.nombre = "Escribe tu nombre (mínimo 2 caracteres).";
+  if (v.nombre.trim().length < 2) errors.nombre = messages.nombre;
   if (!EMAIL_RE.test(v.correo.trim()) || v.correo.trim().length > 254) {
-    errors.correo = "Escribe un correo válido, por ejemplo nombre@empresa.cl.";
+    errors.correo = messages.correo;
   }
   if (!(SERVICIOS_INTENTS as readonly string[]).includes(v.intent)) {
-    errors.intent = "Elige qué necesitas.";
+    errors.intent = messages.intent;
   }
   if (v.detalle.trim().length < 10) {
-    errors.detalle = "Cuéntanos un poco más (mínimo 10 caracteres).";
+    errors.detalle = messages.detalle;
   }
-  if (!v.consent) errors.consent = "Para enviar, acepta que te contactemos por esta solicitud.";
+  if (!v.consent) errors.consent = messages.consent;
   return errors;
 }
 

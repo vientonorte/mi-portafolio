@@ -4,11 +4,20 @@
  *
  *   node scripts/e2e-casos-nivel-3.mjs [baseUrl]
  *
- * Home → caso → pieza, lightbox con teclado, y /#/proyecto/<id> → URL limpia.
+ * Parte de /servicios/#experiencias (la home ya no monta esa grilla; respeta
+ * la base del preview, p. ej. / o /qa/) → caso → pieza, lightbox con teclado,
+ * y /#/proyecto/<id> → URL limpia.
  */
 import { chromium } from "playwright";
 
 const BASE = (process.argv[2] || "http://127.0.0.1:4173").replace(/\/$/, "");
+const ORIGIN = new URL(BASE).origin;
+const BASE_PATH = (() => {
+  const p = new URL(`${BASE}/`).pathname;
+  return p.endsWith("/") ? p : `${p}/`;
+})();
+/** Experiencias vive en /servicios/#experiencias, no en la home. Respeta / o /qa/. */
+const EXPERIENCIAS = new URL(`${BASE_PATH}servicios/#experiencias`, ORIGIN).href;
 const failures = [];
 const fail = (message) => {
   failures.push(message);
@@ -18,10 +27,10 @@ const fail = (message) => {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  const home = await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
-  if (home?.status() !== 200) fail(`home → ${home?.status()}`);
+  const servicios = await page.goto(EXPERIENCIAS, { waitUntil: "domcontentloaded" });
+  if (servicios?.status() !== 200) fail(`servicios/#experiencias → ${servicios?.status()}`);
 
-  const caseLink = page.locator('a[href$="/casos/mobiliario-edu/"]').first();
+  const caseLink = page.locator('#experiencias a[href$="/casos/mobiliario-edu/"]').first();
   await caseLink.click();
   await page.waitForURL(/\/casos\/mobiliario-edu\/$/);
   if ((await page.locator("h1").first().textContent())?.trim() !== "Pyme de mobiliario educacional") {
@@ -70,7 +79,7 @@ try {
   await page.goto(`${BASE}/#/proyecto/mobiliario-edu`, { waitUntil: "domcontentloaded" });
   await page.waitForURL(/\/casos\/mobiliario-edu\/$/, { timeout: 8000 });
   if (!page.url().endsWith("/casos/mobiliario-edu/")) fail(`hash → ${page.url()}`);
-  else console.log("✓ home → caso → pieza · lightbox · hash");
+  else console.log("✓ servicios/#experiencias → caso → pieza · lightbox · hash");
 } finally {
   await browser.close();
 }

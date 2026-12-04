@@ -9,3 +9,4 @@ export { FounderBand } from "./FounderBand";
 export { ServiceCards, type ServiceCardData, type ServiceCardThumbnail } from "./ServiceCards";
 export { CaseCards, type CaseCard } from "./CaseCards";
 export { HowWeWork, type HowWeWorkStep } from "./HowWeWork";
+export { LogoWall, CANON_EXPERIENCE_BRANDS, type LogoWallProps } from "./LogoWall";

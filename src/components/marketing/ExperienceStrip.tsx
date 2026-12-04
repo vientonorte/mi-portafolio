@@ -9,7 +9,7 @@ export interface ExperienceStripProps {
 }
 
 /** Reescribe el src al BASE_URL de este render (prod o /qa/). */
-function experienceLogoSrc(src: string): string {
+export function experienceLogoSrc(src: string): string {
   const query = src.includes("?") ? src.slice(src.indexOf("?")) : "";
   const match = src.match(/images\/([^?]+)/);
   if (!match) return src;

@@ -1,8 +1,10 @@
+import { CONTACT_RESPONSE_SLA_EN } from "../../../../components/molecules/PrivacyNotice";
+
 export const contact = {
       badge: "Let's talk",
       title: 'Get in touch',
-      description: 'Available for freelance projects and full-time opportunities. Typical reply: under 24 h.',
-      responseBadge: 'Typical reply: under 24 h',
+      description: `Available for freelance projects and full-time opportunities. ${CONTACT_RESPONSE_SLA_EN}.`,
+      responseBadge: CONTACT_RESPONSE_SLA_EN,
       /** Free a11y Google schedule — visible block on #contacto */
       freeSchedule: {
         badge: 'Available now',
@@ -15,8 +17,8 @@ export const contact = {
         badge: 'Viento Norte · SMBs',
         title: 'Write and we close scope',
         description:
-          'End of the funnel: diagnostic, prototype, or process. Reply within 24 business hours.',
-        responseBadge: 'Reply <24 business hours',
+          `End of the funnel: diagnostic, prototype, or process. ${CONTACT_RESPONSE_SLA_EN}.`,
+        responseBadge: CONTACT_RESPONSE_SLA_EN,
         infoTitle: 'Consulting contact',
         infoDescription: 'UX consulting for SMBs · remote or hybrid',
         assistantTitle: 'Consulting assistant',
@@ -39,7 +41,7 @@ export const contact = {
       },
       form: {
         title: 'Send me a message',
-        description: 'Fill out the form and I\'ll reply within 24 hours',
+        description: `Fill out the form. ${CONTACT_RESPONSE_SLA_EN}.`,
         name: 'Name',
         namePlaceholder: 'Your name',
         email: 'Email',
@@ -54,8 +56,8 @@ export const contact = {
         consentPrivacyLink: 'privacy policy',
         consentRequired: 'You must accept data processing to send',
         validationError: 'Please fix the errors in the form',
-        success: "We received your message. We'll reply within 2 business days.",
-        successFallback: "We received your message. We'll reply within 2 business days.",
+        success: `We received your message. ${CONTACT_RESPONSE_SLA_EN}.`,
+        successFallback: `We received your message. ${CONTACT_RESPONSE_SLA_EN}.`,
         mailtoFallback: 'We couldn\'t send via the form',
         mailtoFallbackDesc: 'Open your email client with the message ready to send.',
         mailtoAction: 'Open email',
@@ -123,7 +125,7 @@ export const contact = {
         send: 'Send message',
         sending: 'Sending…',
         editMessage: 'You can edit the message before sending',
-        success: "We received your message. We'll reply within 2 business days.",
+        success: `We received your message. ${CONTACT_RESPONSE_SLA_EN}.`,
       },
       social: {
         title: 'Or write me directly',
