@@ -40,7 +40,7 @@ export type ServiciosIntent = (typeof SERVICIOS_INTENTS)[number];
 export const CAMPO_SOURCE = "campo";
 export const CAMPO_INTENTS = [
   "App Campo para mi equipo",
-  "App Campo con exportación a Figma Miro y Docs",
+  "App Campo y exportaciones en desarrollo",
   "Otra consulta sobre Campo",
 ] as const;
 export type CampoIntent = (typeof CAMPO_INTENTS)[number];

@@ -193,7 +193,7 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(text).toContain("Esas exportaciones están en desarrollo. La instalación en tu infraestructura se cotiza.");
     expect(text).not.toContain("Otras integraciones se cotizan aparte");
     expect(text).not.toContain("App Campo e integraciones");
-    expect(text).toContain("App Campo con exportación a Figma Miro y Docs");
+    expect(text).toContain("App Campo y exportaciones en desarrollo");
     expect(text).toContain("Respuesta en 2 días hábiles");
     expect(text).not.toContain("equipos B2B");
     expect(text).not.toMatch(/\.fig\b/);
