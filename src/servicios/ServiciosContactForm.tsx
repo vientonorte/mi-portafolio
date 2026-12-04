@@ -7,8 +7,7 @@ import {
   CONTACT_SUCCESS_MESSAGE,
   CONTACT_SUCCESS_MESSAGE_EN,
   PrivacyNotice,
-} from "../components/molecules/PrivacyNotice";
-import { track } from "../lib/track";
+} from "../components/molecules/PrivacyNotice";import { track } from "../lib/track";
 import { trackFormLead } from "../lib/form-lead";
 import {
   buildServiciosPayload,
@@ -40,6 +39,10 @@ interface Props {
   ctaClassName?: string;
   /** /en/servicios/: etiquetas EN. Los valores de intent y form_id no cambian. */
   locale?: "es" | "en";
+  /** Opciones de «¿Qué te gustaría conversar?». Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents?: readonly ServiciosIntentValue[];
+  /** Etiqueta visible por opción (otro idioma o copy de Campo). El value y el payload no cambian. */
+  intentLabels?: Readonly<Record<string, string>>;
 }
 
 const FIELD_ORDER = ["nombre", "correo", "intent", "detalle", "consent"] as const;
@@ -51,6 +54,8 @@ export function ServiciosContactForm({
   source = SERVICIOS_SOURCE,
   ctaClassName = PRIMARY_CTA_CLASS,
   locale = "es",
+  intents = SERVICIOS_INTENTS,
+  intentLabels,
 }: Props) {
   const copy = locale === "en" ? SERVICIOS_FORM_EN : SERVICIOS_FORM;
   const uid = useId();
@@ -92,7 +97,7 @@ export function ServiciosContactForm({
     if (status.kind === "sending") return;
     const form = e.currentTarget;
     const values = readValues(form);
-    const nextErrors = validateServiciosContact(values, copy.errors);
+    const nextErrors = validateServiciosContact(values, copy.errors, intents);
     setErrors(nextErrors);
     const firstInvalid = FIELD_ORDER.find((k) => nextErrors[k]);
     if (firstInvalid) {
@@ -100,13 +105,12 @@ export function ServiciosContactForm({
       document.getElementById(ids[firstInvalid])?.focus();
       return;
     }
-    setStatus({ kind: "sending", text: copy.statusSending });
-    try {
+    setStatus({ kind: "sending", text: copy.statusSending });    try {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          buildServiciosPayload(values, source, undefined, formStartedAt.current)
+          buildServiciosPayload(values, source, undefined, formStartedAt.current, locale)
         ),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -127,8 +131,7 @@ export function ServiciosContactForm({
       track("form_submit", { status: "error" });
       setStatus({
         kind: "error",
-        text: copy.statusError(CONTACT_EMAIL),
-      });
+        text: copy.statusError(CONTACT_EMAIL),      });
     }
   };
 
@@ -195,8 +198,7 @@ export function ServiciosContactForm({
 
       <div>
         <label htmlFor={ids.empresa} className={labelClass}>
-          {copy.company} <span className="font-normal text-muted-foreground">{copy.optional}</span>
-        </label>
+          {copy.company} <span className="font-normal text-muted-foreground">{copy.optional}</span>        </label>
         <Input id={ids.empresa} name="empresa" autoComplete="organization" className={controlClass} />
       </div>
 
@@ -208,9 +210,8 @@ export function ServiciosContactForm({
         aria-describedby={intentError ? errorId("intent") : undefined}
         className="min-w-0 space-y-2 rounded-md focus:outline-2 focus:outline-offset-2 focus:outline-primary"
       >
-        <legend className={labelClass}>{copy.intentLegend}</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {SERVICIOS_INTENTS.map((opt) => {
+        <legend className={labelClass}>{copy.intentLegend}</legend>        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {intents.map((opt) => {
             const selected = intent === opt;
             return (
               <label
@@ -231,7 +232,7 @@ export function ServiciosContactForm({
                   onChange={() => onIntentChange(opt)}
                   className="sr-only"
                 />
-                {copy.intentLabels[opt]}
+                {intentLabels?.[opt] ?? copy.intentLabels[opt] ?? opt}
               </label>
             );
           })}
@@ -303,7 +304,6 @@ export function ServiciosContactForm({
       </Button>
 
       <PrivacyNotice locale={locale} />
-
       <p
         role="status"
         aria-live="polite"
