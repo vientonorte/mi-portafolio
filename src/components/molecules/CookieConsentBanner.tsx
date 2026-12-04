@@ -73,12 +73,12 @@ export function CookieConsentBanner() {
       data-consent-banner
       className="relative z-[100] border-b border-border bg-background text-foreground"
     >
-      <div className="container mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="container mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-4">
         <div className="min-w-0 space-y-1">
-          <h2 id={titleId} className="text-base font-semibold">
+          <h2 id={titleId} className="text-sm font-semibold sm:text-base">
             Cookies de medición
           </h2>
-          <p id={descId} className="text-sm leading-relaxed text-muted-foreground">
+          <p id={descId} className="text-sm leading-snug text-muted-foreground sm:leading-relaxed">
             Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de
             forma agregada. Puedes aceptar o rechazar. Más detalles en nuestra{" "}
             <a
@@ -90,7 +90,7 @@ export function CookieConsentBanner() {
             .
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:shrink-0">
+        <div className="flex flex-row gap-3 sm:shrink-0">
           <button
             type="button"
             className={CONSENT_BUTTON_CLASS}
