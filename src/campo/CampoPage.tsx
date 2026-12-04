@@ -24,6 +24,7 @@ import {
   CAMPO_TERMS,
   CAMPO_VIDEO,
   CAMPO_VIDEO_COPY,
+  CAMPO_VOICE_CREDIT,
 } from "./campo-content";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent, campoNavLinks } from "./campo-helpers";
@@ -378,7 +379,31 @@ export function CampoPage() {
           </div>
         </section>
       </main>
-      <Footer variant="contact-only" />
+      <Footer
+        variant="contact-only"
+        credits={
+          <p
+            className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC]"
+            data-campo-voice-credit
+          >
+            {CAMPO_VOICE_CREDIT.intro}
+            {CAMPO_VOICE_CREDIT.items.map((item) => (
+              <span key={item.href}>
+                {" · "}
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] focus-visible:ring-[#E8E5DF]"
+                >
+                  {item.label}
+                  <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                </a>
+              </span>
+            ))}
+          </p>
+        }
+      />
     </>
   );
 }

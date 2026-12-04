@@ -16,6 +16,7 @@ import {
   CAMPO_SEO,
   CAMPO_URL,
   CAMPO_VIDEO,
+  CAMPO_VOICE_CREDIT,
 } from "@/campo/campo-content";
 import { buildServiciosPayload, validateServiciosContact } from "@/servicios/servicios-contact";
 import { CAMPO_INTENTS, CAMPO_SOURCE, SERVICIOS_INTENTS } from "@/servicios/servicios-content";
@@ -201,9 +202,11 @@ describe("/campo/ prerender (react-dom/server)", () => {
 
   it("sin /#/, sin /s/, sin placeholders; solo enlaces internos reales o mailto", () => {
     const hrefs = [...doc.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+    const licenseHrefs = new Set(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
     for (const h of hrefs) {
       expect(h, h).not.toMatch(/\/#\/|^#\/|\/s\//);
-      expect(h, h).toMatch(/^(\/|#|mailto:contacto@vientonorte\.io)/);
+      const allowed = /^(\/|#|mailto:contacto@vientonorte\.io)/.test(h) || licenseHrefs.has(h);
+      expect(allowed, h).toBe(true);
     }
     expect(doc.querySelector("[data-placeholder]")).toBeNull();
     expect(html).not.toMatch(/\[TODO/i);
@@ -215,6 +218,23 @@ describe("/campo/ prerender (react-dom/server)", () => {
       ["Noticias", "/noticias/"],
       ["Contacto", "#contacto"],
     ]);
+  });
+
+  it("en el pie, solo en esta página, acredita la voz del video con las licencias enlazadas", () => {
+    const credit = doc.querySelector("[data-campo-voice-credit]");
+    expect(credit).not.toBeNull();
+    expect(credit!.closest("footer")).not.toBeNull();
+    const text = credit!.textContent!;
+    expect(text).toContain("Voz: Piper");
+    expect(text).toContain("sharvard (CC BY 3.0)");
+    expect(text).toContain("Hi-Fi TTS (CC BY 4.0)");
+    const hrefs = [...credit!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
+    for (const a of credit!.querySelectorAll("a")) {
+      expect(a.getAttribute("target")).toBe("_blank");
+      expect(a.getAttribute("rel")).toMatch(/noopener/);
+      expect(a.querySelector(".sr-only")!.textContent).toMatch(/pestaña nueva/);
+    }
   });
 
   it("slot de video: sin archivo no se renderiza ningún placeholder; el poster provisional existe", () => {
