@@ -161,6 +161,17 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(doc.querySelector("main img")).toBeNull();
   });
 
+  it("si menciona export o envío cifrado desde el celular, lo marca en desarrollo", () => {
+    const text = doc.body.textContent!;
+    const hits = [...text.matchAll(/.{0,80}(export\w*\s+cifrad|env[ií]o\s+cifrad|cifrad\w*\s+desde).{0,80}/gi)].map((m) => m[0]);
+    for (const hit of hits) {
+      expect(hit, hit).toMatch(/en desarrollo/i);
+    }
+    // Hoy no se nombra: la data «queda en el dispositivo» no es un export cifrado.
+    expect(hits).toHaveLength(0);
+    expect(text).not.toMatch(/cifrad/i);
+  });
+
   it("no promete disponibilidad de las exportaciones: van como en desarrollo; instalación y CTA actualizados", () => {
     const text = doc.body.textContent!;
     expect(text).not.toMatch(/ya puedes|ya está|lanzamiento|disponible ya|disponible todavía/i);

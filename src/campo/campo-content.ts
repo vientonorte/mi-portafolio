@@ -9,6 +9,10 @@
  *   toda exportación e integración se marca «en desarrollo» o «próximamente», nunca como disponible.
  * - Mensaje principal de salida: exportar a Figma (SVG/PNG), Miro (tabla o stickies) y Google Docs (.docx), marcado
  *   como «en desarrollo». Nunca se menciona .fig. No se afirma una integración con la nube como función.
+ * - Nada se muestra como disponible sin E2E (PO vía TL, #419). Si se menciona un export o un envío cifrado
+ *   desde el celular o el dispositivo, también va como «en desarrollo», igual que Figma, Miro y Docs.
+ *   Hoy la landing no nombra ese export cifrado (la frase «quedan en el dispositivo» habla de dónde
+ *   vive la data, no de un envío cifrado).
  * - La nube (definición de Rö) queda en un solo renglón de hoja de ruta, sin CTA:
  *   «Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.»
  * - Instalación pública: se instala en tu infraestructura y con tu dominio; la instalación se cotiza.
