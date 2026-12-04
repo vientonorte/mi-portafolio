@@ -30,15 +30,15 @@ function marketingCtas(container: HTMLElement): HTMLAnchorElement[] {
   const marketing = container.querySelector('[data-testid="home-marketing"]');
   return [
     ...(hero?.querySelectorAll<HTMLAnchorElement>("a") ?? []),
-    // Los CTA de Experiencias (#web-pymes / #consultoria-ux sobre la grilla) se prueban aparte.
-    ...[...(marketing?.querySelectorAll<HTMLAnchorElement>("a") ?? [])].filter((a) => !a.closest("#experiencias")),
+    // Los enlaces del embudo («Cómo partimos») se prueban en home-funnel.test.tsx.
+    ...[...(marketing?.querySelectorAll<HTMLAnchorElement>("a") ?? [])].filter((a) => !a.closest("#home-funnel")),
   ];
 }
 
 function assertCtas(container: HTMLElement, base: string) {
   const ctas = marketingCtas(container);
-  // 2 del hero + 3 tarjetas + "ver todos" + «Ver más» de Experiencias (→ /servicios/#experiencias).
-  expect(ctas.length).toBe(7);
+  // 2 del hero + 3 tarjetas + "ver todos". Experiencias ya no está en la home.
+  expect(ctas.length).toBe(6);
   for (const a of ctas) {
     const href = a.getAttribute("href") ?? "";
     expect(href.startsWith(`${base}servicios/`), href).toBe(true);
@@ -52,7 +52,6 @@ function assertCtas(container: HTMLElement, base: string) {
     `${base}servicios/#revision-gratis`,
     `${base}servicios/#consultoria-ux`,
     `${base}servicios/`,
-    `${base}servicios/#experiencias`,
   ]);
 }
 
@@ -224,12 +223,12 @@ describe("Home P3a — base '/' (producción)", () => {
     expect(container.querySelector(".funnel-sticky-shell")).toBeNull();
     expect(container.textContent).not.toContain("El recorrido");
     expect(container.textContent).not.toContain("Monitas");
-    expect(container.querySelector("#conceptos")).not.toBeNull();
-    expect([...container.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([
-      "claro",
-      "walmart",
-      "transvip",
-    ]);
+    // «Experiencias» salió de la home (vive en /servicios/#experiencias y en ro.vientonorte.io).
+    expect(container.querySelector("#experiencias")).toBeNull();
+    expect(container.querySelector("#conceptos")).toBeNull();
+    expect(container.querySelector("[data-concept]")).toBeNull();
+    expect(container.querySelector("[data-vn-case]")).toBeNull();
+    expect(container.querySelector("#home-funnel")).not.toBeNull();
     const details = [...container.querySelectorAll<HTMLDetailsElement>("#home-servicios details")];
     expect(details).toHaveLength(3);
     for (const el of details) {
@@ -256,7 +255,8 @@ describe("Home P3a — base '/qa/' (QA)", () => {
     expect(container.querySelector("[data-concept='mascotapp']")).toBeNull();
     expect(container.textContent).not.toContain("Imagen pendiente de exportar");
     expect(container.querySelector("#home-casos")).toBeNull();
-    expect(container.querySelectorAll("#conceptos [data-concept]")).toHaveLength(3);
+    expect(container.querySelector("#experiencias")).toBeNull();
+    expect(container.querySelector("#home-funnel")).not.toBeNull();
     const heroSrc = container.querySelector('[data-testid="hero-mockup"] img')?.getAttribute("src");
     expect(heroSrc).toBe("/qa/images/consultoria/x-cms-dashboard.png");
   });

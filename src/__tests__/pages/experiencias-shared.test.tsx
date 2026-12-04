@@ -1,5 +1,6 @@
 /**
- * Experiencias (S42 v3): un solo componente (ServiciosCasos) para la home y /servicios/#experiencias.
+ * Experiencias (S42 v3): componente ServiciosCasos, ahora solo en /servicios/#experiencias.
+ * La home ya no la monta: la sección pasó a ro.vientonorte.io y la home tiene el embudo «Cómo partimos».
  * Nivel 1 = rubro, disciplina, título, resumen e imagen exportada. Nivel 2 = detalle en
  * <details>/<summary> nativo (teclado, estado expandido, foco visible con token del DS).
  */
@@ -29,11 +30,6 @@ function renderHome() {
   );
 }
 
-const cardIds = (root: ParentNode) =>
-  [...root.querySelectorAll("#experiencias article")].map(
-    (a) => a.getAttribute("data-vn-case") ?? a.getAttribute("data-concept")
-  );
-
 function assertCards(root: ParentNode) {
   const cards = [...root.querySelectorAll<HTMLElement>("#experiencias article")];
   expect(cards.length).toBeGreaterThan(0);
@@ -59,7 +55,7 @@ function assertCards(root: ParentNode) {
   }
 }
 
-describe("Experiencias: componente único home + /servicios/", () => {
+describe("Experiencias: solo en /servicios/ (la home usa el embudo)", () => {
   it("/servicios/: CTA #web-pymes y #consultoria-ux sobre la grilla; tarjetas en 2 niveles", () => {
     const doc = new DOMParser().parseFromString(`<body>${renderServicios()}</body>`, "text/html");
     const ctas = [...doc.querySelectorAll('#experiencias nav[aria-label="Servicios"] a')].map((a) => a.getAttribute("href"));
@@ -68,19 +64,23 @@ describe("Experiencias: componente único home + /servicios/", () => {
     expect(doc.querySelector('[data-concept="mascotapp"]')).toBeNull();
   });
 
-  it("home: la misma sección, mismas tarjetas, CTA HTTP a /qa/servicios/#… (sin /#/ ni /s/)", () => {
-    vi.stubEnv("BASE_URL", "/qa/");
-    const servicios = new DOMParser().parseFromString(`<body>${renderServicios()}</body>`, "text/html");
-    const { container } = renderHome();
-    expect(cardIds(container)).toEqual(cardIds(servicios));
-    const ctas = [...container.querySelectorAll('#experiencias nav[aria-label="Servicios"] a')].map((a) => a.getAttribute("href"));
-    expect(ctas).toEqual(["/qa/servicios/#web-pymes", "/qa/servicios/#consultoria-ux"]);
-    assertCards(container);
-    expect(container.textContent).not.toContain("Imagen pendiente de exportar");
+  it("home: ya no monta Experiencias (ni en / ni en /qa/); el detalle sigue funcionando en /servicios/", () => {
+    for (const base of ["/", "/qa/"]) {
+      vi.stubEnv("BASE_URL", base);
+      const { container, unmount } = renderHome();
+      expect(container.querySelector("#experiencias")).toBeNull();
+      expect(container.querySelector("#casos-vn")).toBeNull();
+      expect(container.querySelector("[data-vn-case]")).toBeNull();
+      expect(container.querySelector("[data-concept]")).toBeNull();
+      expect(container.querySelector("#home-funnel")).not.toBeNull();
+      unmount();
+    }
   });
 
-  it("el detalle se abre y se cierra desde el summary (activación nativa: clic, Enter o Espacio)", () => {
-    const { container } = renderHome();
+  it("/servicios/: el detalle se abre y se cierra desde el summary (activación nativa: clic, Enter o Espacio)", () => {
+    const { container } = render(
+      <div dangerouslySetInnerHTML={{ __html: renderServicios() }} />
+    );
     const details = container.querySelector<HTMLDetailsElement>("#experiencias details[data-case-detail]")!;
     expect(details).not.toBeNull();
     const summary = details.querySelector("summary")!;
