@@ -86,9 +86,9 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     expect(transvip.textContent).toContain("Encargo del equipo de producto");
     expect(doc.getElementById("experiencias")?.textContent).toContain("Experiencia y método en práctica");
     expect(claro.querySelector("img")?.className).toContain("aspect-[16/10]");
-    expect(doc.querySelector("[data-vn-case='todoclick'] img")?.className).not.toContain("aspect-[16/10]");
+    expect(doc.querySelector("[data-vn-case='comercio-chile'] img")?.className).not.toContain("aspect-[16/10]");
     expect(doc.querySelector("[data-vn-case='x-cms'] img")?.className).not.toContain("aspect-[16/10]");
-    expect(doc.querySelector("[data-vn-case='todoclick']")?.textContent).toContain("todoclick · tienda");
+    expect(doc.querySelector("[data-vn-case='comercio-chile']")?.textContent).toContain("comercio · diagnóstico");
     expect(doc.querySelector("[data-concept-gallery]")).toBeNull();
     expect(walmart.textContent).toContain("lider · correo");
     expect(walmart.querySelector("img")?.getAttribute("src")).toBe(
@@ -116,9 +116,9 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     ]);
   });
 
-  it("section order: hero → opciones → casos-vn → conceptos → contacto", () => {
+  it("section order: hero → logos (bajo el pliegue, PO 4-dic) → opciones → casos-vn → conceptos → contacto", () => {
     const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
   });
 
   it("built dist (if present, base '/') has no placeholders", () => {
@@ -155,9 +155,10 @@ describe("/servicios/ v2 — prerender base '/qa/' (QA)", () => {
     const { doc } = renderQa();
     const sections = [...doc.querySelectorAll("main > section")];
     expect(sections[0].id).toBe("inicio");
-    expect(sections[1].id).toBe("opciones");
+    expect(sections[1].id).toBe("servicios-logos");
+    expect(sections[2].id).toBe("opciones");
     const ids = sections.map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
     const cards = [...doc.querySelectorAll("[data-card]")];
     // Los placeholders viajan con su tarjeta (id), no con la posición
     expect(cards.map((c) => c.getAttribute("data-card"))).toEqual(["web-pymes", "revision-gratis", "consultoria-ux"]);
@@ -180,6 +181,7 @@ describe("/servicios/ v2 — prerender base '/qa/' (QA)", () => {
         !(
           h === "/qa/" ||
           h === "/qa/servicios/" ||
+          h === "/qa/en/servicios/" ||
           h === "/qa/noticias/" ||
           h === "/qa/sobre-mi/" ||
           h === "/qa/privacidad/" ||

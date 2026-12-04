@@ -126,3 +126,6 @@ backend/data/_export-driver.bundled.cjs
 .vn-ssr-servicios/
 .vn-ssr-ro/
 dist-ro/
+
+# TypeScript incremental
+*.tsbuildinfo

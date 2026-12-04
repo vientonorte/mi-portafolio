@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* global process, console, URL, setTimeout, window, document, navigator, sessionStorage, getComputedStyle */
 /**
- * E2E S42 P0 — home `/` sobre el build local (vite preview). Nunca contra producción.
+ * E2E home v2 — `/` sobre el build local (vite preview). Nunca contra producción.
  *
  * Uso:
  *   npm run build && npx vite preview --host 127.0.0.1 --port 4174 --strictPort
@@ -18,12 +18,15 @@
  * Chequeos:
  *  1. Primera visita (contexto limpio, SW habilitado): exactamente 1 carga de documento
  *     en el main frame (sin location.reload() por el SW) y ningún /g/collect con dr = origen propio.
- *  2. Mobile 360×740 y 390×844: oferta «Web en 72h · $30.000 · 50/50» entera dentro del
- *     viewport, no tapada; DeviceMockup en la misma caja que la baseline de #320 (±2 px); sin solape.
- *  3. Sin CTA flotante en / (ni «Agendar» fijo): solo header/nav pueden ser fixed/sticky con enlaces.
- *  4. CTAs del hero: primario /servicios/#web-pymes, secundario /servicios/#consultoria-ux; canon.
- *  5. Mobile 360×740 y 390×844: «Empezar» del bottom nav (dock) visible y su href, resuelto
- *     contra el origen y el base path del build, = <base>servicios/#web-pymes (PO 5-oct 21:47).
+ *  2. Hero v2: un solo CTA «Pide tu diagnóstico» → #contacto; DeviceMockup en la caja
+ *     baseline (±2 px); CTA visible, sin solape con el mockup, y sin quedar bajo el
+ *     dock (WCAG 2.4.11) a 320×568, 360×740 y 390×844 (también 375×667).
+ *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos, #home-logos,
+ *     #home-funnel, #contacto.
+ *  4. Sin scroll horizontal en 320, 375 y 1440.
+ *  5. Sin CTA flotante en / (ni «Agendar» fijo): solo header/nav pueden ser fixed/sticky con enlaces.
+ *  6. Mobile: «Empezar» del bottom nav (dock) visible y su href, resuelto contra el origen
+ *     y el base path del build, = <base>servicios/#web-pymes.
  */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -37,7 +40,8 @@ const SHOTS = process.env.E2E_SHOTS_DIR || '';
 const SHOT_PREFIX = process.env.E2E_SHOT_PREFIX || 'after';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-const OFFER_TEXT = 'Web en 72h · $30.000 · 50/50';
+const HERO_CTA_TEXT = 'Pide tu diagnóstico';
+const HOME_SECTIONS = ['home-pasos', 'home-servicios', 'home-casos', 'home-logos', 'home-funnel', 'contacto'];
 /** Base path del deploy (p. ej. '/' o '/sub/'), derivado de la URL base del preview. */
 const BASE_PATH = (() => {
   const p = new URL(`${BASE}/`).pathname;
@@ -46,21 +50,31 @@ const BASE_PATH = (() => {
 const DOCK_START_EXPECTED = new URL(`${BASE_PATH}servicios/#web-pymes`, ORIGIN).href;
 
 /**
- * Caja del DeviceMockup del hero ([data-testid="hero-mockup"]) con el layout de #320
- * (1024c73: en mobile el mockup va sobre los CTA, max-w 300 px), aprobada por Rö el 11-oct-2026.
- * Medida con `--measure` sobre `vite preview` del build de s42/pr1-sw-hero-nav, Chrome,
+ * Caja del DeviceMockup del hero ([data-testid="hero-mockup"]) en home v2,
+ * medida con `--measure` sobre `vite preview` del build de este PR, Chrome,
  * contexto mobile (isMobile, DPR 2), scrollY 0, fuentes cargadas.
- * Baseline anterior (5d17bb9, 5-oct): 360x740 {16,568,328,278} · 390x844 {16,568,358,296.8}.
  */
 const MOCKUP_BASELINE = {
-  '360x740': { x: 30, y: 368, width: 300, height: 260.5 },
-  '390x844': { x: 45, y: 333, width: 300, height: 260.5 },
+  '360x740': { x: 30, y: 352, width: 300, height: 260.5 },
+  '390x844': { x: 45, y: 336, width: 300, height: 260.5 },
 };
 const TOL = 2;
 
-const VIEWPORTS = [
+const MOBILE_VIEWPORTS = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
+];
+/** Anchos donde el CTA no puede quedar bajo el dock (WCAG 2.4.11). */
+const CTA_CLEAR_VIEWPORTS = [
+  { width: 320, height: 568, atRest: false },
+  { width: 360, height: 740, atRest: true },
+  { width: 375, height: 667, atRest: false },
+  { width: 390, height: 844, atRest: true },
+];
+const OVERFLOW_VIEWPORTS = [
+  { width: 320, height: 720 },
+  { width: 375, height: 812 },
+  { width: 1440, height: 900 },
 ];
 
 const results = [];
@@ -187,29 +201,32 @@ async function measureHero(page) {
       const r = el.getBoundingClientRect();
       return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), width: +r.width.toFixed(1), height: +r.height.toFixed(1) };
     };
-    const offer = document.querySelector('#inicio [data-hero-offer]');
-    let offerVisibleAtCenter = false;
-    if (offer) {
-      const r = offer.getBoundingClientRect();
+    const visibleAtCenter = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      offerVisibleAtCenter = Boolean(hit && (hit === offer || offer.contains(hit)));
-    }
+      return Boolean(hit && (hit === el || el.contains(hit)));
+    };
+    const cta = document.querySelector('#inicio a[data-marketing-cta="hero-primary"]');
+    const h1 = document.querySelector('#inicio h1');
     return {
-      offer: box(offer),
-      offerText: offer ? offer.textContent.trim() : null,
-      offerVisibleAtCenter,
+      cta: box(cta),
+      ctaText: cta ? (cta.textContent || '').replace(/\s+/g, ' ').trim() : null,
+      ctaHref: cta ? cta.getAttribute('href') : null,
+      ctaVisibleAtCenter: visibleAtCenter(cta),
+      h1: box(h1),
       mockup: box(document.querySelector('#inicio [data-testid="hero-mockup"]')),
       scrollY: window.scrollY,
     };
   });
 }
 
-async function openMobile(browser, vp) {
+async function openPage(browser, vp, { mobile = false } = {}) {
   const context = await browser.newContext({
     viewport: vp,
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
+    ...(mobile
+      ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+      : {}),
     serviceWorkers: 'block',
   });
   await context.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//, (r) =>
@@ -232,6 +249,70 @@ const inside = (b, vp) => b.x >= 0 && b.y >= 0 && b.x + b.width <= vp.width && b
 const overlap = (a, b) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 const near = (a, b) => ['x', 'y', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) <= TOL);
+
+/** Caja y cobertura del CTA vs el dock (elementFromPoint en el centro del CTA). */
+async function measureCtaDock(page) {
+  return page.evaluate(() => {
+    const cta = document.querySelector('#inicio a[data-marketing-cta="hero-primary"]');
+    const dock = document.querySelector('nav.bottom-nav-mobile');
+    const box = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: +r.x.toFixed(1), y: +r.y.toFixed(1), width: +r.width.toFixed(1), height: +r.height.toFixed(1) };
+    };
+    if (!cta) return { ok: false, reason: 'no-cta' };
+    const ctaBox = box(cta);
+    const dockBox = box(dock);
+    const cx = ctaBox.x + ctaBox.width / 2;
+    const cy = ctaBox.y + ctaBox.height / 2;
+    const inViewport =
+      cx >= 0 && cy >= 0 && cx <= window.innerWidth && cy <= window.innerHeight;
+    const hit = inViewport ? document.elementFromPoint(cx, cy) : null;
+    const hitIsCta = Boolean(hit && (hit === cta || cta.contains(hit)));
+    const intersectsDock = Boolean(
+      dockBox &&
+        ctaBox.x < dockBox.x + dockBox.width &&
+        dockBox.x < ctaBox.x + ctaBox.width &&
+        ctaBox.y < dockBox.y + dockBox.height &&
+        dockBox.y < ctaBox.y + ctaBox.height
+    );
+    return {
+      ok: hitIsCta && !intersectsDock,
+      hitIsCta,
+      intersectsDock,
+      inViewport,
+      cta: ctaBox,
+      dock: dockBox,
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+async function checkCtaClearOfDock(browser) {
+  for (const vp of CTA_CLEAR_VIEWPORTS) {
+    const key = `${vp.width}x${vp.height}`;
+    const { context, page } = await openPage(browser, vp, { mobile: true });
+    try {
+      if (!vp.atRest) {
+        await page.evaluate(() => {
+          document.querySelector('#inicio a[data-marketing-cta="hero-primary"]')
+            ?.scrollIntoView({ block: 'end', inline: 'nearest' });
+        });
+        await page.waitForTimeout(400);
+      }
+      const m = await measureCtaDock(page);
+      record(
+        `${key} CTA hero no queda bajo el dock (2.4.11)`,
+        Boolean(m.ok),
+        `hitIsCta=${m.hitIsCta} intersectsDock=${m.intersectsDock} inViewport=${m.inViewport} scrollY=${m.scrollY} cta=${JSON.stringify(m.cta)} dock=${JSON.stringify(m.dock)}`
+      );
+    } catch (err) {
+      record(`${key} CTA hero no queda bajo el dock`, false, err.message.split('\n')[0]);
+    } finally {
+      await context.close();
+    }
+  }
+}
 
 /** Bottom nav: «Empezar» (CTA central del dock) → /servicios/#web-pymes, resuelto contra origen + base path. */
 async function checkDockStart(page, key) {
@@ -256,9 +337,9 @@ async function checkDockStart(page, key) {
 }
 
 async function checkMobileHero(browser) {
-  for (const vp of VIEWPORTS) {
+  for (const vp of MOBILE_VIEWPORTS) {
     const key = `${vp.width}x${vp.height}`;
-    const { context, page } = await openMobile(browser, vp);
+    const { context, page } = await openPage(browser, vp, { mobile: true });
     try {
       const m = await measureHero(page);
       if (SHOTS) {
@@ -270,12 +351,11 @@ async function checkMobileHero(browser) {
         continue;
       }
       const base = MOCKUP_BASELINE[key];
-      record(`${key} oferta «${OFFER_TEXT}» presente`, m.offerText === OFFER_TEXT, `text=${JSON.stringify(m.offerText)}`);
-      record(`${key} oferta entera dentro del viewport y no tapada`, Boolean(m.offer && inside(m.offer, vp) && m.offerVisibleAtCenter),
-        `offer=${JSON.stringify(m.offer)} visibleAtCenter=${m.offerVisibleAtCenter}`);
-      record(`${key} DeviceMockup = baseline #320 (±${TOL}px)`, Boolean(m.mockup && base && near(m.mockup, base)),
+      record(`${key} DeviceMockup = baseline home v2 (±${TOL}px)`, Boolean(m.mockup && base && near(m.mockup, base)),
         `mockup=${JSON.stringify(m.mockup)} baseline=${JSON.stringify(base)}`);
-      record(`${key} oferta no se solapa con el mockup`, Boolean(m.offer && m.mockup && !overlap(m.offer, m.mockup)));
+      record(`${key} CTA hero entero en el viewport`, Boolean(m.cta && inside(m.cta, vp)),
+        `cta=${JSON.stringify(m.cta)} visibleAtCenter=${m.ctaVisibleAtCenter}`);
+      record(`${key} CTA no se solapa con el mockup`, Boolean(m.cta && m.mockup && !overlap(m.cta, m.mockup)));
       await checkDockStart(page, key);
     } catch (err) {
       record(`${key} hero mobile`, false, err.message.split('\n')[0]);
@@ -335,14 +415,74 @@ async function checkHeroCtas(browser) {
   try {
     await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
     await page.waitForSelector('#inicio a[data-marketing-cta="hero-primary"]', { timeout: 25000 });
-    const hrefs = await page.$$eval('#inicio a', (as) => as.map((a) => a.getAttribute('href')));
-    const ok = hrefs.length === 2 && hrefs[0] === '/servicios/#web-pymes' && hrefs[1] === '/servicios/#consultoria-ux';
-    const canon = hrefs.every((h) => !FORBIDDEN.some((re) => re.test(h)) && (!/\/s\//.test(h) || h.includes('/s/polijuego-privacy/')));
-    record('CTAs hero: primario /servicios/#web-pymes, secundario /servicios/#consultoria-ux, canon OK', ok && canon, JSON.stringify(hrefs));
+    const links = await page.$$eval('#inicio a', (as) =>
+      as.map((a) => ({
+        href: a.getAttribute('href'),
+        cta: a.getAttribute('data-marketing-cta'),
+        text: (a.textContent || '').replace(/\s+/g, ' ').trim(),
+      }))
+    );
+    const ok =
+      links.length === 1 &&
+      links[0].href === '#contacto' &&
+      links[0].cta === 'hero-primary' &&
+      links[0].text === HERO_CTA_TEXT;
+    const canon = links.every((l) => !FORBIDDEN.some((re) => re.test(l.href || '')) && (!/\/s\//.test(l.href || '') || (l.href || '').includes('/s/polijuego-privacy/')));
+    record('Hero: un solo CTA «Pide tu diagnóstico» → #contacto, canon OK', ok && canon, JSON.stringify(links));
   } catch (err) {
     record('CTAs hero', false, err.message.split('\n')[0]);
   } finally {
     await context.close();
+  }
+}
+
+async function checkHomeSections(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('#inicio h1', { timeout: 25000 });
+    const found = await page.evaluate((ids) =>
+      Object.fromEntries(ids.map((id) => [id, Boolean(document.getElementById(id))])),
+    HOME_SECTIONS);
+    const missing = HOME_SECTIONS.filter((id) => !found[id]);
+    record(`Secciones home v2 presentes (#${HOME_SECTIONS.join(', #')})`, missing.length === 0,
+      missing.length ? `faltan: ${missing.join(', ')}` : '');
+  } catch (err) {
+    record('Secciones home v2', false, err.message.split('\n')[0]);
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkNoHorizontalScroll(browser) {
+  for (const vp of OVERFLOW_VIEWPORTS) {
+    const mobile = vp.width < 800;
+    const { context, page } = await openPage(browser, vp, { mobile });
+    try {
+      const info = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const before = window.scrollX;
+        window.scrollTo(40, 0);
+        const afterRight = window.scrollX;
+        window.scrollTo(-40, 0);
+        const afterLeft = window.scrollX;
+        window.scrollTo(0, before);
+        return {
+          clientWidth: doc.clientWidth,
+          scrollWidth: doc.scrollWidth,
+          afterRight,
+          afterLeft,
+        };
+      });
+      const overflow = info.scrollWidth > info.clientWidth + 1 || info.afterRight !== 0 || info.afterLeft !== 0;
+      record(`${vp.width}×${vp.height} sin scroll horizontal`, !overflow,
+        `clientWidth=${info.clientWidth} scrollWidth=${info.scrollWidth} scrollX=${info.afterRight}/${info.afterLeft}`);
+    } catch (err) {
+      record(`${vp.width}×${vp.height} sin scroll horizontal`, false, err.message.split('\n')[0]);
+    } finally {
+      await context.close();
+    }
   }
 }
 
@@ -351,7 +491,7 @@ async function main() {
     console.error('Este e2e es solo local (vite preview). No se ejecuta contra producción.');
     process.exit(2);
   }
-  console.log(`\n🔍 E2E S42 home — ${BASE}${MEASURE ? ' (measure)' : ''}\n`);
+  console.log(`\n🔍 E2E home v2 — ${BASE}${MEASURE ? ' (measure)' : ''}\n`);
   const browser = await launch();
   try {
     if (MEASURE) {
@@ -359,9 +499,12 @@ async function main() {
       return;
     }
     await checkFirstVisit(browser);
-    await checkMobileHero(browser);
-    await checkNoFloatingCta(browser);
     await checkHeroCtas(browser);
+    await checkHomeSections(browser);
+    await checkMobileHero(browser);
+    await checkCtaClearOfDock(browser);
+    await checkNoHorizontalScroll(browser);
+    await checkNoFloatingCta(browser);
   } finally {
     await browser.close();
   }
