@@ -1,9 +1,9 @@
 import { sitePrivacyHref } from "../../lib/site-nav";
 import { cn } from "../../lib/utils";
 
-/** Copy exacto aprobado por PO (13-oct-2026). No editar sin su OK. */
+/** Copy exacto aprobado por PO (4-dic-2026). No editar sin su OK. */
 export const PRIVACY_NOTICE_BEFORE =
-  "Usamos tus datos solo para responder a tu solicitud. No los compartimos con terceros ni los usamos para publicidad. Puedes pedir acceso, rectificación o eliminación en cualquier momento escribiendo a contacto@vientonorte.io. Más detalles en nuestra ";
+  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra ";
 export const PRIVACY_NOTICE_LINK = "Política de privacidad";
 export const PRIVACY_NOTICE_AFTER = " (Ley 21.719).";
 
