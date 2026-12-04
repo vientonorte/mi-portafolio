@@ -100,7 +100,9 @@ describe("Home v2 · CTA final", () => {
     const final = container.querySelector<HTMLAnchorElement>('#home-funnel [data-marketing-cta="funnel-primary"]')!;
     expect(final.textContent).toBe(hero.textContent);
     expect(final.getAttribute("href")).toBe("#contacto");
-    expect(final.className).toContain("vn-press");
+    // TL: el vidrio nunca va detrás del CTA (ni en el CTA ni en un ancestro).
+    expect(final.closest(".vn-glass")).toBeNull();
+    expect(hero.closest(".vn-glass")).toBeNull();
     const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
     w.dataLayer = [];
     fireEvent.click(final);

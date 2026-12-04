@@ -54,7 +54,7 @@ export const SERVICE_CARDS_LABELS_ES: ServiceCardsLabels = {
 export interface ServiceCardsProps {
   cards: ServiceCardData[];
   labels?: ServiceCardsLabels;
-  /** Superficie liquid glass (src/components/ui/glass.tsx) + reveal al hacer scroll. */
+  /** Canto liquid glass (src/components/ui/glass.tsx); el contenido queda sobre --card sólido. */
   glass?: boolean;
   /** Clase del botón principal (gradiente de marca). */
   ctaClassName?: string;
@@ -124,7 +124,6 @@ export function ServiceCards({
             <GlassCard
               as="article"
               glass={glass}
-              reveal={glass}
               className={cn(
                 "flex h-full flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground shadow-sm",
                 selected ? "border-primary ring-2 ring-primary/40" : "border-border"

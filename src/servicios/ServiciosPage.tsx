@@ -16,7 +16,6 @@ import {
   ServiceCards,
   SECTION_TITLE_CLASS,
 } from "../components/marketing";
-import { GLASS_PRESS_CLASS } from "../components/ui/glass";
 import { minimalNavLinks, siteServiciosHref } from "../lib/site-nav";
 import { staticHref, staticLanguageSwitch, type StaticLocaleProps } from "../lib/static-locale";
 import {
@@ -137,7 +136,7 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           caption={ui.heroImageCaption}
           actions={
             <>
-              <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, GLASS_PRESS_CLASS, "px-8")}>
+              <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, "px-8")}>
                 <a href="#contacto">{hero.ctaPrimary}</a>
               </Button>
               <Button asChild variant="link" className="min-h-[44px] px-0 text-white/75 hover:text-[#E8E5DF]">
@@ -164,7 +163,7 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
               cards={cards}
               labels={ui.cards}
               glass
-              ctaClassName={cn(PRIMARY_CTA_CLASS, GLASS_PRESS_CLASS)}
+              ctaClassName={PRIMARY_CTA_CLASS}
               onChoose={(e, card) => {
                 // landing_path del lead = /servicios/#<ancla de la tarjeta> (QA 13-oct).
                 recordEntryAnchor(`#${card.id}`);

@@ -1,7 +1,7 @@
 import type { MouseEvent } from "react";
 import { ArrowRight, FileText, PackageCheck, Search, type LucideIcon } from "lucide-react";
 import { Button } from "../ui/button";
-import { GlassCard, GLASS_PRESS_CLASS } from "../ui/glass";
+import { GlassCard } from "../ui/glass";
 import { cn } from "../../lib/utils";
 import { useLanguage } from "../../lib/LanguageContext";
 import { trackEvent } from "../../vn-core/analytics/fo-events";
@@ -155,7 +155,7 @@ export function goToHomeContact(e: MouseEvent<HTMLElement>, ctaId: string) {
 export function HomeDiagnosisCta({ ctaId, className }: { ctaId: string; className?: string }) {
   const lang = useLang();
   return (
-    <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, GLASS_PRESS_CLASS, "px-8", className)}>
+    <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, "px-8", className)}>
       <a href="#contacto" data-marketing-cta={ctaId} onClick={(e) => goToHomeContact(e, ctaId)}>
         {COPY[lang].cta}
         <ArrowRight className="ml-2 size-5" aria-hidden />
@@ -179,7 +179,7 @@ export function HomeSteps() {
           {copy.steps.map((step, i) => {
             const Icon = STEP_ICONS[i];
             return (
-              <GlassCard as="li" reveal key={step.title} data-funnel-step={i + 1} className="flex flex-col gap-4 rounded-xl p-6">
+              <GlassCard as="li" key={step.title} data-funnel-step={i + 1} className="flex flex-col gap-4 rounded-xl p-6">
                 <div className="flex items-center gap-3">
                   {/* Ícono del DS en círculo naranja canon (#FF931E); decorativo. */}
                   <span
@@ -237,7 +237,7 @@ export function HomeOptions() {
           {cards.map((card) => {
             const href = optionHref(lang, card.id);
             return (
-              <GlassCard as="li" reveal key={card.id} data-card={card.id} className="flex flex-col gap-3 rounded-xl p-6">
+              <GlassCard as="li" key={card.id} data-card={card.id} className="flex flex-col gap-3 rounded-xl p-6">
                 <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">{card.eyebrow}</p>
                 <h3 className="text-xl font-bold leading-snug text-foreground">{card.title}</h3>
                 <p className="text-lg font-bold text-foreground" data-price>
@@ -275,7 +275,7 @@ export function HomeCases() {
         <p className="mt-2 max-w-2xl text-base text-muted-foreground">{copy.casesLead}</p>
         <ul className="m-0 mt-8 grid list-none gap-6 p-0 md:grid-cols-3" data-home-cases>
           {cases.map((c) => (
-            <GlassCard as="li" reveal key={c.id} data-home-case={c.id} className="flex flex-col gap-2 rounded-xl p-6">
+            <GlassCard as="li" key={c.id} data-home-case={c.id} className="flex flex-col gap-2 rounded-xl p-6">
               <h3 className="text-lg font-bold text-foreground">{c.name}</h3>
               <p className="text-sm text-muted-foreground">{lang === "en" ? CASE_BODY_EN[c.id] : c.body}</p>
               <a

@@ -26,7 +26,6 @@ import {
   type ServiciosIntentValue,
 } from "./servicios-content";
 import { SERVICIOS_FORM_EN } from "./servicios-content.en";
-import { GLASS_PRESS_CLASS } from "../components/ui/glass";
 
 type Status = { kind: "idle" | "sending" | "ok" | "error"; text: string };
 
@@ -298,7 +297,7 @@ export function ServiciosContactForm({
         type="submit"
         size="lg"
         disabled={status.kind === "sending"}
-        className={cn(ctaClassName, GLASS_PRESS_CLASS, "w-full px-8 sm:w-auto")}
+        className={cn(ctaClassName, "w-full px-8 sm:w-auto")}
       >
         {status.kind === "sending" ? copy.sending : copy.submit}
       </Button>
