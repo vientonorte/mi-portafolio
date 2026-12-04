@@ -1,4 +1,4 @@
-import { CONTACT_RESPONSE_SLA_EN } from "../../../../components/molecules/PrivacyNotice";
+import { CONTACT_RESPONSE_SLA_EN, CONTACT_RESPONSE_SLA_SHORT_EN } from "../../../../components/molecules/PrivacyNotice";
 
 export const valueArsenal = {
       badge: 'Navigable social proof',
@@ -76,7 +76,7 @@ export const valueCarousel = {
           metrics: [
             { value: '3', label: 'Formats' },
             { value: '4', label: 'Steps' },
-            { value: CONTACT_RESPONSE_SLA_EN, label: 'Response' },
+            { value: CONTACT_RESPONSE_SLA_SHORT_EN, label: 'Response' },
           ],
           cta: 'Start onboarding',
           ctaSecondary: 'Try decision tree',

@@ -1,4 +1,4 @@
-import { CONTACT_RESPONSE_SLA_EN } from "../../../../components/molecules/PrivacyNotice";
+import { CONTACT_RESPONSE_SLA_EN, CONTACT_RESPONSE_SLA_SHORT_EN } from "../../../../components/molecules/PrivacyNotice";
 
 export const consultoria = {
       progressLabel: 'Onboarding',
@@ -113,7 +113,7 @@ export const consultoria = {
           { value: '3', label: 'Formats' },
           { value: '7–11 min', label: 'SURA onboarding' },
           { value: '7', label: 'SURA markets' },
-          { value: CONTACT_RESPONSE_SLA_EN, label: 'Reply' },
+          { value: CONTACT_RESPONSE_SLA_SHORT_EN, label: 'Reply' },
         ],
         nav: {
           n2n: 'Method',
