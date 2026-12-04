@@ -9,6 +9,7 @@ import { useLanguage } from "../lib/LanguageContext";
 import { useTranslation } from "../lib/i18n";
 import { canonicalFromPath } from "../lib/seo";
 import { ROUTES } from "../lib/routes";
+import { CookiePreferencesLink } from "../components/molecules/CookieConsentBanner";
 
 const APP_PRIVACY = "https://vientonorte.io/s/polijuego-privacy/";
 const CAMPO_APP = "https://campo.vientonorte.io";
@@ -87,6 +88,51 @@ const Privacy = () => {
             </tbody>
           </table>
         </div>
+
+
+        <h2 className="text-xl font-semibold tracking-tight mb-2">{p.measurementTitle}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{p.measurementLead}</p>
+        <ul className="mb-4 space-y-3 text-sm text-muted-foreground">
+          {p.measurementTools.map((tool) => (
+            <li key={tool.name}>
+              <strong className="font-medium text-foreground">{tool.name}.</strong> {tool.purpose}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted-foreground mb-10">{p.measurementEvent}</p>
+
+        <h2 className="text-xl font-semibold tracking-tight mb-2">{p.optOutTitle}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{p.optOutLead}</p>
+        <ul className="mb-12 space-y-2 text-sm text-muted-foreground">
+          <li>
+            <a
+              href={p.optOutGoogleHref}
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2 font-medium"
+            >
+              {p.optOutGoogleLabel}
+            </a>
+          </li>
+          <li>
+            <a
+              href={p.optOutAdsHref}
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2 font-medium"
+            >
+              {p.optOutAdsLabel}
+            </a>
+          </li>
+          <li>
+            {p.optOutEmailLead}{" "}
+            <a href={getContactMailtoUrl()} className="text-primary underline underline-offset-2 font-medium">
+              {SITE_CONTACT.email}
+            </a>
+            .
+          </li>
+        </ul>
+        <p className="text-sm text-muted-foreground mb-12">
+          <CookiePreferencesLink className="font-medium text-primary hover:opacity-90" />
+        </p>
 
         <h2 className="text-xl font-semibold tracking-tight mb-3">{p.notTitle}</h2>
         <ul className="mb-12 space-y-2 text-sm text-muted-foreground">

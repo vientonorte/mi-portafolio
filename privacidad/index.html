@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="es" data-nav="site">
   <head>
+    <script data-consent-default>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
+      try {
+        var c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        if (c && c.version === 1 && c.analytics === true && c.ads === true) {
+          gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
+        }
+      } catch (e) {}
+    </script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow" />
@@ -8,7 +20,7 @@
     <title>Política de privacidad · Viento Norte</title>
     <meta
       name="description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta ni cookies publicitarias. Ley 21.719."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads. Ley 21.719."
     />
     <link rel="canonical" href="https://vientonorte.io/privacidad/" />
 
@@ -19,7 +31,7 @@
     <meta property="og:title" content="Política de privacidad · Viento Norte" />
     <meta
       property="og:description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta ni cookies publicitarias. Ley 21.719."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads. Ley 21.719."
     />
     <meta property="og:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
     <meta property="og:image:width" content="1200" />
@@ -29,7 +41,7 @@
     <meta name="twitter:title" content="Política de privacidad · Viento Norte" />
     <meta
       name="twitter:description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta ni cookies publicitarias. Ley 21.719."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads. Ley 21.719."
     />
     <meta name="twitter:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
 
@@ -61,6 +73,8 @@
     </script>
   </head>
   <body>
+    <div id="vn-consent-mount" data-consent-mount></div>
+
     <div id="privacidad-root"><!--ssr-outlet--></div>
     <script type="module" src="/src/privacidad/entry-client.tsx"></script>
   </body>

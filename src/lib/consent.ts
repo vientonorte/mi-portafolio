@@ -1,0 +1,153 @@
+/**
+ * Consent Mode v2 básico (localStorage `vn-consent-v1`).
+ * Sin PII y nunca se envía al worker. GTM solo carga si hay aceptación.
+ */
+import { initGTM } from "../vn-core/analytics/gtm";
+
+export const CONSENT_STORAGE_KEY = "vn-consent-v1";
+export const CONSENT_VERSION = 1;
+export const CONSENT_OPEN_EVENT = "vn-consent-open";
+
+export const CONSENT_DENIED = {
+  ad_storage: "denied",
+  analytics_storage: "denied",
+  ad_user_data: "denied",
+  ad_personalization: "denied",
+} as const;
+
+export const CONSENT_GRANTED = {
+  ad_storage: "granted",
+  analytics_storage: "granted",
+  ad_user_data: "granted",
+  ad_personalization: "granted",
+} as const;
+
+export interface ConsentChoice {
+  analytics: boolean;
+  ads: boolean;
+  ts: number;
+  version: number;
+}
+
+const CHANGE_EVENT = "vn-consent-change";
+
+export function readConsent(): ConsentChoice | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ConsentChoice;
+    if (!parsed || parsed.version !== CONSENT_VERSION) return null;
+    if (typeof parsed.analytics !== "boolean" || typeof parsed.ads !== "boolean") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function hasConsentChoice(): boolean {
+  return readConsent() !== null;
+}
+
+/** En el modo básico, aceptar otorga analytics y ads juntos. */
+export function isConsentGranted(): boolean {
+  const c = readConsent();
+  return Boolean(c && c.analytics === true && c.ads === true);
+}
+
+export function writeConsent(granted: boolean): ConsentChoice {
+  const choice: ConsentChoice = {
+    analytics: granted,
+    ads: granted,
+    ts: Date.now(),
+    version: CONSENT_VERSION,
+  };
+  try {
+    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(choice));
+  } catch {
+    /* private mode / quota: the in-memory choice still drives this page */
+  }
+  return choice;
+}
+
+function gtag(...args: unknown[]): void {
+  if (typeof window === "undefined") return;
+  const w = window as Window & { gtag?: (...a: unknown[]) => void; dataLayer?: unknown[] };
+  w.dataLayer = w.dataLayer || [];
+  if (typeof w.gtag === "function") {
+    w.gtag(...args);
+    return;
+  }
+  w.dataLayer.push(args);
+}
+
+export function applyConsentUpdate(granted: boolean): void {
+  gtag("consent", "update", granted ? { ...CONSENT_GRANTED } : { ...CONSENT_DENIED });
+}
+
+/** Borra cookies _ga* y _gcl* en este host y el dominio padre. */
+export function clearGoogleCookies(): void {
+  if (typeof document === "undefined" || typeof location === "undefined") return;
+  const host = location.hostname;
+  const domains: Array<string | undefined> = [undefined, host];
+  if (host.startsWith("www.")) domains.push(host.slice(4), `.${host.slice(4)}`);
+  else domains.push(`.${host}`);
+  const parts = host.split(".");
+  if (parts.length >= 2) domains.push(`.${parts.slice(-2).join(".")}`);
+  for (const cookie of document.cookie.split(";")) {
+    const name = cookie.split("=")[0].trim();
+    if (!name.startsWith("_ga") && !name.startsWith("_gcl")) continue;
+    for (const d of domains) {
+      const domainAttr = d ? `; domain=${d}` : "";
+      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domainAttr}`;
+    }
+  }
+}
+
+export function acceptConsent(): ConsentChoice {
+  const choice = writeConsent(true);
+  applyConsentUpdate(true);
+  emitConsentChange(choice);
+  return choice;
+}
+
+export function rejectConsent(): ConsentChoice {
+  const choice = writeConsent(false);
+  applyConsentUpdate(false);
+  clearGoogleCookies();
+  emitConsentChange(choice);
+  return choice;
+}
+
+function emitConsentChange(choice: ConsentChoice): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: choice }));
+}
+
+export function onConsentChange(cb: (choice: ConsentChoice | null) => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => cb(readConsent());
+  window.addEventListener(CHANGE_EVENT, handler);
+  return () => window.removeEventListener(CHANGE_EVENT, handler);
+}
+
+export function openConsentPreferences(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(CONSENT_OPEN_EVENT));
+}
+
+/**
+ * Carga GTM solo si hay aceptación. Si el id está vacío (p. ej. /qa/), no carga nada.
+ * Si la persona acepta después, se carga en ese momento (una sola vez: initGTM es idempotente).
+ */
+export function bootGtmIfGranted(
+  gtmId: string | undefined,
+  loadGtm: (id: string) => void = initGTM,
+): () => void {
+  if (!gtmId || typeof window === "undefined") return () => {};
+  const start = () => {
+    if (isConsentGranted()) loadGtm(gtmId);
+  };
+  start();
+  return onConsentChange(start);
+}

@@ -47,7 +47,7 @@ try {
   const trigger = page.locator("[data-slide] button").first();
   await trigger.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.locator('[role="dialog"]:not([data-consent-banner])');
   await dialog.waitFor({ state: "visible" });
   const before = (await dialog.innerText()).slice(0, 80);
   await page.keyboard.press("ArrowRight");

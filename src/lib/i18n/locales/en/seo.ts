@@ -41,7 +41,7 @@ export const seo = {
         privacy: {
           title: 'Privacy · Viento Norte',
           description:
-            'Privacy by design: minimization, purpose, control. No ad cookies, no data sales.',
+            'Privacy by design: minimization, purpose, control. No data sales. Covers measurement with Google Analytics 4 and Google Ads.',
         },
         news: {
           title: 'News for business',

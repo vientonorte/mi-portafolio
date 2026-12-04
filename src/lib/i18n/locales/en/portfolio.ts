@@ -236,6 +236,7 @@ export const breadcrumbs = {
       about: 'About',
       contact: 'Contact',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       news: 'News',
       designSystem: 'Design System',
       audit: 'Audit',
@@ -250,8 +251,8 @@ export const privacyPage = {
       badge: 'Privacy by design',
       title: 'Fair data. Zero noise.',
       lead:
-        'We process the minimum needed to reply. No ad cookies, no sales, no required account. Chile Law 21.719.',
-      updated: 'Updated: 24 Aug 2026',
+        'We process the minimum needed to reply. No data sales and no required account. We measure visits and conversions with Google Analytics 4 and Google Ads. Chile Law 21.719.',
+      updated: 'Updated: 4 Dec 2026',
       principles: [
         {
           title: 'Minimization',
@@ -259,7 +260,7 @@ export const privacyPage = {
         },
         {
           title: 'Purpose',
-          body: 'Reply to your inquiry or kickoff. No ad profiling.',
+          body: 'Reply to your inquiry or kickoff, and measure how many visits and form submissions come from the site and campaigns.',
         },
         {
           title: 'Control',
@@ -267,12 +268,44 @@ export const privacyPage = {
         },
         {
           title: 'No sale',
-          body: 'We do not sell data. No advertising cookies.',
+          body: 'We do not sell data. What we send to Google for measurement does not include your name, email, phone, or message.',
         },
       ],
       inventoryTitle: 'What we process on this site',
       inventoryHint:
-        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Page analytics only if enabled in production (e.g. GTM on /servicios/).',
+        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, when enabled in production (e.g. on /servicios/), is described below.',
+      measurementTitle: 'Measurement tools',
+      measurementLead:
+        'The purpose is to measure visits and conversions in aggregate, only if measurement is enabled in production (for example on /servicios/) and only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to Google, a provider outside Chile.',
+      measurementTransfer:
+        'That data is transferred to Google, a provider outside Chile.',
+      measurementTools: [
+        {
+          name: 'Google Tag Manager (GTM-PM5LBQRP)',
+          purpose:
+            'Loads and organizes the measurement tags on the site. It is the container that fires the other two tools.',
+        },
+        {
+          name: 'Google Analytics 4 (GA4)',
+          purpose:
+            'Measures page visits and aggregated events: how many people reach the site and which pages they view.',
+        },
+        {
+          name: 'Google Ads',
+          purpose:
+            'Measures campaign conversions: how many form submissions happen after a visit from an ad.',
+        },
+      ],
+      measurementEvent:
+        'The measured lead carries no identifying data. After a confirmed form submission, only the fact that a submission happened is recorded, not your name, email, phone, or message text.',
+      optOutTitle: 'How to object to measurement',
+      optOutLead:
+        'You can object to this measurement with the official Google Analytics opt-out add-on, in Google Ad Center, or by writing to us.',
+      optOutGoogleLabel: 'Google Analytics opt-out browser add-on',
+      optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
+      optOutAdsLabel: 'Google Ad Center',
+      optOutAdsHref: 'https://myadcenter.google.com',
+      optOutEmailLead: 'You can also request an objection or other rights by writing to',
       inventoryHead: ['Data', 'Purpose', 'Legal basis', 'Retention'],
       inventoryRows: [
         {
@@ -282,16 +315,16 @@ export const privacyPage = {
           keep: 'Up to 12 months, unless legally required',
         },
         {
-          data: 'Page events (if analytics on)',
-          purpose: 'Improve the site',
-          basis: 'No ad cookies; anonymous events',
-          keep: 'Aggregated, never sold',
+          data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
+          purpose: 'Know which pages are visited and how many forms are sent after a visit or campaign. When you submit the form, only the fact that a submission happened is recorded, not your data',
+          basis: 'Google tools; they may use cookies or browser identifiers',
+          keep: 'Per the Google Analytics configuration; never sold',
         },
       ],
       notTitle: 'What we do not do',
       notItems: [
-        'Advertising cookies or ad pixels in this policy.',
-        'Sell or share data for third-party marketing.',
+        'Send Google your name, email, phone, or the text of your message.',
+        'Sell your data.',
         'Require an account to read the site.',
         'Mix the Polijuego board with the consulting form.',
       ],
@@ -327,6 +360,7 @@ export const footer = {
       contact: 'Contact',
       linkedin: 'LinkedIn',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       uxtools: 'UX Tools',
       copyright: 'Rodrigo Gaete Gaona · UX Lead',
       tagline: 'Designed with attention to detail and accessibility.',

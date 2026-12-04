@@ -76,6 +76,7 @@ export function ServiciosPage() {
           id="inicio"
           headingId="servicios-hero-heading"
           badge={SERVICIOS_HERO.badge}
+          offer={SERVICIOS_HERO.offer}
           eyebrow={SERVICIOS_HERO.eyebrow}
           title={SERVICIOS_HERO.title}
           subtitle={SERVICIOS_HERO.audience}

@@ -16,7 +16,7 @@ import { CONTACT_SUCCESS_MESSAGE } from "@/components/molecules/PrivacyNotice";
 import type { ContactSubmitResult } from "@/lib/submit-contact";
 
 const NOTICE =
-  "Usamos tus datos solo para responder a tu solicitud. No los compartimos con terceros ni los usamos para publicidad. Puedes pedir acceso, rectificación o eliminación en cualquier momento escribiendo a contacto@vientonorte.io. Más detalles en nuestra Política de privacidad (Ley 21.719).";
+  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra Política de privacidad (Ley 21.719).";
 
 const submitMock = vi.hoisted(() =>
   vi.fn(async (): Promise<ContactSubmitResult> => ({ ok: true, channel: "worker", workerConfirmed: true }))

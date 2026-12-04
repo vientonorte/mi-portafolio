@@ -5,13 +5,15 @@ import { privacyPage as p } from "../lib/i18n/locales/es/portfolio";
 import { homeHref, minimalNavLinks, siteServiciosHref } from "../lib/site-nav";
 import { SITE_CONTACT } from "../lib/site-contact";
 import { cn } from "../lib/utils";
+import { CookiePreferencesLink } from "../components/molecules/CookieConsentBanner";
 
 const APP_PRIVACY = "https://vientonorte.io/s/polijuego-privacy/";
 
 /**
  * /privacidad/ — política de privacidad, página estática prerenderizada (mismo patrón que /noticias/).
- * Contenido = el que ya existía en la vista SPA #/privacy (src/lib/i18n/locales/es/portfolio.ts,
- * `privacyPage`). No se agrega texto legal nuevo aquí. #/privacy redirige a esta página.
+ * Contenido = `privacyPage` en src/lib/i18n/locales/es/portfolio.ts.
+ * El aviso corto de los formularios (PrivacyNotice) es copy de PO (4-dic-2026).
+ * #/privacy redirige a esta página.
  */
 export function PrivacidadPage() {
   const rightsMailto = `mailto:${SITE_CONTACT.email}?subject=${encodeURIComponent("Derechos ARSOPL · privacidad")}`;
@@ -81,6 +83,54 @@ export function PrivacidadPage() {
               </tbody>
             </table>
           </div>
+
+
+          <h2 className="mb-2 text-xl font-semibold tracking-tight">{p.measurementTitle}</h2>
+          <p className="mb-4 text-sm text-muted-foreground">{p.measurementLead}</p>
+          <ul className="mb-4 space-y-3 text-sm text-muted-foreground">
+            {p.measurementTools.map((tool) => (
+              <li key={tool.name}>
+                <strong className="font-medium text-foreground">{tool.name}.</strong> {tool.purpose}
+              </li>
+            ))}
+          </ul>
+          <p className="mb-10 text-sm text-muted-foreground">{p.measurementEvent}</p>
+
+          <h2 className="mb-2 text-xl font-semibold tracking-tight">{p.optOutTitle}</h2>
+          <p className="mb-4 text-sm text-muted-foreground">{p.optOutLead}</p>
+          <ul className="mb-10 space-y-2 text-sm text-muted-foreground">
+            <li>
+              <a
+                href={p.optOutGoogleHref}
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                {p.optOutGoogleLabel}
+              </a>
+            </li>
+            <li>
+              <a
+                href={p.optOutAdsHref}
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                {p.optOutAdsLabel}
+              </a>
+            </li>
+            <li>
+              {p.optOutEmailLead}{" "}
+              <a
+                href={`mailto:${SITE_CONTACT.email}`}
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                {SITE_CONTACT.email}
+              </a>
+              .
+            </li>
+          </ul>
+          <p className="mb-10 text-sm text-muted-foreground">
+            <CookiePreferencesLink className="font-medium text-primary hover:opacity-90" />
+          </p>
 
           <h2 className="mb-3 text-xl font-semibold tracking-tight">{p.notTitle}</h2>
           <ul className="mb-12 space-y-2 text-sm text-muted-foreground">

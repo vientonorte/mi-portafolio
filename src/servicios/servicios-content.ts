@@ -86,6 +86,8 @@ export interface ServicioCard extends ServiceCardData {
 export const SERVICIOS_HERO = {
   badge: "Viento Norte · pymes",
   eyebrow: "Servicios",
+  /** Oferta con precio en el primer pantallazo móvil (misma cadena que la home; términos en SERVICIOS_CARDS). */
+  offer: "Web en 72h · $30.000 · 50/50",
   /** Alineado con la home: "Tecnología para empresas." */
   title: "Tecnología para empresas: elige cómo partimos.",
   audience: "Elige el paso y sigue el recorrido.",
@@ -264,7 +266,8 @@ export const SERVICIOS_STEPS = {
 } as const;
 
 export const SERVICIOS_SEO = {
-  title: "Servicios para pymes · Viento Norte",
+  // TODO(rebase #418): «2 días hábiles» debe salir de CONTACT_RESPONSE_SLA cuando #418 se mergee (no duplicar).
+  title: "Servicios para pymes · Respuesta en 2 días hábiles",
   description:
     "Web profesional para tu Pyme en 72 horas por $30.000, revisión gratis de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
   canonical: "https://vientonorte.io/servicios/",

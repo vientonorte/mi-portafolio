@@ -2,6 +2,7 @@
 
 :root {
   --header-height: 4rem;
+  --consent-banner-height: 0px;
   --bottom-nav-height: 4rem;
   /* Type scale dock: mínimo 13px (legibilidad móvil / WCAG) */
   --bottom-nav-label-size: 0.8125rem; /* 13px */
@@ -670,4 +671,26 @@ html[data-nav="subpage"] main:has([data-surface="timed-demo"]) {
 }
 .skip-link:focus {
   top: 1rem;
+}
+/* Banner de cookies en el flujo del documento: el header fijo se desplaza para no taparlo. */
+html[data-consent-open] header {
+  /* Gana a `top-0` de Tailwind, que se emite después de este archivo.
+     Sin transition: el header usa transition-all y si no, tarda 300 ms en bajar y tapa el banner. */
+  top: var(--consent-banner-height, 0px) !important;
+  transition: none;
+}
+html[data-consent-open] {
+  scroll-padding-top: calc(var(--header-height) + var(--consent-banner-height, 0px));
+}
+
+/* Con el aviso abierto, en el apilado mobile el mockup queda entre el precio y el
+   CTA y empuja «Escríbenos» fuera del primer pantallazo (390×844 / 360×740).
+   Se reordenan las filas solo mientras el aviso está visible; en lg no hace falta. */
+@media (max-width: 1023px) {
+  html[data-consent-open] #inicio [data-hero-grid] > :nth-child(2) {
+    order: 3;
+  }
+  html[data-consent-open] #inicio [data-hero-grid] > :nth-child(3) {
+    order: 2;
+  }
 }
