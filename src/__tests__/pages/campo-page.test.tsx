@@ -77,6 +77,11 @@ describe("/campo/ head (campo/index.html)", () => {
     expect(app.applicationCategory).toBe("BusinessApplication");
     expect(app).not.toHaveProperty("offers");
     expect(JSON.stringify(app)).not.toMatch(/price|aggregateRating|review/i);
+    expect(app.description).toContain("periodismo, agencias y auditorías");
+    expect(app.description).toContain("Viento Norte no los guarda");
+    expect(app.description).toContain("Se instala en tu infraestructura y con tu dominio");
+    expect(app.description).not.toMatch(/B2B|nube/i);
+    expect(app.audience.audienceType).toBe("Periodismo, agencias y auditorías");
     const bc = blocks.find((b) => b["@type"] === "BreadcrumbList");
     expect(bc.itemListElement.map((i: { item: string }) => i.item)).toEqual(["https://vientonorte.io/", CAMPO_URL]);
   });
@@ -100,9 +105,11 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(crumbs).toEqual(["Inicio", "Campo"]);
   });
 
-  it("arriba la cadena de actores: agencia define, investigadores capturan, personas consienten", () => {
+  it("arriba la cadena de actores: agencia define, investigadores capturan, datos se quedan contigo", () => {
     const actors = [...doc.querySelectorAll("[data-actor] h3")].map((h) => h.textContent);
-    expect(actors).toEqual(["Tu agencia define", "Tus investigadores capturan", "Las personas consienten"]);
+    expect(actors).toEqual(["Tu agencia define", "Tus investigadores capturan", "Tus datos se quedan contigo"]);
+    expect(doc.body.textContent).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(doc.body.textContent).not.toContain("Las personas consienten");
     expect(CAMPO_ACTORS.items).toHaveLength(3);
     // el bloque va antes de la sección de privacidad y de «Cómo funciona»
     const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id);
@@ -110,17 +117,37 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(ids.indexOf("quien-hace-que")).toBeLessThan(ids.indexOf("privacidad"));
   });
 
-  it("la privacidad es la sección principal: VN no guarda, a tu nube con autorización, export cifrado", () => {
+  it("la privacidad es la sección principal: VN no guarda; las exportaciones a Figma, Miro y Docs van en desarrollo", () => {
     const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id);
     expect(ids.indexOf("privacidad")).toBeLessThan(ids.indexOf("como-funciona"));
     const sec = doc.getElementById("privacidad")!;
     expect(sec.querySelector("h2")!.textContent).toBe("Privacidad desde el diseño");
     const t = sec.textContent!;
     expect(t).toContain("Viento Norte no guarda tus datos de terreno");
-    expect(t).toContain("autoriza el envío a la nube de tu empresa");
-    expect(t).toContain("archivo cifrado");
+    expect(t).toContain("En desarrollo: exportar a Figma, Miro y Docs");
+    expect(t).toContain("Figma (SVG o PNG)");
+    expect(t).toContain("Miro (CSV)");
+    expect(t).toContain("Google Docs (.docx)");
+    expect(t).not.toMatch(/\.fig\b/);
     expect(t).toContain("solo por invitación");
-    expect(CAMPO_PRIVACY.items.length).toBe(4);
+    expect(CAMPO_PRIVACY.items.length).toBe(3);
+    expect(sec.querySelectorAll("[data-privacidad]")).toHaveLength(3);
+  });
+
+  it("la nube aparece solo como un renglón de hoja de ruta, sin CTA", () => {
+    const line = doc.querySelector("[data-campo-roadmap]");
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toBe(
+      "Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.",
+    );
+    expect(line!.closest("a")).toBeNull();
+    expect(line!.querySelector("a")).toBeNull();
+    const text = doc.body.textContent!;
+    const mentions = [...text.matchAll(/nube/gi)];
+    expect(mentions).toHaveLength(1);
+    expect(text).not.toMatch(/próximamente/i);
+    expect(text).not.toContain("Esta integración no está disponible todavía");
+    expect(text).not.toContain("A tu nube, con autorización");
   });
 
   it("precio «A cotizar», sin precios, cifras, testimonios ni logos inventados", () => {
@@ -130,10 +157,15 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(doc.querySelector("main img")).toBeNull();
   });
 
-  it("no promete disponibilidad de lo que está en los sprints C1 y C2", () => {
+  it("no promete disponibilidad de las exportaciones: van como en desarrollo; instalación y CTA actualizados", () => {
     const text = doc.body.textContent!;
-    expect(text).not.toMatch(/disponible|ya puedes|ya está|lanzamiento|próximamente|beta|piloto/i);
+    expect(text).not.toMatch(/ya puedes|ya está|lanzamiento|disponible ya|disponible todavía/i);
     expect(doc.querySelector("[data-campo-status]")!.textContent).toContain("en desarrollo");
+    expect(text).toContain("Se instala en tu infraestructura y con tu dominio. La instalación se cotiza.");
+    expect(text).toContain("Respuesta en 2 días hábiles");
+    expect(text).not.toContain("equipos B2B");
+    expect(text).not.toMatch(/\.fig\b/);
+    expect(doc.querySelectorAll("[data-audience]")).toHaveLength(3);
   });
 
   it("sin /#/, sin /s/, sin placeholders; solo enlaces internos reales o mailto", () => {

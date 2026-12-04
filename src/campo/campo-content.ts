@@ -2,13 +2,18 @@
  * /campo/ — landing de Campo (app web de recolección de datos de terreno) para SEO y SEM.
  * Fuente de contenido: SSOT de Campo v2 (2026-12-04) y one-pager v3. Aprobada por Rö el 4-dic 10:39.
  *
- * Reglas de contenido (SSOT):
+ * Reglas de contenido (SSOT v2 + canon de copy de PO, 4-dic, vía TL, PR #419):
  * - Campo es una app web, no un kit. Precio: «A cotizar». Autoría: Rodrigo Gaete.
- * - NO se promete disponibilidad de lo que está en los sprints C1 y C2 (formulario desde Sheet, export
- *   cifrado, nube del cliente con autorización del investigador, piloto en periodismo). El texto describe
- *   el producto y dice que está en desarrollo; no hay fechas ni «disponible ya».
- * - Sin testimonios, cifras de uso, logos de clientes ni precios.
- * - VN no guarda datos de terreno.
+ * - Público: periodismo, agencias y auditorías. Sin «equipos B2B» como público extra.
+ * - NO se promete disponibilidad de lo que está en los sprints C1 y C2. Mientras el MVP no pase el E2E,
+ *   toda exportación e integración se marca «en desarrollo» o «próximamente», nunca como disponible.
+ * - Mensaje principal de salida: exportar a Figma (SVG/PNG), Miro (CSV) y Google Docs (.docx), marcado
+ *   como «en desarrollo». Nunca se menciona .fig. No se afirma una integración con la nube como función.
+ * - La nube (definición de Rö) queda en un solo renglón de hoja de ruta, sin CTA:
+ *   «Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.»
+ * - Instalación pública: se instala en tu infraestructura y con tu dominio; la instalación se cotiza.
+ * - CTA: formulario de contacto, con «Respuesta en 2 días hábiles».
+ * - Sin testimonios, cifras de uso, logos de clientes ni precios. Sin Ads ni pedir indexación extra.
  *
  * El <head> (title, description, canonical, OG, JSON-LD) vive en campo/index.html (mismo patrón que
  * /privacidad/); src/__tests__/pages/campo-page.test.tsx lo compara contra CAMPO_SEO.
@@ -40,7 +45,7 @@ export const CAMPO_HERO = {
   h1: "App de recolección de datos de terreno",
   lead: "Captura igual en terreno. Decide adónde va la data.",
   sub: "Campo es una app web que homogeniza cómo tu equipo recoge datos en terreno.",
-  audience: "Para periodismo, agencias, auditorías y equipos B2B con trabajo de campo.",
+  audience: "Para periodismo, agencias y auditorías.",
   ctaPrimary: "Hablemos de tu terreno",
   ctaSecondary: "Cómo cuidamos la data",
   priceChip: "Precio: a cotizar",
@@ -64,9 +69,9 @@ export const CAMPO_STEPS = {
   items: [
     { icon: "protocolo", title: "Define tu protocolo", body: "Con Google Docs o Sheets." },
     { icon: "ficha", title: "Captura igual en terreno", body: "Todo el equipo, un mismo formato." },
-    { icon: "bifurca", title: "Elige el destino", body: "A tu nube o exporta cifrado." },
+    { icon: "bifurca", title: "Elige el destino", body: "Exportas a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx). En desarrollo." },
   ],
-  note: "Otras integraciones se cotizan aparte.",
+  note: "Esas exportaciones e integraciones están en desarrollo. Otras integraciones se cotizan aparte.",
 } as const satisfies {
   heading: string;
   intro: string;
@@ -80,20 +85,17 @@ export const CAMPO_AUDIENCE = {
     { title: "Periodismo", body: "Fichas iguales entre reporteros en cada investigación en terreno." },
     { title: "Agencias", body: "El mismo formato de trabajo de campo en cada proyecto." },
     { title: "Auditorías", body: "Levantamiento en terreno ordenado y comparable entre visitas." },
-    { title: "Equipos B2B", body: "Cualquier empresa con personas recogiendo datos fuera de la oficina." },
   ],
 } as const;
 
 /**
- * Cadena de actores (feedback de Rö, 4-dic): agencia B2B → investigadores en terreno → personas.
- * Descripciones solo con lo que dice el SSOT v2: el admin del cliente invita a sus investigadores,
- * el protocolo va por Google Docs/Sheets, el investigador autoriza el envío a la nube del cliente.
- * «Las personas consienten» es el rótulo definido por Rö; el SSOT v2 aún no detalla el flujo de
- * consentimiento, por eso su texto no afirma cómo se recoge.
+ * Cadena de actores (PO vía TL, PR #419): tu agencia define → tus investigadores capturan →
+ * tus datos quedan en el dispositivo o en tu infraestructura (VN no los guarda).
+ * Reemplaza el rótulo «Las personas consienten», que PO pidió sacar.
  */
 export const CAMPO_ACTORS = {
   heading: "Quién hace qué",
-  intro: "De tu empresa a quienes participan en terreno.",
+  intro: "De tu agencia a tus investigadores, y de ahí a dónde queda la data.",
   items: [
     {
       icon: "agencia",
@@ -106,9 +108,9 @@ export const CAMPO_ACTORS = {
       body: "Cada uno recoge los datos en terreno con el mismo formato.",
     },
     {
-      icon: "personas",
-      title: "Las personas consienten",
-      body: "Quienes participan en terreno son el origen de la data: por eso la privacidad va primero.",
+      icon: "escudo",
+      title: "Tus datos se quedan contigo",
+      body: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
     },
   ],
 } as const satisfies {
@@ -121,7 +123,7 @@ export const CAMPO_ACTORS = {
 export const CAMPO_PRIVACY = {
   heading: "Privacidad desde el diseño",
   lead: "Viento Norte no guarda tus datos de terreno.",
-  intro: "La data de terreno no queda en nuestros servidores: tú eliges adónde va.",
+  intro: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
   items: [
     {
       icon: "escudo",
@@ -129,14 +131,9 @@ export const CAMPO_PRIVACY = {
       body: "Ni en base de datos ni en almacenamiento de Viento Norte.",
     },
     {
-      icon: "nube",
-      title: "A tu nube, con autorización",
-      body: "Cada investigador autoriza el envío a la nube de tu empresa.",
-    },
-    {
       icon: "archivo",
-      title: "O sale cifrada del dispositivo",
-      body: "Exportas un archivo cifrado directo desde el dispositivo.",
+      title: "En desarrollo: exportar a Figma, Miro y Docs",
+      body: "Exportas a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx). Esas exportaciones están en desarrollo.",
     },
     {
       icon: "llave",
@@ -144,30 +141,34 @@ export const CAMPO_PRIVACY = {
       body: "El administrador de tu empresa invita a sus investigadores. No hay registro público.",
     },
   ],
+  /** Única mención pública de la nube: un renglón de hoja de ruta, sin CTA. Definición de Rö, ajuste de TL. */
+  roadmap:
+    "Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.",
 } as const satisfies {
   heading: string;
   lead: string;
   intro: string;
   items: readonly { icon: CampoIconId; title: string; body: string }[];
+  roadmap: string;
 };
 
 export const CAMPO_TERMS = {
   heading: "Cómo trabajamos juntos",
   items: [
-    { title: "Precio: a cotizar", body: "Según el tamaño de tu equipo y tus integraciones." },
+    { title: "Precio: a cotizar", body: "Sin cifras publicadas. El precio se cotiza según tu equipo y tus integraciones." },
     { title: "Entregable definido al inicio", body: "Se acuerda por escrito antes de partir." },
     { title: "Autoría de Rodrigo Gaete", body: "Asesoría o freelance, con la autoría a nombre de Rodrigo Gaete." },
     {
-      title: "Integraciones e instalación aparte",
-      body: "Google Docs y Sheets son la base. Otras integraciones y la instalación en tu propia infraestructura se cotizan.",
+      title: "Se instala en tu infraestructura",
+      body: "Se instala en tu infraestructura y con tu dominio. La instalación se cotiza.",
     },
   ],
-  status: "Campo está en desarrollo. El alcance y los plazos se acuerdan por escrito al inicio de cada proyecto.",
+  status: "Campo está en desarrollo. Las exportaciones a Figma, Miro y Google Docs están en desarrollo. El alcance y los plazos se acuerdan por escrito al inicio de cada proyecto.",
 } as const;
 
 export const CAMPO_CONTACT = {
   heading: "Hablemos de tu terreno",
-  intro: "Cuéntanos qué equipo tienes y qué datos recoges. Te respondemos sin compromiso.",
+  intro: "Cuéntanos qué equipo tienes y qué datos recoges. Respuesta en 2 días hábiles.",
 } as const;
 
 /**
@@ -190,7 +191,7 @@ export const CAMPO_VIDEO: CampoVideo | null = null;
 export const CAMPO_VIDEO_COPY = {
   heading: "Campo en 20 segundos",
   transcript:
-    "Resumen en texto: defines tu protocolo con Google Docs o Sheets, tu equipo captura igual en terreno y eliges si la data va a tu nube, con autorización del investigador, o sale cifrada desde el dispositivo.",
+    "Resumen en texto: defines tu protocolo con Google Docs o Sheets y tu equipo captura igual en terreno. Tus datos quedan en el dispositivo o en tu infraestructura: VN no los guarda. Las exportaciones a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx) están en desarrollo.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */

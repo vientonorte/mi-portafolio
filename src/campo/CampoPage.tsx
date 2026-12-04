@@ -231,6 +231,9 @@ export function CampoPage() {
                 </li>
               ))}
             </ul>
+            <p className="mt-6 text-sm text-muted-foreground" data-campo-roadmap>
+              {CAMPO_PRIVACY.roadmap}
+            </p>
           </div>
         </section>
 
@@ -275,7 +278,7 @@ export function CampoPage() {
             <h2 id="para-quien-heading" className={H2}>
               {CAMPO_AUDIENCE.heading}
             </h2>
-            <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {CAMPO_AUDIENCE.items.map((item) => (
                 <li key={item.title} className={CARD} data-audience={item.title}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
