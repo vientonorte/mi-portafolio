@@ -7,7 +7,7 @@
  * - Público: periodismo, agencias y auditorías. Sin «equipos B2B» como público extra.
  * - NO se promete disponibilidad de lo que está en los sprints C1 y C2. Mientras el MVP no pase el E2E,
  *   toda exportación e integración se marca «en desarrollo» o «próximamente», nunca como disponible.
- * - Mensaje principal de salida: exportar a Figma (SVG/PNG), Miro (CSV) y Google Docs (.docx), marcado
+ * - Mensaje principal de salida: exportar a Figma (SVG/PNG), Miro (tabla o stickies) y Google Docs (.docx), marcado
  *   como «en desarrollo». Nunca se menciona .fig. No se afirma una integración con la nube como función.
  * - La nube (definición de Rö) queda en un solo renglón de hoja de ruta, sin CTA:
  *   «Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.»
@@ -69,7 +69,7 @@ export const CAMPO_STEPS = {
   items: [
     { icon: "protocolo", title: "Define tu protocolo", body: "Con Google Docs o Sheets." },
     { icon: "ficha", title: "Captura igual en terreno", body: "Todo el equipo, un mismo formato." },
-    { icon: "bifurca", title: "Elige el destino", body: "Exportas a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx). En desarrollo." },
+    { icon: "bifurca", title: "Elige el destino", body: "Exportas a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx). En desarrollo." },
   ],
   note: "Esas exportaciones e integraciones están en desarrollo. Otras integraciones se cotizan aparte.",
 } as const satisfies {
@@ -133,7 +133,7 @@ export const CAMPO_PRIVACY = {
     {
       icon: "archivo",
       title: "En desarrollo: exportar a Figma, Miro y Docs",
-      body: "Exportas a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx). Esas exportaciones están en desarrollo.",
+      body: "Exportas a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx). Esas exportaciones están en desarrollo.",
     },
     {
       icon: "llave",
@@ -191,7 +191,7 @@ export const CAMPO_VIDEO: CampoVideo | null = null;
 export const CAMPO_VIDEO_COPY = {
   heading: "Campo en 20 segundos",
   transcript:
-    "Resumen en texto: defines tu protocolo con Google Docs o Sheets y tu equipo captura igual en terreno. Tus datos quedan en el dispositivo o en tu infraestructura: VN no los guarda. Las exportaciones a Figma (SVG o PNG), Miro (CSV) y Google Docs (.docx) están en desarrollo.",
+    "Resumen en texto: defines tu protocolo con Google Docs o Sheets y tu equipo captura igual en terreno. Tus datos quedan en el dispositivo o en tu infraestructura: VN no los guarda. Las exportaciones a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx) están en desarrollo.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */
