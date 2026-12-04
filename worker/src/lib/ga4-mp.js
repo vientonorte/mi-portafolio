@@ -14,6 +14,19 @@ const DEFAULT_MEASUREMENT_ID = 'G-G7JXJKGCDV';
  */
 export const SERVER_LEAD_EVENT = 'lead_server';
 
+/**
+ * `params.channel` del evento `lead_server` (origen del envío en el worker).
+ * No se usa para disparar la conversión de Ads: esa es solo `generate_lead` del dataLayer.
+ *
+ * - `contact`    — formulario web (POST /api/contact).
+ * - `agents_api` — herramienta de agentes (POST /api/leads). No es conversión de Ads.
+ *
+ * El campo `channel` del registro en KV (`vn:leads`) es otra cosa (colección interna)
+ * y no se cambia aquí.
+ */
+export const SERVER_LEAD_CHANNEL_CONTACT = 'contact';
+export const SERVER_LEAD_CHANNEL_AGENTS = 'agents_api';
+
 export function ga4MpConfigured(env) {
   return Boolean(env?.GA4_MP_API_SECRET && (env.GA4_MEASUREMENT_ID || DEFAULT_MEASUREMENT_ID));
 }
