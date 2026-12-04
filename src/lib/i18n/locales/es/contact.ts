@@ -1,8 +1,10 @@
+import { CONTACT_RESPONSE_SLA } from "../../../../components/molecules/PrivacyNotice";
+
 export const contact = {
       badge: 'Hablemos',
       title: 'Conversemos',
-      description: 'Disponible para proyectos freelance y oportunidades full-time. Respuesta típica: menos de 24 h.',
-      responseBadge: 'Respuesta típica: menos de 24 h',
+      description: `Disponible para proyectos freelance y oportunidades full-time. ${CONTACT_RESPONSE_SLA}.`,
+      responseBadge: CONTACT_RESPONSE_SLA,
       /** Agenda Google free a11y — bloque visible en #contacto */
       freeSchedule: {
         badge: 'Disponible ahora',
@@ -15,8 +17,8 @@ export const contact = {
         badge: 'Viento Norte · pymes',
         title: 'Escribe y cerramos alcance',
         description:
-          'Cierre del embudo: diagnóstico, prototipo o proceso. Respuesta en menos de 24 h hábiles.',
-        responseBadge: 'Respuesta <24 h hábiles',
+          `Cierre del embudo: diagnóstico, prototipo o proceso. ${CONTACT_RESPONSE_SLA}.`,
+        responseBadge: CONTACT_RESPONSE_SLA,
         infoTitle: 'Contacto consultoría',
         infoDescription: 'Consultoría UX para pymes · remoto o híbrido',
         assistantTitle: 'Asistente de consultoría',
@@ -39,7 +41,7 @@ export const contact = {
       },
       form: {
         title: 'Envíame un mensaje',
-        description: 'Completa el formulario y te responderé en menos de 24 horas',
+        description: `Completa el formulario. ${CONTACT_RESPONSE_SLA}.`,
         name: 'Nombre',
         namePlaceholder: 'Tu nombre',
         email: 'Email',
@@ -54,8 +56,8 @@ export const contact = {
         consentPrivacyLink: 'política de privacidad',
         consentRequired: 'Debes aceptar el tratamiento de datos para enviar',
         validationError: 'Por favor corrige los errores en el formulario',
-        success: 'Recibimos tu mensaje. Te respondemos en 2 días hábiles.',
-        successFallback: 'Recibimos tu mensaje. Te respondemos en 2 días hábiles.',
+        success: `Recibimos tu mensaje. ${CONTACT_RESPONSE_SLA}.`,
+        successFallback: `Recibimos tu mensaje. ${CONTACT_RESPONSE_SLA}.`,
         mailtoFallback: 'No pudimos enviar por el formulario',
         mailtoFallbackDesc: 'Abre tu cliente de correo con el mensaje listo para enviar.',
         mailtoAction: 'Abrir correo',
@@ -123,7 +125,7 @@ export const contact = {
         send: 'Enviar mensaje',
         sending: 'Enviando…',
         editMessage: 'Puedes editar el mensaje antes de enviar',
-        success: "Recibimos tu mensaje. Te respondemos en 2 días hábiles.",
+        success: `Recibimos tu mensaje. ${CONTACT_RESPONSE_SLA}.`,
       },
       social: {
         title: 'O escríbeme directamente',

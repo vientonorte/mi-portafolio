@@ -1,3 +1,5 @@
+import { CONTACT_RESPONSE_SLA_EN, CONTACT_RESPONSE_SLA_SHORT_EN } from "../../../../components/molecules/PrivacyNotice";
+
 export const consultoria = {
       progressLabel: 'Onboarding',
       previewOnly: 'Preview',
@@ -30,8 +32,8 @@ export const consultoria = {
         ctaFreeLink: 'Free review of one critical flow',
         ctaFreeLinkSchedule: 'Book 30 free minutes on Google Calendar',
         ctaFree: 'Request free review',
-        trustLine: 'Reply within 24 h',
-        trustChips: ['Reply <24 h', '30 min kickoff', 'No prices on the site'],
+        trustLine: CONTACT_RESPONSE_SLA_EN,
+        trustChips: [CONTACT_RESPONSE_SLA_EN, '30 min kickoff', 'No prices on the site'],
         storyLabel: 'Value context',
         storyTiles: [
           {
@@ -111,7 +113,7 @@ export const consultoria = {
           { value: '3', label: 'Formats' },
           { value: '7–11 min', label: 'SURA onboarding' },
           { value: '7', label: 'SURA markets' },
-          { value: '<24 h', label: 'Reply' },
+          { value: CONTACT_RESPONSE_SLA_SHORT_EN, label: 'Reply' },
         ],
         nav: {
           n2n: 'Method',
@@ -305,7 +307,7 @@ export const consultoria = {
         points: [
           'Diagnostic · Prototype · Process',
           'Kickoff 30 min. Price on the call',
-          'Reply within 24 business hours',
+          CONTACT_RESPONSE_SLA_EN,
         ],
       },
       context: {

@@ -7,8 +7,15 @@ export const PRIVACY_NOTICE_BEFORE =
 export const PRIVACY_NOTICE_LINK = "Política de privacidad";
 export const PRIVACY_NOTICE_AFTER = " (Ley 21.719).";
 
-/** Mensaje de éxito exacto (PO 13-oct-2026) para todos los formularios. */
-export const CONTACT_SUCCESS_MESSAGE = "Recibimos tu mensaje. Te respondemos en 2 días hábiles.";
+/** Promesa de respuesta unificada (PO 4-dic-2026): mismo texto en el embudo de la home y en el éxito del formulario. */
+export const CONTACT_RESPONSE_SLA = "Respuesta en 2 días hábiles";
+export const CONTACT_RESPONSE_SLA_EN = "Reply within 2 business days";
+/** Value corto solo para chips de métricas {value, label: Respuesta/Reply/Response}. */
+export const CONTACT_RESPONSE_SLA_SHORT = "2 días hábiles";
+export const CONTACT_RESPONSE_SLA_SHORT_EN = "2 business days";
+
+/** Mensaje de éxito de los formularios (PO 13-oct + unificación de SLA 4-dic). */
+export const CONTACT_SUCCESS_MESSAGE = `Recibimos tu mensaje. ${CONTACT_RESPONSE_SLA}.`;
 
 /** Aviso de privacidad bajo el botón Enviar de cada formulario. Enlaza a /privacidad/. */
 export function PrivacyNotice({ id, className }: { id?: string; className?: string }) {

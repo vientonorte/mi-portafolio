@@ -24,6 +24,7 @@ import {
   type ServiciosIntent,
   type ServiciosIntentValue,
 } from "./servicios-content";
+import { CONTACT_RESPONSE_SLA } from "../components/molecules/PrivacyNotice";
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -37,6 +38,8 @@ export function ServiciosPage() {
   useEffect(() => {
     const card = SERVICIOS_CARDS.find((item) => item.id === hash);
     if (!card) return;
+    // Preexistente: el ancla /servicios/#<id> rellena el formulario. Fuera de este cambio de SLA.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIntent(card.intent);
     setAnnouncement(`Opción seleccionada en el formulario: ${card.intent}.`);
   }, [hash]);
@@ -130,7 +133,7 @@ export function ServiciosPage() {
               Cuéntanos qué necesitas
             </h2>
             <p className="mt-2 text-base text-muted-foreground">
-              Te respondemos en menos de 24 horas hábiles. Sin compromiso.
+              {CONTACT_RESPONSE_SLA}. Sin compromiso.
             </p>
             <div className="mt-8 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8">
               <ServiciosContactForm intent={intent} onIntentChange={setIntent} announcement={announcement} />
