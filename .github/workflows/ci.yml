@@ -302,6 +302,7 @@ jobs:
           node scripts/e2e-campo-en.mjs http://127.0.0.1:4173
           node scripts/e2e-campo-cues.mjs http://127.0.0.1:4173
           node scripts/e2e-servicios-above-fold.mjs http://127.0.0.1:4173
+          node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
 
       - name: Capturas /sobre-mi/ móvil
         if: always()

@@ -5,6 +5,7 @@ import { privacyPage as p } from "../lib/i18n/locales/es/portfolio";
 import { homeHref, minimalNavLinks, siteServiciosHref } from "../lib/site-nav";
 import { SITE_CONTACT } from "../lib/site-contact";
 import { cn } from "../lib/utils";
+import { CookiePreferencesLink } from "../components/molecules/CookieConsentBanner";
 
 const APP_PRIVACY = "https://vientonorte.io/s/polijuego-privacy/";
 
@@ -108,6 +109,15 @@ export function PrivacidadPage() {
               </a>
             </li>
             <li>
+              <a
+                href={p.optOutAdsHref}
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                {p.optOutAdsLabel}
+              </a>
+            </li>
+            <li>
               {p.optOutEmailLead}{" "}
               <a
                 href={`mailto:${SITE_CONTACT.email}`}
@@ -118,6 +128,9 @@ export function PrivacidadPage() {
               .
             </li>
           </ul>
+          <p className="mb-10 text-sm text-muted-foreground">
+            <CookiePreferencesLink className="font-medium text-primary hover:opacity-90" />
+          </p>
 
           <h2 className="mb-3 text-xl font-semibold tracking-tight">{p.notTitle}</h2>
           <ul className="mb-12 space-y-2 text-sm text-muted-foreground">

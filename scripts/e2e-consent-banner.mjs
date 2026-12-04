@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/* global process, console, document, window, getComputedStyle */
+/**
+ * E2E Consent Mode v2 + banner (TL 4-dic). Sobre el build local. Nunca contra producción.
+ *   node scripts/e2e-consent-banner.mjs [baseUrl]
+ *   E2E_SHOTS_DIR=/ruta node scripts/e2e-consent-banner.mjs
+ * Intercepta GTM/GA: no sale tráfico real a Google.
+ */
+import { chromium } from 'playwright';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const BASE = (args.find((a) => !a.startsWith('--')) || 'http://127.0.0.1:4173').replace(/\/$/, '');
+const SHOTS = process.env.E2E_SHOTS_DIR || '';
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const results = [];
+function record(label, ok, detail = '') {
+  results.push({ label, ok, detail });
+  console.log(`${ok ? '✅' : '❌'} ${label}${detail ? ` — ${detail}` : ''}`);
+}
+
+async function launch() {
+  const channel = process.env.PW_CHANNEL;
+  if (channel) return chromium.launch({ channel });
+  try {
+    return await chromium.launch();
+  } catch {
+    return chromium.launch({ channel: 'chrome' });
+  }
+}
+
+async function ensureAxe() {
+  const dest = join(process.cwd(), 'scripts/vendor/axe.min.js');
+  if (existsSync(dest)) return dest;
+  mkdirSync(join(process.cwd(), 'scripts/vendor'), { recursive: true });
+  const url = 'https://cdn.jsdelivr.net/npm/axe-core@4.10.3/axe.min.js';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`No pude bajar axe-core: ${res.status}`);
+  writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
+  return dest;
+}
+
+async function openPage(browser, { width, height, extra = {} }) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: width < 800 ? 2 : 1,
+    isMobile: width < 800,
+    hasTouch: width < 800,
+    serviceWorkers: 'block',
+    ...extra,
+  });
+  const gtmRequests = [];
+  await context.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|umami\.is|umami\.dev)\//, (route) => {
+    gtmRequests.push(route.request().url());
+    const url = route.request().url();
+    if (url.includes('gtm.js') || url.includes('gtag/js')) {
+      route.fulfill({ status: 200, contentType: 'application/javascript', body: 'window.__gtmStub=1;' });
+      return;
+    }
+    route.fulfill({ status: 204, body: '' });
+  });
+  const page = await context.newPage();
+  page._gtmRequests = gtmRequests;
+  return { context, page, gtmRequests };
+}
+
+function overlap(a, b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+async function main() {
+  if (/vientonorte\.io/.test(BASE)) {
+    console.error('Este e2e es solo local (build). No se ejecuta contra producción.');
+    process.exit(2);
+  }
+  console.log(`\n🔍 E2E Consent Mode + banner — ${BASE}\n`);
+  const axePath = await ensureAxe();
+  const browser = await launch();
+  try {
+    // HTML: default before any gtm.js in the document
+    {
+      const { context, page } = await openPage(browser, { width: 1280, height: 800 });
+      const html = await (await page.request.get(`${BASE}/servicios/`)).text();
+      const defAt = html.indexOf("gtag('consent','default'");
+      const gtmAt = html.search(/googletagmanager\.com\/gtm\.js/);
+      record('default denied está en /servicios/ y precede a gtm.js (si aparece en el HTML)', defAt >= 0 && (gtmAt < 0 || defAt < gtmAt), `defaultAt=${defAt} gtmAt=${gtmAt}`);
+      record('el HTML declara wait_for_update 500 y los 4 storage denied', /wait_for_update:500/.test(html) && /ad_storage:'denied'/.test(html) && /analytics_storage:'denied'/.test(html) && /ad_user_data:'denied'/.test(html) && /ad_personalization:'denied'/.test(html));
+      await context.close();
+    }
+
+    // Without choice: GTM does not load; banner visible
+    {
+      const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]', { timeout: 15000 });
+      await page.waitForTimeout(800);
+      const gtmJs = gtmRequests.filter((u) => /gtm\.js|gtag\/js/.test(u));
+      record('sin aceptar, GTM no carga (0 peticiones gtm.js/gtag.js)', gtmJs.length === 0, `n=${gtmJs.length} ${gtmJs[0] || ''}`);
+      record('el banner está visible sin elección previa', await page.locator('[data-consent-banner]').isVisible());
+      await context.close();
+    }
+
+    // Accept: update + GTM load
+    {
+      const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]');
+      await page.getByRole('button', { name: 'Aceptar' }).click();
+      await page.waitForTimeout(1000);
+      const state = await page.evaluate(() => {
+        const dl = window.dataLayer || [];
+        const asArgs = (e) => {
+          if (!e) return null;
+          if (Array.isArray(e)) return e;
+          if (typeof e === 'object' && '0' in e) return [e[0], e[1], e[2]];
+          return null;
+        };
+        const updates = dl.map(asArgs).filter((e) => e && e[0] === 'consent' && e[1] === 'update');
+        let stored = null;
+        try { stored = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null'); } catch {}
+        return { updates, stored, gtmStub: Boolean(window.__gtmStub) || Boolean(document.querySelector('script[data-gtm-id], script[src*="gtm.js"]')) };
+      });
+      const gtmJs = gtmRequests.filter((u) => /gtm\.js|gtag\/js/.test(u));
+      const lastUpdate = [...state.updates].reverse()[0];
+      const granted = Boolean(lastUpdate && lastUpdate[2] && lastUpdate[2].analytics_storage === 'granted');
+      record('aceptar guarda vn-consent-v1 {analytics,ads,true}', Boolean(state.stored && state.stored.analytics === true && state.stored.ads === true && state.stored.version === 1 && !/@/.test(JSON.stringify(state.stored))));
+      record('aceptar hace gtag consent update granted', granted, JSON.stringify(lastUpdate));
+      record('aceptar carga GTM (petición o script)', gtmJs.length > 0 || state.gtmStub, `gtmReqs=${gtmJs.length} stubOrScript=${state.gtmStub}`);
+      await context.close();
+    }
+
+    // Reject: no GTM
+    {
+      const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]');
+      await page.getByRole('button', { name: 'Rechazar' }).click();
+      await page.waitForTimeout(800);
+      const gtmJs = gtmRequests.filter((u) => /gtm\.js|gtag\/js/.test(u));
+      record('rechazar no carga GTM', gtmJs.length === 0, `n=${gtmJs.length}`);
+      record('rechazar oculta el banner y deja analytics/ads en false', await page.evaluate(() => {
+        const c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        return !document.querySelector('[data-consent-banner]') && c && c.analytics === false && c.ads === false;
+      }));
+      await context.close();
+    }
+
+    // Reopen from footer
+    {
+      const { context, page } = await openPage(browser, { width: 1280, height: 800 });
+      await page.addInitScript(() => {
+        localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: true, ads: true, ts: 1, version: 1 }));
+      });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForTimeout(400);
+      record('con elección previa el banner no está al cargar', await page.locator('[data-consent-banner]').count() === 0);
+      await page.getByRole('button', { name: 'Preferencias de cookies' }).click();
+      record('Preferencias de cookies en el footer reabre el banner', await page.locator('[data-consent-banner]').isVisible());
+      await context.close();
+    }
+
+    // 375 px: banner does not cover form CTA + screenshot
+    {
+      const { context, page } = await openPage(browser, { width: 375, height: 812 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]');
+      await page.evaluate(() => document.fonts.ready);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, 'consent-mobile-375.png'), fullPage: false });
+      await page.evaluate(() => document.getElementById('contacto')?.scrollIntoView({ block: 'start' }));
+      await page.waitForTimeout(300);
+      const boxes = await page.evaluate(() => {
+        const box = (el) => {
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        };
+        return {
+          banner: box(document.querySelector('[data-consent-banner]')),
+          cta: box(document.querySelector('form button[type="submit"], form button')),
+        };
+      });
+      const covers = boxes.banner && boxes.cta && overlap(boxes.banner, boxes.cta);
+      record('a 375 px el banner no tapa el CTA del formulario', !covers, JSON.stringify(boxes));
+      await context.close();
+    }
+
+    // Desktop screenshot
+    {
+      const { context, page } = await openPage(browser, { width: 1440, height: 900 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]');
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => {
+        const h = document.querySelector('header');
+        const b = document.querySelector('[data-consent-banner]');
+        return h && b && Math.abs(h.getBoundingClientRect().top - b.getBoundingClientRect().bottom) < 2;
+      }, { timeout: 5000 });
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, 'consent-desktop.png'), fullPage: false });
+      record('captura desktop del banner', true, SHOTS || 'sin E2E_SHOTS_DIR');
+      await context.close();
+    }
+
+    // axe of the banner
+    {
+      const { context, page } = await openPage(browser, { width: 1280, height: 800 });
+      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]');
+      await page.addScriptTag({ path: axePath });
+      const report = await page.evaluate(async () => {
+        const el = document.querySelector('[data-consent-banner]');
+        const r = await window.axe.run(el, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+        return r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length }));
+      });
+      record('axe del banner: 0 violaciones WCAG 2.2 AA (y 2.0/2.1 AA)', report.length === 0, report.length ? JSON.stringify(report) : '');
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n---\nTotal: ${results.length} | OK: ${results.length - failed.length} | FAIL: ${failed.length}\n`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

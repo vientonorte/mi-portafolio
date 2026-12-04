@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
   <head>
+    <script data-consent-default>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
+      try {
+        var c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        if (c && c.version === 1 && c.analytics === true && c.ads === true) {
+          gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
+        }
+      } catch (e) {}
+    </script>
+
     <script>
       // Legacy paths. Soft-404 SPA shell also hits this (Pages 404.html = index).
       (function () {
@@ -303,6 +315,8 @@
   </head>
 
   <body>
+    <div id="vn-consent-mount" data-consent-mount></div>
+
     <script>
       (function () {
         var h = (location.hash || "#/").replace(/^#/, "").split("?")[0] || "/";

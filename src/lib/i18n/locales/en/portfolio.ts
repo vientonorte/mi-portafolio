@@ -236,6 +236,7 @@ export const breadcrumbs = {
       about: 'About',
       contact: 'Contact',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       news: 'News',
       designSystem: 'Design System',
       audit: 'Audit',
@@ -275,10 +276,12 @@ export const privacyPage = {
         'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, when enabled in production (e.g. on /servicios/), is described below.',
       measurementTitle: 'Measurement tools',
       measurementLead:
-        'We use three Google tools to measure visits and conversions, only if measurement is enabled in production (for example on /servicios/). They may use cookies or browser identifiers.',
+        'The purpose is to measure visits and conversions in aggregate, only if measurement is enabled in production (for example on /servicios/) and only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to Google, a provider outside Chile.',
+      measurementTransfer:
+        'That data is transferred to Google, a provider outside Chile.',
       measurementTools: [
         {
-          name: 'Google Tag Manager (GTM)',
+          name: 'Google Tag Manager (GTM-PM5LBQRP)',
           purpose:
             'Loads and organizes the measurement tags on the site. It is the container that fires the other two tools.',
         },
@@ -297,9 +300,11 @@ export const privacyPage = {
         'The measured lead carries no identifying data. After a confirmed form submission, only the fact that a submission happened is recorded, not your name, email, phone, or message text.',
       optOutTitle: 'How to object to measurement',
       optOutLead:
-        'You can object to this measurement with the official Google Analytics opt-out add-on, or by writing to us.',
+        'You can object to this measurement with the official Google Analytics opt-out add-on, in Google Ad Center, or by writing to us.',
       optOutGoogleLabel: 'Google Analytics opt-out browser add-on',
       optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
+      optOutAdsLabel: 'Google Ad Center',
+      optOutAdsHref: 'https://myadcenter.google.com',
       optOutEmailLead: 'You can also request an objection or other rights by writing to',
       inventoryHead: ['Data', 'Purpose', 'Legal basis', 'Retention'],
       inventoryRows: [
@@ -355,6 +360,7 @@ export const footer = {
       contact: 'Contact',
       linkedin: 'LinkedIn',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       uxtools: 'UX Tools',
       copyright: 'Rodrigo Gaete Gaona · UX Lead',
       tagline: 'Designed with attention to detail and accessibility.',

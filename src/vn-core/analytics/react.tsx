@@ -7,6 +7,7 @@
 import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { VNTracker } from './tracker';
 import { initGA4, initGTM, initGoogleAdsTag } from './gtm';
+import { isConsentGranted, onConsentChange } from '../../lib/consent';
 import type { AnalyticsConfig } from './types';
 
 const AnalyticsContext = createContext<VNTracker | null>(null);
@@ -40,10 +41,15 @@ export function AnalyticsProvider({
   ]);
 
   useEffect(() => {
-    if (!config.enabled) return;
-    if (config.ga4Id) initGA4(config.ga4Id);
-    if (config.gtmId) initGTM(config.gtmId);
-    if (config.adsConversionId) initGoogleAdsTag(config.adsConversionId);
+    const start = () => {
+      if (!config.enabled) return;
+      if (!isConsentGranted()) return;
+      if (config.ga4Id) initGA4(config.ga4Id);
+      if (config.gtmId) initGTM(config.gtmId);
+      if (config.adsConversionId) initGoogleAdsTag(config.adsConversionId);
+    };
+    start();
+    return onConsentChange(start);
   }, [config.enabled, config.ga4Id, config.gtmId, config.adsConversionId]);
 
   return (

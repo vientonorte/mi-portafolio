@@ -28,9 +28,12 @@ export function initGA4(ga4Id: string): void {
   if (document.querySelector(`script[data-ga4-id="${ga4Id}"]`)) return;
 
   window.dataLayer = window.dataLayer ?? [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer.push(args);
-  };
+  // Conserva el gtag del Consent Mode (index.html). No lo pises.
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer.push(arguments);
+    };
+  }
   window.gtag('js', new Date());
   window.gtag('config', ga4Id, {
     send_page_view: false,

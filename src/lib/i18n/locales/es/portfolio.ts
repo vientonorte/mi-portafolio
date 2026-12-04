@@ -212,6 +212,7 @@ export const breadcrumbs = {
       about: 'Sobre mí',
       contact: 'Contacto',
       privacy: 'Privacidad',
+      cookiesPreferences: 'Preferencias de cookies',
       news: 'News',
       designSystem: 'Design System',
       audit: 'Auditoría',
@@ -251,10 +252,12 @@ export const privacyPage = {
         'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición, cuando está activa en producción (p. ej. en /servicios/), se describe más abajo.',
       measurementTitle: 'Herramientas de medición',
       measurementLead:
-        'Usamos tres herramientas de Google para medir visitas y conversiones, solo si la medición está activa en producción (por ejemplo en /servicios/). Pueden usar cookies o identificadores del navegador.',
+        'La finalidad es medir visitas y conversiones de forma agregada, solo si la medición está activa en producción (por ejemplo en /servicios/) y solo si aceptas en el aviso de cookies. Usamos Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4 y Google Ads. Estas herramientas pueden usar cookies o identificadores del navegador. Esos datos se transfieren a Google, un proveedor fuera de Chile.',
+      measurementTransfer:
+        'Esos datos se transfieren a Google, un proveedor fuera de Chile.',
       measurementTools: [
         {
-          name: 'Google Tag Manager (GTM)',
+          name: 'Google Tag Manager (GTM-PM5LBQRP)',
           purpose:
             'Carga y organiza las etiquetas de medición en el sitio. Es el contenedor que dispara las otras dos herramientas.',
         },
@@ -273,9 +276,11 @@ export const privacyPage = {
         'El lead que se mide no lleva datos de identificación. Después de un envío confirmado del formulario, solo se registra que hubo un envío, sin tu nombre, correo, teléfono ni el texto del mensaje.',
       optOutTitle: 'Cómo oponerte a la medición',
       optOutLead:
-        'Puedes oponerte a esta medición con el complemento oficial de inhabilitación de Google Analytics o escribiéndonos.',
+        'Puedes oponerte a esta medición con el complemento oficial de inhabilitación de Google Analytics, en el centro de anuncios de Google, o escribiéndonos.',
       optOutGoogleLabel: 'Complemento de inhabilitación de Google Analytics',
       optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
+      optOutAdsLabel: 'Centro de anuncios de Google',
+      optOutAdsHref: 'https://myadcenter.google.com',
       optOutEmailLead: 'También puedes pedir oposición u otros derechos escribiendo a',
       inventoryHead: ['Dato', 'Para qué', 'Base legal', 'Retención'],
       inventoryRows: [
@@ -331,6 +336,7 @@ export const footer = {
       contact: 'Contacto',
       linkedin: 'LinkedIn',
       privacy: 'Privacidad',
+      cookiesPreferences: 'Preferencias de cookies',
       uxtools: 'UX Tools',
       copyright: 'Rodrigo Gaete Gaona · UX Lead',
       tagline: 'Diseñado con atención al detalle y accesibilidad.',

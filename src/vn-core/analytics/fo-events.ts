@@ -13,6 +13,7 @@
  */
 
 import { pushDataLayer } from "./gtm";
+import { isConsentGranted } from "../../lib/consent";
 
 /**
  * Generic event tracking function
@@ -21,17 +22,22 @@ import { pushDataLayer } from "./gtm";
  */
 export const trackEvent = (eventName: string, params?: Record<string, unknown>) => {
   if (typeof window === "undefined") return;
+  if (eventName === "generate_lead" && !isConsentGranted()) return;
 
-  pushDataLayer({
-    event: eventName,
-    ...params,
-  });
+  try {
+    pushDataLayer({
+      event: eventName,
+      ...params,
+    });
 
-  if (typeof window.gtag === "function") {
-    window.gtag("event", eventName, params);
-  } else if (import.meta.env.DEV) {
-    // eslint-disable-next-line no-console
-    console.log("[Analytics]", eventName, params);
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName, params);
+    } else if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.log("[Analytics]", eventName, params);
+    }
+  } catch {
+    /* sin GTM o sin dataLayer el sitio no debe romperse */
   }
 };
 

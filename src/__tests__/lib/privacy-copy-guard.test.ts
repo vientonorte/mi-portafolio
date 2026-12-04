@@ -53,13 +53,18 @@ describe("PrivacyNotice · copy exacto PO 4-dic", () => {
 });
 
 describe("/privacidad/ · medición y oposición", () => {
-  it("nombra GTM, GA4 y Google Ads, dice que el lead medido no lleva PII y apunta al opt-out de Google y al correo", () => {
+  it("nombra GTM-PM5LBQRP, GA4 y Google Ads, transfiere a Google fuera de Chile, y apunta a los opt-out reales", () => {
     const tools = privacyPage.measurementTools.map((t) => t.name).join(" ");
+    expect(tools).toContain("GTM-PM5LBQRP");
     expect(tools).toMatch(/Google Tag Manager/);
-    expect(tools).toMatch(/Google Analytics 4/);
-    expect(tools).toMatch(/Google Ads/);
+    expect(privacyPage.measurementLead).toContain("GTM-PM5LBQRP");
+    expect(privacyPage.measurementLead).toMatch(/Google Analytics 4/);
+    expect(privacyPage.measurementLead).toMatch(/Google Ads/);
+    expect(privacyPage.measurementLead).toMatch(/medir visitas y conversiones de forma agregada/);
+    expect(privacyPage.measurementTransfer).toMatch(/se transfieren a Google, un proveedor fuera de Chile/);
     expect(privacyPage.measurementEvent).toMatch(/no lleva datos de identificación/i);
     expect(privacyPage.optOutGoogleHref).toBe("https://tools.google.com/dlpage/gaoptout");
+    expect(privacyPage.optOutAdsHref).toBe("https://myadcenter.google.com");
     expect(privacyPage.optOutEmailLead).toBeTruthy();
   });
 });
