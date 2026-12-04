@@ -6,6 +6,14 @@
 const MP_URL = 'https://www.google-analytics.com/mp/collect';
 const DEFAULT_MEASUREMENT_ID = 'G-G7JXJKGCDV';
 
+/**
+ * Evento del envío de contacto que manda el WORKER por Measurement Protocol.
+ * NO se llama `generate_lead`: ese nombre es del evento del navegador (dataLayer → GTM → GA4/Ads).
+ * Con el mismo nombre en ambos lados GA4 y Ads contaban dos leads por envío. El servidor queda como
+ * respaldo medible con otro nombre (`lead_server`); la conversión de Ads es solo `generate_lead`.
+ */
+export const SERVER_LEAD_EVENT = 'lead_server';
+
 export function ga4MpConfigured(env) {
   return Boolean(env?.GA4_MP_API_SECRET && (env.GA4_MEASUREMENT_ID || DEFAULT_MEASUREMENT_ID));
 }
