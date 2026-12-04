@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global process, console, URL */
 /**
  * Sitemap en build time (fix/sitemap-build-time). Corre después de `vite build`:
  * recorre dist/**\/index.html, aplica la política de src/data/sitemap-canon.json
@@ -85,7 +86,7 @@ const RUBROS = Object.keys(JSON.parse(readFileSync(join(ROOT, "src/data/rubros.j
 /** Archivos fuente cuyo último commit define el lastmod de cada ruta. */
 export function sourcesFor(route) {
   if (route === "/") return ["index.html", "src/pages/Home.tsx"];
-  if (route === "/servicios/")
+  if (route === "/servicios/" || route === "/en/servicios/")
     return ["servicios/index.html", "src/servicios", "src/data/service-landings.json", "scripts/prerender-servicios.mjs"];
   if (route === "/noticias/") return ["noticias/index.html", "src/noticias", "src/components/news", "src/data/news-editions.json"];
   // /noticias/<slug>/: plantilla + página de edición + tarjetas + datos de news-editions.json.
@@ -94,6 +95,9 @@ export function sourcesFor(route) {
   if (route === "/nosotros/") return ["nosotros/index.html", "src/nosotros", "scripts/prerender-servicios.mjs"];
   if (route === "/sobre-mi/") return ["sobre-mi/index.html", "src/sobre-mi", "src/pages/SobreMi.tsx"];
   if (route === "/contacto/") return ["contacto/index.html", "src/contacto", "src/components/organisms/Contact.tsx"];
+  if (route === "/campo/") return ["campo/index.html", "src/campo", "src/servicios/ServiciosContactForm.tsx", "scripts/prerender-servicios.mjs"];
+  if (route === "/en/campo/")
+    return ["campo/index.html", "src/campo", "src/servicios/ServiciosContactForm.tsx", "scripts/prerender-servicios.mjs"];
   if (route === "/privacidad/") return ["privacidad/index.html", "src/privacidad"];
   if (/^\/casos\/[a-z0-9]+(?:-[a-z0-9]+)*\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(route))
     return ["casos/index.html", "src/casos", "src/data/casos.ts", "scripts/prerender-servicios.mjs"];
@@ -117,21 +121,55 @@ export function lastmodFor(route) {
 
 function priority(route) {
   if (route === "/") return "1.0";
-  if (route === "/servicios/") return "0.9";
+  if (route === "/servicios/" || route === "/en/servicios/") return "0.9";
   if (route.startsWith("/servicios/")) return "0.8";
   if (route.startsWith("/casos/")) return "0.7";
+  if (route === "/campo/" || route === "/en/campo/") return "0.8";
   if (route === "/noticias/") return "0.6";
   return "0.5";
 }
 
+/**
+ * hreflang del <head> publicado (los escribe src/lib/static-locale.ts#staticHeadLinks).
+ * Misma lógica que readHreflangLinks/sitemapAlternatesXml del helper; el test
+ * sitemap-alternates comprueba que coincidan. Se duplica para que el deploy corra este
+ * script con node sin cargar TypeScript.
+ */
+export function hreflangLinks(html) {
+  const out = [];
+  for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+    if (!/\brel\s*=\s*["']alternate["']/i.test(tag)) continue;
+    const hreflang = tag.match(/\bhreflang\s*=\s*["']([^"']+)["']/i)?.[1];
+    const href = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+    if ((hreflang === "es" || hreflang === "en" || hreflang === "x-default") && href) out.push({ hreflang, href });
+  }
+  return out;
+}
+
+export function alternatesXml(alternates, indent = "    ") {
+  return alternates
+    .map((a) => `${indent}<xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`)
+    .join("\n");
+}
+
+function routeHtml(distDir, route) {
+  const file = join(distDir, route === "/" ? "" : route.slice(1), "index.html");
+  return existsSync(file) ? readFileSync(file, "utf8") : "";
+}
+
 export function buildSitemap(distDir = join(ROOT, "dist")) {
-  const blocks = publicRoutes(distDir).map(
-    (r) =>
-      `  <url>\n    <loc>${ORIGIN}${r}</loc>\n    <lastmod>${lastmodFor(r)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority(r)}</priority>\n  </url>`
-  );
+  let anyAlternates = false;
+  const blocks = publicRoutes(distDir).map((r) => {
+    const alts = hreflangLinks(routeHtml(distDir, r));
+    if (alts.length) anyAlternates = true;
+    const altXml = alts.length ? `\n${alternatesXml(alts)}` : "";
+    return `  <url>\n    <loc>${ORIGIN}${r}</loc>\n    <lastmod>${lastmodFor(r)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>${priority(r)}</priority>${altXml}\n  </url>`;
+  });
+  const xmlns = anyAlternates
+    ? 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml"'
+    : 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
   return (
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    "  <!-- Generado en build por scripts/generate-sitemap.mjs desde dist/**/index.html públicos; lastmod = último commit de las fuentes. -->\n" +
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset ${xmlns}>\n` +    "  <!-- Generado en build por scripts/generate-sitemap.mjs desde dist/**/index.html públicos; lastmod = último commit de las fuentes. -->\n" +
     blocks.join("\n") +
     "\n</urlset>\n"
   );

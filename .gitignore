@@ -49,6 +49,8 @@ desktop.ini
 !public/favicon.svg
 !public/images/**/*.svg
 *.mp4
+# Excepción puntual: video de /campo/ (v4.4, sin voz, sin texto quemado, 1,6 MB, H.264 faststart). Ver PR #419.
+!public/videos/campo-20s-horizontal-v4.4.mp4
 *.mov
 *.avi
 *.mkv
@@ -126,3 +128,6 @@ backend/data/_export-driver.bundled.cjs
 .vn-ssr-servicios/
 .vn-ssr-ro/
 dist-ro/
+
+# TypeScript incremental
+*.tsbuildinfo

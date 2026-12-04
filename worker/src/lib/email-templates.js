@@ -94,7 +94,7 @@ export function buildVisitorConfirmation({ safeName, publicFromEmail, language =
     ? [
         `Hi ${safeName},`,
         '',
-        'We received your message from vientonorte.io. Viento Norte will reply within 24 business hours.',
+        'We received your message from vientonorte.io. Reply within 2 business days.',
         '',
         'Your email is used only to respond to this contact — we do not share it with third parties.',
         '',
@@ -106,7 +106,7 @@ export function buildVisitorConfirmation({ safeName, publicFromEmail, language =
     : [
         `Hola ${safeName},`,
         '',
-        'Recibimos tu consulta desde vientonorte.io. Viento Norte te responde en menos de 24 horas hábiles.',
+        'Recibimos tu consulta desde vientonorte.io. Respuesta en 2 días hábiles.',
         '',
         'Tu email se usa solo para responder este contacto — no lo compartimos con terceros.',
         '',
@@ -131,8 +131,8 @@ export function buildVisitorConfirmation({ safeName, publicFromEmail, language =
         <p style="margin:0 0 12px;font-size:15px;line-height:1.5">${isEn ? 'Hi' : 'Hola'} <strong>${escapeHtml(safeName)}</strong>,</p>
         <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:#333">
           ${isEn
-            ? 'We received your message from <strong>vientonorte.io</strong>. Viento Norte will reply within <strong>24 business hours</strong>.'
-            : 'Recibimos tu consulta desde <strong>vientonorte.io</strong>. Viento Norte te responde en <strong>menos de 24 horas hábiles</strong>.'}
+            ? 'We received your message from <strong>vientonorte.io</strong>. <strong>Reply within 2 business days</strong>.'
+            : 'Recibimos tu consulta desde <strong>vientonorte.io</strong>. <strong>Respuesta en 2 días hábiles</strong>.'}
         </p>
         <p style="margin:0;font-size:13px;line-height:1.5;color:#666">
           ${isEn

@@ -6,7 +6,7 @@ export const seo = {
         home: {
           title: 'Technology for business · Viento Norte',
           description:
-            'Technology for business in Chile: data privacy (Law 21.719), WCAG 2.2, and the flow in your CMS or CRM. Diagnostic in 5–7 days. Free: accessibility of one flow. 30 min kickoff.',
+            'Technology for business in Chile: data privacy (Law 21.719), WCAG 2.2, and the flow in your CMS or CRM. Diagnostic in 5–7 days. Accessibility review of one flow. 30 min kickoff.',
         },
         proyectos: {
           title: 'Business · UX Lead',

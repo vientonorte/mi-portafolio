@@ -1,0 +1,92 @@
+/*
+ * Liquid glass VN — UNA sola utilidad: .vn-glass (consumo vía GlassCard, src/components/ui/glass.tsx).
+ * Utilidad acotada, nunca base visual. Reglas TL (#418):
+ *  1. El vidrio NUNCA queda detrás de texto de cuerpo ni del CTA: el área de contenido de la card
+ *     es --card sólido (contraste idéntico a una card normal). El vidrio vive solo en el canto
+ *     decorativo (::before, anillo de 2 px enmascarado) y el brillo (::after) también va
+ *     enmascarado al anillo, así que no pinta bajo ningún glifo.
+ *  2. Un solo token: --vn-glass-accent (#FF931E canon) + la clase .vn-glass. Nada repartido.
+ *  3. Interacción solo en :hover y :focus-visible (vía :has). Sin reveal, sin :active, sin
+ *     nada que el visitante deba hacer para poder leer: todo el contenido es visible de entrada.
+ * Sin soporte de backdrop-filter → el anillo queda con borde sólido (fallback).
+ * prefers-reduced-motion: sin transform, sin transición y sin brillo que sigue al puntero.
+ * Solo transform/opacity/box-shadow: sin layout shift.
+ */
+.vn-glass {
+  --vn-glass-accent: #ff931e;
+  --vn-glass-ring: 2px;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--card);
+  border: 1px solid color-mix(in srgb, var(--vn-glass-accent) 24%, var(--border));
+  box-shadow: 0 1px 2px 0 rgb(13 27 61 / 0.06);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.dark .vn-glass {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+/* Canto de vidrio + brillo: anillo decorativo enmascarado (el contenido queda fuera del anillo). */
+.vn-glass::before,
+.vn-glass::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: var(--vn-glass-ring);
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.vn-glass::before {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.7), color-mix(in srgb, var(--vn-glass-accent) 30%, transparent) 45%, rgb(255 255 255 / 0.15));
+}
+.dark .vn-glass::before {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.18), color-mix(in srgb, var(--vn-glass-accent) 30%, transparent) 45%, rgb(255 255 255 / 0.04));
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .vn-glass::before {
+    -webkit-backdrop-filter: blur(8px) saturate(160%);
+    backdrop-filter: blur(8px) saturate(160%);
+  }
+}
+.vn-glass::after {
+  opacity: 0;
+  background: radial-gradient(180px circle at var(--vn-glass-x, 50%) var(--vn-glass-y, 0%), var(--vn-glass-accent), transparent 70%);
+  transition: opacity 200ms ease;
+}
+.vn-glass:hover,
+.vn-glass:has(:focus-visible) {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--vn-glass-accent) 55%, var(--border));
+  box-shadow: 0 10px 24px -12px rgb(13 27 61 / 0.25);
+}
+.vn-glass:hover::after,
+.vn-glass:has(:focus-visible)::after {
+  opacity: 1;
+}
+/* Foco visible: el anillo del control interno se mantiene; la card además marca el borde. */
+.vn-glass:has(:focus-visible) {
+  border-color: var(--vn-glass-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-glass,
+  .vn-glass::after {
+    transition: none;
+  }
+  .vn-glass:hover,
+  .vn-glass:has(:focus-visible) {
+    transform: none;
+  }
+  .vn-glass::after {
+    display: none;
+  }
+}
