@@ -103,6 +103,8 @@ export interface ServicioCard extends ServiceCardData {
 export const SERVICIOS_HERO = {
   badge: "Viento Norte · pymes",
   eyebrow: "Servicios",
+  /** Oferta con precio en el primer pantallazo móvil (misma cadena que la home; términos en SERVICIOS_CARDS). */
+  offer: "Web en 72h · $30.000 · 50/50",
   /** Alineado con la home: "Tecnología para empresas." */
   title: "Tecnología para empresas: elige cómo partimos.",
   audience: "Elige el paso y sigue el recorrido.",
