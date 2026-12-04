@@ -40,6 +40,10 @@ interface Props {
   ctaClassName?: string;
   /** /en/servicios/: etiquetas EN. Los valores de intent y form_id no cambian. */
   locale?: "es" | "en";
+  /** Opciones de «¿Qué te gustaría conversar?». Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents?: readonly ServiciosIntentValue[];
+  /** Etiqueta visible por opción (otro idioma o copy de Campo). El value y el payload no cambian. */
+  intentLabels?: Readonly<Record<string, string>>;
 }
 
 const FIELD_ORDER = ["nombre", "correo", "intent", "detalle", "consent"] as const;
@@ -51,6 +55,8 @@ export function ServiciosContactForm({
   source = SERVICIOS_SOURCE,
   ctaClassName = PRIMARY_CTA_CLASS,
   locale = "es",
+  intents = SERVICIOS_INTENTS,
+  intentLabels,
 }: Props) {
   const copy = locale === "en" ? SERVICIOS_FORM_EN : SERVICIOS_FORM;
   const uid = useId();
@@ -92,7 +98,7 @@ export function ServiciosContactForm({
     if (status.kind === "sending") return;
     const form = e.currentTarget;
     const values = readValues(form);
-    const nextErrors = validateServiciosContact(values, copy.errors);
+    const nextErrors = validateServiciosContact(values, copy.errors, intents);
     setErrors(nextErrors);
     const firstInvalid = FIELD_ORDER.find((k) => nextErrors[k]);
     if (firstInvalid) {
@@ -210,7 +216,7 @@ export function ServiciosContactForm({
       >
         <legend className={labelClass}>{copy.intentLegend}</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {SERVICIOS_INTENTS.map((opt) => {
+          {intents.map((opt) => {
             const selected = intent === opt;
             return (
               <label
@@ -231,7 +237,7 @@ export function ServiciosContactForm({
                   onChange={() => onIntentChange(opt)}
                   className="sr-only"
                 />
-                {copy.intentLabels[opt]}
+                {intentLabels?.[opt] ?? copy.intentLabels[opt] ?? opt}
               </label>
             );
           })}

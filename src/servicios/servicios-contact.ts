@@ -25,13 +25,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function validateServiciosContact(
   v: ServiciosContactValues,
   messages: ServiciosFormCopy["errors"] = SERVICIOS_FORM.errors,
+  /** Opciones válidas de la línea. Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents: readonly string[] = SERVICIOS_INTENTS,
 ): ServiciosFieldErrors {
   const errors: ServiciosFieldErrors = {};
   if (v.nombre.trim().length < 2) errors.nombre = messages.nombre;
   if (!EMAIL_RE.test(v.correo.trim()) || v.correo.trim().length > 254) {
     errors.correo = messages.correo;
   }
-  if (!(SERVICIOS_INTENTS as readonly string[]).includes(v.intent)) {
+  if (!intents.includes(v.intent)) {
     errors.intent = messages.intent;
   }
   if (v.detalle.trim().length < 10) {

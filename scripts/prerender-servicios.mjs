@@ -7,6 +7,7 @@
  *    - src/servicios/entry-server.tsx → /servicios/ (índice, #277) y /en/servicios/ (locale "en")
  *    - src/rubros/entry-server.tsx    → /servicios/<slug>/ por cada entrada de src/data/rubros.json (P4)
  *    - src/noticias/entry-server.tsx  → /noticias/ (S42 v3, ediciones de src/data/news-editions.json)
+ *    - src/campo/entry-server.tsx     → /campo/ (landing de Campo, SEO/SEM)
  *    - src/noticia/entry-server.tsx   → /noticias/<slug>/ por edición de news-editions.json
  *      (plantilla dist/noticia/index.html, <!--noticia-head-->; luego se borra dist/noticia/)
  * 2. /servicios/: inyecta render() en dist/servicios/index.html (<!--ssr-outlet-->).
@@ -244,6 +245,7 @@ export async function prerenderServicios({ root, outDir, base }) {
             sobreMi: path.join(root, 'src/sobre-mi/entry-server.tsx'),
             contacto: path.join(root, 'src/contacto/entry-server.tsx'),
             privacidad: path.join(root, 'src/privacidad/entry-server.tsx'),
+            campo: path.join(root, 'src/campo/entry-server.tsx'),
             casos: path.join(root, 'src/casos/entry-server.tsx'),
           },
           output: { entryFileNames: '[name].mjs' },
@@ -308,6 +310,16 @@ export async function prerenderServicios({ root, outDir, base }) {
     }
     const privApp = (await load('privacidad')).render();
     publish(privTarget, privHtml, privApp);
+
+    // /campo/ (landing de Campo, SEO/SEM)
+    const campoTarget = path.join(outDir, 'campo', 'index.html');
+    if (!fs.existsSync(campoTarget)) throw new Error(`[prerender-servicios] falta ${campoTarget}`);
+    const campoHtml = fs.readFileSync(campoTarget, 'utf8');
+    if (!campoHtml.includes(OUTLET)) {
+      throw new Error('[prerender-servicios] dist/campo/index.html sin <!--ssr-outlet-->');
+    }
+    const campoApp = (await load('campo')).render();
+    publish(campoTarget, campoHtml, campoApp);
 
     // /sobre-mi/ = la misma ficha que /#/sobre-mi (sin página paralela).
     const sobreMiTarget = path.join(outDir, 'sobre-mi', 'index.html');
