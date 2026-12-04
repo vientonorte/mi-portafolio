@@ -16,6 +16,8 @@ interface ImportMetaEnv {
   readonly VITE_GOOGLE_ADS_CONVERSION_ID?: string;
   /** Umami Cloud website ID (no es secreto). Vacío = medición desactivada (no-op). */
   readonly VITE_UMAMI_WEBSITE_ID?: string;
+  /** Solo build:ro (define en vite.ro.config.ts): canonical de la ficha en ro.vientonorte.io. */
+  readonly VITE_RO_CANONICAL?: string;
 }
 
 interface ImportMeta {
