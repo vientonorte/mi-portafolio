@@ -181,21 +181,27 @@ export const CAMPO_CONTACT = {
 } as const;
 
 /**
- * Video horizontal de Campo (20 s). Se genera aparte (/campo-video/).
- * TODO(campo-video): cuando exista el archivo, reemplaza `null` por
- *   { src: "videos/campo-20s-horizontal.mp4", poster: "images/campo/campo-video-poster.svg",
- *     width: 1920, height: 1080, alt: "…" }
- * y sube el mp4 a public/videos/. Mientras sea null, la sección NO se renderiza (el build rechaza
- * placeholders visibles en páginas indexables). El poster provisional ya está en public/images/campo/.
+ * Video horizontal de Campo (v4.2, 21 s con el crédito final; 1920×1080, H.264 faststart, 1,6 MB).
+ * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.2.mp4, recodificado para web). Voz sintética Piper
+ * (sharvard CC BY 3.0, Hi-Fi TTS CC BY 4.0): el crédito se muestra junto al video y en el pie.
+ * Subtítulos WebVTT en español (texto del guion que se sintetizó, no una transcripción automática) e inglés
+ * (traducción fiel). Tiempos de los cues = los de la síntesis (src/timing-v4.2.js).
+ * Sin autoplay, con controles, poster y preload="none". Publicar #419 publica este video en producción.
  */
 export interface CampoVideo {
   src: string;
   poster: string;
   width: number;
   height: number;
-  alt: string;
+  captions: { es: string; en: string };
 }
-export const CAMPO_VIDEO: CampoVideo | null = null;
+export const CAMPO_VIDEO: CampoVideo | null = {
+  src: "videos/campo-20s-horizontal-v4.2.mp4",
+  poster: "images/campo/campo-video-poster-v4.2.webp",
+  width: 1920,
+  height: 1080,
+  captions: { es: "videos/campo-20s-v4.2.es.vtt", en: "videos/campo-20s-v4.2.en.vtt" },
+};
 
 export const CAMPO_VIDEO_COPY = {
   heading: "Campo en 20 segundos",

@@ -3,7 +3,7 @@
  * HTML real, un H1, head completo (title, description, canonical, OG/Twitter, JSON-LD), sin /#/,
  * CTA al formulario existente con source "campo", sin precios ni claims inventados.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +27,13 @@ const shell = readFileSync(resolve(root, "campo/index.html"), "utf8");
 const head = new DOMParser().parseFromString(shell, "text/html");
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+
+/** Texto visible: sin los avisos solo para lector de pantalla. */
+function visibleText(el: Element): string {
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll(".sr-only").forEach((n) => n.remove());
+  return c.textContent ?? "";
+}
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -240,11 +247,69 @@ describe("/campo/ prerender (react-dom/server)", () => {
     }
   });
 
-  it("slot de video: sin archivo no se renderiza ningún placeholder; el poster provisional existe", () => {
-    expect(CAMPO_VIDEO).toBeNull();
-    expect(doc.getElementById("video")).toBeNull();
-    expect(doc.querySelector("video")).toBeNull();
-    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster.svg"))).toBe(true);
+  it("video v4.2: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
+    expect(CAMPO_VIDEO).not.toBeNull();
+    const v = doc.querySelector("#video video")!;
+    expect(v).not.toBeNull();
+    expect(v.hasAttribute("controls")).toBe(true);
+    expect(v.hasAttribute("autoplay")).toBe(false);
+    expect(v.hasAttribute("loop")).toBe(false);
+    expect(v.getAttribute("preload")).toBe("none");
+    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.2.webp");
+    expect(v.getAttribute("aria-label")).toMatch(/20 segundos/);
+    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.2.mp4");
+    const tracks = [...v.querySelectorAll("track")];
+    expect(tracks.map((t) => [t.getAttribute("srclang"), t.getAttribute("kind"), t.hasAttribute("default")])).toEqual([
+      ["es", "subtitles", true],
+      ["en", "subtitles", false],
+    ]);
+    expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 20 segundos");
+  });
+
+  it("crédito de la voz visible junto al video (mismo texto que el pie) y el pie se mantiene", () => {
+    const near = doc.querySelector("#video [data-campo-video-credit]")!;
+    expect(visibleText(near)).toContain("Voz: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)");
+    expect(near.closest("figure")).not.toBeNull();
+    expect(near.closest("figure")!.querySelector("video")).not.toBeNull();
+    expect([...near.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(
+      CAMPO_VOICE_CREDIT.items.map((i) => i.href)
+    );
+    expect(visibleText(doc.querySelector("footer [data-campo-voice-credit]")!)).toContain(
+      "Voz: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)"
+    );
+  });
+
+  it("archivos del video: mp4 ≤ 3 MB, poster y VTT existen; VTT con el texto del guion («Docs», no «DOX»), cues en orden y ≤ 21 s", () => {
+    const size = statSync(resolve(root, "public/videos/campo-20s-horizontal-v4.2.mp4")).size;
+    expect(size).toBeLessThanOrEqual(3 * 1024 * 1024);
+    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster-v4.2.webp"))).toBe(true);
+    const cues = (lang: "es" | "en") => {
+      const vtt = readFileSync(resolve(root, `public/videos/campo-20s-v4.2.${lang}.vtt`), "utf8");
+      expect(vtt.startsWith(`WEBVTT\nLanguage: ${lang}`)).toBe(true);
+      const toS = (t: string) => {
+        const [h, m, rest] = t.split(":");
+        return Number(h) * 3600 + Number(m) * 60 + Number(rest);
+      };
+      return [...vtt.matchAll(/(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})\n([^\n]+)/g)].map((m) => ({
+        start: toS(m[1]),
+        end: toS(m[2]),
+        text: m[3],
+      }));
+    };
+    const es = cues("es");
+    const en = cues("en");
+    expect(es).toHaveLength(8);
+    expect(en.map((c) => [c.start, c.end])).toEqual(es.map((c) => [c.start, c.end]));
+    es.forEach((c, i) => {
+      expect(c.end).toBeGreaterThan(c.start);
+      expect(c.end).toBeLessThanOrEqual(21);
+      if (i) expect(c.start).toBeGreaterThanOrEqual(es[i - 1].end);
+    });
+    const esText = es.map((c) => c.text).join(" ");
+    expect(esText).toContain("Exportas a Figma, Miro o Docs");
+    expect(esText).toContain("En desarrollo");
+    expect(esText).not.toMatch(/DOX/i);
+    expect(en.map((c) => c.text).join(" ")).not.toMatch(/[áéíóúñ¿¡]|DOX/i);
   });
 
   it("respeta base /qa/ en el nav", () => {

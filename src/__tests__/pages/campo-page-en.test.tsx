@@ -27,6 +27,13 @@ const headEs = new DOMParser().parseFromString(shellEs, "text/html");
 const html = render("en");
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 
+/** Texto visible: sin los avisos solo para lector de pantalla. */
+function visibleText(el: Element): string {
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll(".sr-only").forEach((n) => n.remove());
+  return c.textContent ?? "";
+}
+
 afterEach(() => vi.unstubAllEnvs());
 
 /** Every string leaf of a copy object (functions are called with a sample). */
@@ -108,6 +115,25 @@ describe("/en/campo/ content", () => {
   it("the Spanish page is unchanged by the locale prop (default es)", () => {
     expect(render()).toBe(render("es"));
     expect(render("es")).not.toBe(render("en"));
+  });
+});
+
+describe("/en/campo/ video", () => {
+  it("same video, English subtitles by default, English alt and credit next to it", () => {
+    const v = doc.querySelector("#video video")!;
+    expect(v).not.toBeNull();
+    expect(v.hasAttribute("autoplay")).toBe(false);
+    expect(v.getAttribute("preload")).toBe("none");
+    expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
+    expect(v.getAttribute("aria-label")).toMatch(/Spanish with English subtitles/);
+    expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
+      ["es", false],
+      ["en", true],
+    ]);
+    expect(doc.querySelector("#video figcaption")!.textContent).toContain("Narrated in Spanish, with English subtitles.");
+    expect(visibleText(doc.querySelector("#video [data-campo-video-credit]")!)).toBe(
+      "Voice: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)"
+    );
   });
 });
 

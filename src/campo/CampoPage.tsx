@@ -15,7 +15,7 @@ import {
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
 import { CAMPO_EVENTS, CAMPO_MOCKUP, CAMPO_VIDEO } from "./campo-content";
-import { campoCopy, type CampoLocale } from "./campo-copy";
+import { campoCopy, type CampoCopy, type CampoLocale } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent, campoNavLinks } from "./campo-helpers";
 
@@ -25,6 +25,29 @@ const CARD = "rounded-xl border border-border bg-card p-5 shadow-sm";
 /** CTA del hero: sobre naranja, botón oscuro (blanco sobre #1B1B1B 16:1). */
 const HERO_CTA_CLASS =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-[#1B1B1B] px-7 text-lg font-bold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1B1B1B]";
+
+/** Crédito de la voz del video (CC BY): junto al video y en el pie. Mismo texto y mismos enlaces en los dos sitios. */
+function VoiceCredit({ copy, newTab, className, attr }: { copy: CampoCopy["voiceCredit"]; newTab: string; className: string; attr: string }) {
+  return (
+    <p className={className} {...{ [attr]: true }}>
+      {copy.intro}
+      {copy.items.map((item) => (
+        <span key={item.href}>
+          {" · "}
+          <a
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
+          >
+            {item.label}
+            <span className="sr-only">{newTab}</span>
+          </a>
+        </span>
+      ))}
+    </p>
+  );
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -332,8 +355,19 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
                   className="h-auto w-full rounded-xl border border-border"
                 >
                   <source src={assetUrl(CAMPO_VIDEO.src)} type="video/mp4" />
+                  <track kind="subtitles" srcLang="es" label="Español" src={assetUrl(CAMPO_VIDEO.captions.es)} default={locale === "es"} />
+                  <track kind="subtitles" srcLang="en" label="English" src={assetUrl(CAMPO_VIDEO.captions.en)} default={locale === "en"} />
                 </video>
-                <figcaption className="mt-3 text-sm text-muted-foreground">{t.videoCopy.transcript}</figcaption>
+                <figcaption className="mt-3 text-sm text-muted-foreground">
+                  <span className="block">{t.ui.videoNote}</span>
+                  <span className="mt-1 block">{t.videoCopy.transcript}</span>
+                  <VoiceCredit
+                    copy={t.voiceCredit}
+                    newTab={t.ui.newTab}
+                    attr="data-campo-video-credit"
+                    className="mt-2 text-xs text-muted-foreground"
+                  />
+                </figcaption>
               </figure>
             </div>
           </section>
@@ -402,26 +436,12 @@ export function CampoPage({ locale = "es" }: { locale?: CampoLocale } = {}) {
       <Footer
         variant="contact-only"
         credits={
-          <p
-            className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC]"
-            data-campo-voice-credit
-          >
-            {t.voiceCredit.intro}
-            {t.voiceCredit.items.map((item) => (
-              <span key={item.href}>
-                {" · "}
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0A0A] focus-visible:ring-[#E8E5DF]"
-                >
-                  {item.label}
-                  <span className="sr-only">{t.ui.newTab}</span>
-                </a>
-              </span>
-            ))}
-          </p>
+          <VoiceCredit
+            copy={t.voiceCredit}
+            newTab={t.ui.newTab}
+            attr="data-campo-voice-credit"
+            className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC] [&_a]:hover:text-white [&_a]:focus-visible:ring-offset-[#0A0A0A] [&_a]:focus-visible:ring-[#E8E5DF]"
+          />
         }
       />
     </>
