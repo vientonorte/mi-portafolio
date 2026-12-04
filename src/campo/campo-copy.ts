@@ -13,7 +13,7 @@ import {
   CAMPO_TERMS,
   CAMPO_UI,
   CAMPO_VIDEO_COPY,
-  CAMPO_VOICE_CREDIT,
+  CAMPO_MUSIC_CREDIT,
   type CampoIconId,
 } from "./campo-content";
 import { CAMPO_COPY_EN } from "./campo-content.en";
@@ -51,7 +51,7 @@ export interface CampoCopy {
   terms: { heading: string; items: readonly { title: string; body: string }[]; status: string };
   contact: { heading: string; intro: string };
   videoCopy: { heading: string; transcript: string };
-  voiceCredit: { intro: string; items: readonly { label: string; href: string }[] };
+  musicCredit: string;
   /** Etiquetas visibles de las opciones del formulario; el valor que viaja al worker sigue en español. */
   intentLabels: Readonly<Record<string, string>>;
   ui: {
@@ -87,7 +87,7 @@ const ES: CampoCopy = {
   terms: CAMPO_TERMS,
   contact: CAMPO_CONTACT,
   videoCopy: CAMPO_VIDEO_COPY,
-  voiceCredit: CAMPO_VOICE_CREDIT,
+  musicCredit: CAMPO_MUSIC_CREDIT,
   intentLabels: {},
   ui: CAMPO_UI,
 };

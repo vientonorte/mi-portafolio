@@ -16,7 +16,7 @@ import {
   CAMPO_SEO,
   CAMPO_URL,
   CAMPO_VIDEO,
-  CAMPO_VOICE_CREDIT,
+  CAMPO_MUSIC_CREDIT,
 } from "@/campo/campo-content";
 import { buildServiciosPayload, validateServiciosContact } from "@/servicios/servicios-contact";
 import { CAMPO_INTENTS, CAMPO_SOURCE, SERVICIOS_INTENTS } from "@/servicios/servicios-content";
@@ -178,10 +178,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     const text = doc.body.textContent!;
     expect(text).toMatch(/a cotizar/i);
     expect(text).not.toMatch(/US\$|USD|CLP|UF\b|\$\s?\d|\d+\s?%|testimonio|clientes que confían/i);
-    // única imagen: la captura real de la app (Estudios), sin datos de personas
-    const imgs = [...doc.querySelectorAll("main img")];
-    expect(imgs).toHaveLength(1);
-    expect(imgs[0].getAttribute("src")).toContain("images/campo/estudios-app-560.webp");
+    // el mockup del teléfono es HTML/CSS con datos de ejemplo: no hay imágenes raster en la página
+    expect(doc.querySelectorAll("main img")).toHaveLength(0);
+    expect(doc.querySelector("main [data-campo-phone][role='img']")).not.toBeNull();
   });
 
   it("si menciona export o envío cifrado desde el celular, lo marca en desarrollo", () => {
@@ -212,10 +211,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
 
   it("sin /#/, sin /s/, sin placeholders; solo enlaces internos reales o mailto", () => {
     const hrefs = [...doc.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
-    const licenseHrefs = new Set(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
     for (const h of hrefs) {
       expect(h, h).not.toMatch(/\/#\/|^#\/|\/s\//);
-      const allowed = /^(\/|#|mailto:contacto@vientonorte\.io)/.test(h) || licenseHrefs.has(h);
+      const allowed = /^(\/|#|mailto:contacto@vientonorte\.io)/.test(h);
       expect(allowed, h).toBe(true);
     }
     expect(doc.querySelector("[data-placeholder]")).toBeNull();
@@ -230,24 +228,15 @@ describe("/campo/ prerender (react-dom/server)", () => {
     ]);
   });
 
-  it("en el pie, solo en esta página, acredita la voz del video con las licencias enlazadas", () => {
-    const credit = doc.querySelector("[data-campo-voice-credit]");
+  it("en el pie, solo en esta página, acredita la música original del video (sin voz sintética)", () => {
+    const credit = doc.querySelector("[data-campo-music-credit]");
     expect(credit).not.toBeNull();
     expect(credit!.closest("footer")).not.toBeNull();
-    const text = credit!.textContent!;
-    expect(text).toContain("Voz: Piper");
-    expect(text).toContain("sharvard (CC BY 3.0)");
-    expect(text).toContain("Hi-Fi TTS (CC BY 4.0)");
-    const hrefs = [...credit!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
-    for (const a of credit!.querySelectorAll("a")) {
-      expect(a.getAttribute("target")).toBe("_blank");
-      expect(a.getAttribute("rel")).toMatch(/noopener/);
-      expect(a.querySelector(".sr-only")!.textContent).toMatch(/pestaña nueva/);
-    }
+    expect(credit!.textContent).toBe("Música: original Viento Norte");
+    expect(credit!.querySelectorAll("a")).toHaveLength(0);
   });
 
-  it("video v4.2: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
+  it("video v4.3: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
     expect(CAMPO_VIDEO).not.toBeNull();
     const v = doc.querySelector("#video video")!;
     expect(v).not.toBeNull();
@@ -255,36 +244,38 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(v.hasAttribute("autoplay")).toBe(false);
     expect(v.hasAttribute("loop")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
-    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.2.webp");
-    expect(v.getAttribute("aria-label")).toMatch(/20 segundos/);
-    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.2.mp4");
+    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.3.webp");
+    expect(v.getAttribute("aria-label")).toMatch(/21 segundos/);
+    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.3.mp4");
     const tracks = [...v.querySelectorAll("track")];
     expect(tracks.map((t) => [t.getAttribute("srclang"), t.getAttribute("kind"), t.hasAttribute("default")])).toEqual([
       ["es", "subtitles", true],
       ["en", "subtitles", false],
     ]);
-    expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 20 segundos");
+    expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 21 segundos");
   });
 
-  it("crédito de la voz visible junto al video (mismo texto que el pie) y el pie se mantiene", () => {
+  it("crédito de la música visible junto al video (mismo texto que el pie) y el pie se mantiene", () => {
     const near = doc.querySelector("#video [data-campo-video-credit]")!;
-    expect(visibleText(near)).toContain("Voz: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)");
+    expect(visibleText(near)).toBe(CAMPO_MUSIC_CREDIT);
     expect(near.closest("figure")).not.toBeNull();
     expect(near.closest("figure")!.querySelector("video")).not.toBeNull();
-    expect([...near.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(
-      CAMPO_VOICE_CREDIT.items.map((i) => i.href)
-    );
-    expect(visibleText(doc.querySelector("footer [data-campo-voice-credit]")!)).toContain(
-      "Voz: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)"
-    );
+    expect(visibleText(doc.querySelector("footer [data-campo-music-credit]")!)).toBe(CAMPO_MUSIC_CREDIT);
+  });
+
+  it("sin rastro de la voz sintética en la página ni en los textos del video", () => {
+    // El patrón se arma por partes para que ningún archivo de src/ contenga esos nombres.
+    expect(html).not.toMatch(new RegExp(["pi" + "per", "shar" + "vard", "hi-fi" + " tts"].join("|"), "i"));
+    expect(html).not.toMatch(/Voz:/);
+    expect(doc.querySelector("#video figcaption")!.textContent).not.toMatch(/con voz/i);
   });
 
   it("archivos del video: mp4 ≤ 3 MB, poster y VTT existen; VTT con el texto del guion («Docs», no «DOX»), cues en orden y ≤ 21 s", () => {
-    const size = statSync(resolve(root, "public/videos/campo-20s-horizontal-v4.2.mp4")).size;
+    const size = statSync(resolve(root, "public/videos/campo-20s-horizontal-v4.3.mp4")).size;
     expect(size).toBeLessThanOrEqual(3 * 1024 * 1024);
-    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster-v4.2.webp"))).toBe(true);
+    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster-v4.3.webp"))).toBe(true);
     const cues = (lang: "es" | "en") => {
-      const vtt = readFileSync(resolve(root, `public/videos/campo-20s-v4.2.${lang}.vtt`), "utf8");
+      const vtt = readFileSync(resolve(root, `public/videos/campo-20s-v4.3.${lang}.vtt`), "utf8");
       expect(vtt.startsWith(`WEBVTT\nLanguage: ${lang}`)).toBe(true);
       const toS = (t: string) => {
         const [h, m, rest] = t.split(":");

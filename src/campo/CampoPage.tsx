@@ -2,7 +2,7 @@ import { useState, type MouseEvent } from "react";
 import { Navigation } from "../components/organisms/Navigation";
 import Footer from "../components/Footer";
 import { Breadcrumbs } from "../components/molecules/Breadcrumbs";
-import { DeviceMockup } from "../components/molecules/DeviceMockup";
+import { CampoMockup } from "./CampoMockup";
 import { assetUrl, SECTION_TITLE_CLASS } from "../components/marketing";
 import { trackEvent } from "../vn-core/analytics/fo-events";
 import { cn } from "../lib/utils";
@@ -16,7 +16,7 @@ import {
   CONTACT_EMAIL,
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
-import { CAMPO_EVENTS, CAMPO_MOCKUP, CAMPO_VIDEO } from "./campo-content";
+import { CAMPO_EVENTS, CAMPO_VIDEO } from "./campo-content";
 import { campoCopy, type CampoCopy } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent } from "./campo-helpers";
@@ -28,25 +28,11 @@ const CARD = "rounded-xl p-5";
 const HERO_CTA_CLASS =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-[#1B1B1B] px-7 text-lg font-bold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1B1B1B]";
 
-/** Crédito de la voz del video (CC BY): junto al video y en el pie. Mismo texto y mismos enlaces en los dos sitios. */
-function VoiceCredit({ copy, newTab, className, attr }: { copy: CampoCopy["voiceCredit"]; newTab: string; className: string; attr: string }) {
+/** Crédito de la música del video: junto al video y en el pie. Mismo texto en los dos sitios. */
+function MusicCredit({ text, className, attr }: { text: string; className: string; attr: string }) {
   return (
     <p className={className} {...{ [attr]: true }}>
-      {copy.intro}
-      {copy.items.map((item) => (
-        <span key={item.href}>
-          {" · "}
-          <a
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
-          >
-            {item.label}
-            <span className="sr-only">{newTab}</span>
-          </a>
-        </span>
-      ))}
+      {text}
     </p>
   );
 }
@@ -300,7 +286,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
           </div>
         </section>
 
-        {/* Pantalla real de la app (Estudios), sin datos de personas. */}
+        {/* Pantalla «Mis estudios» dibujada en HTML/CSS, con datos de ejemplo (sin personas ni clientes). */}
         <section
           id="asi-se-ve"
           aria-labelledby="asi-se-ve-heading"
@@ -315,16 +301,11 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 </h2>
                 <p className="mt-3 max-w-xl text-base">{t.ui.mockupCaption}</p>
               </div>
-              <GlassCard className="mx-auto max-w-[240px] rounded-[2.4rem] p-3 md:max-w-[260px]" data-campo-mockup>
-                <DeviceMockup
-                  variant="phone"
-                  src={assetUrl(CAMPO_MOCKUP.src)}
-                  alt={t.ui.mockupAlt}
-                  glow={false}
-                  loading="lazy"
-                  className="max-w-none"
-                />
-              </GlassCard>
+              <div className="relative mx-auto w-[min(100%,300px)] md:w-[320px]" data-campo-mockup>
+                {/* Fondo decorativo: forma sólida naranja, sin vidrio ni texto encima. */}
+                <div aria-hidden="true" className="absolute inset-x-[-8%] bottom-[6%] top-[10%] rounded-[3rem] bg-[#FF931E]/25" />
+                <CampoMockup locale={locale} label={t.ui.mockupAlt} className="relative" />
+              </div>
             </div>
           </div>
         </section>
@@ -378,9 +359,8 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 <figcaption className="mt-3 text-sm text-muted-foreground">
                   <span className="block">{t.ui.videoNote}</span>
                   <span className="mt-1 block">{t.videoCopy.transcript}</span>
-                  <VoiceCredit
-                    copy={t.voiceCredit}
-                    newTab={t.ui.newTab}
+                  <MusicCredit
+                    text={t.musicCredit}
                     attr="data-campo-video-credit"
                     className="mt-2 text-xs text-muted-foreground"
                   />
@@ -454,10 +434,9 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
         variant="contact-only"
         locale={locale}
         credits={
-          <VoiceCredit
-            copy={t.voiceCredit}
-            newTab={t.ui.newTab}
-            attr="data-campo-voice-credit"
+          <MusicCredit
+            text={t.musicCredit}
+            attr="data-campo-music-credit"
             className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC] [&_a]:hover:text-white [&_a]:focus-visible:ring-offset-[#0A0A0A] [&_a]:focus-visible:ring-[#E8E5DF]"
           />
         }

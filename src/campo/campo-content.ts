@@ -181,11 +181,11 @@ export const CAMPO_CONTACT = {
 } as const;
 
 /**
- * Video horizontal de Campo (v4.2, 21 s con el crédito final; 1920×1080, H.264 faststart, 1,6 MB).
- * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.2.mp4, recodificado para web). Voz sintética Piper
- * (sharvard CC BY 3.0, Hi-Fi TTS CC BY 4.0): el crédito se muestra junto al video y en el pie.
- * Subtítulos WebVTT en español (texto del guion que se sintetizó, no una transcripción automática) e inglés
- * (traducción fiel). Tiempos de los cues = los de la síntesis (src/timing-v4.2.js).
+ * Video horizontal de Campo (v4.3, 21 s con el crédito final; 1920×1080, H.264 faststart). Sin voz: solo la
+ * música original de Viento Norte y el texto del guion quemado en pantalla (el mismo de los subtítulos en español).
+ * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.3.mp4, recodificado para web). El crédito de la música
+ * se muestra junto al video y en el pie.
+ * Subtítulos WebVTT en español e inglés (traducción fiel); los tiempos no cambian respecto de la versión anterior.
  * Sin autoplay, con controles, poster y preload="none". Publicar #419 publica este video en producción.
  */
 export interface CampoVideo {
@@ -196,40 +196,21 @@ export interface CampoVideo {
   captions: { es: string; en: string };
 }
 export const CAMPO_VIDEO: CampoVideo | null = {
-  src: "videos/campo-20s-horizontal-v4.2.mp4",
-  poster: "images/campo/campo-video-poster-v4.2.webp",
+  src: "videos/campo-20s-horizontal-v4.3.mp4",
+  poster: "images/campo/campo-video-poster-v4.3.webp",
   width: 1920,
   height: 1080,
-  captions: { es: "videos/campo-20s-v4.2.es.vtt", en: "videos/campo-20s-v4.2.en.vtt" },
+  captions: { es: "videos/campo-20s-v4.3.es.vtt", en: "videos/campo-20s-v4.3.en.vtt" },
 };
 
 export const CAMPO_VIDEO_COPY = {
-  heading: "Campo en 20 segundos",
+  heading: "Campo en 21 segundos",
   transcript:
     "Resumen en texto: defines tu protocolo con Google Docs o Sheets y tu equipo captura igual en terreno. Tus datos quedan en el dispositivo o en tu infraestructura: VN no los guarda. Las exportaciones a Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx) están en desarrollo.",
 } as const;
 
-/** Créditos de la voz del video de Campo. Solo se muestran en /campo/, en el pie, discretos. */
-export const CAMPO_VOICE_CREDIT = {
-  intro: "Voz: Piper",
-  items: [
-    {
-      label: "sharvard (CC BY 3.0)",
-      href: "https://datashare.ed.ac.uk/handle/10283/574",
-    },
-    {
-      label: "Hi-Fi TTS (CC BY 4.0)",
-      href: "https://www.openslr.org/109/",
-    },
-  ],
-} as const;
-
-/** Captura real de la pantalla Estudios de la app (estado vacío, sin datos de personas). Ruta relativa a public/. */
-export const CAMPO_MOCKUP = {
-  src: "images/campo/estudios-app-560.webp",
-  width: 560,
-  height: 1212,
-} as const;
+/** Crédito de la música del video de Campo (pista original; el video no lleva voz). Solo en /campo/, junto al video y en el pie. */
+export const CAMPO_MUSIC_CREDIT = "Música: original Viento Norte";
 
 /** Textos de la interfaz de /campo/ (barra de salto, migas, etiquetas). El inglés va en campo-content.en.ts. */
 export const CAMPO_UI = {
@@ -243,11 +224,11 @@ export const CAMPO_UI = {
   mailPrompt: "¿Prefieres el correo? Escríbenos a",
   mailSubject: "Campo · app de terreno",
   mockupHeading: "Así se ve Campo",
-  mockupCaption: "Pantalla «Mis estudios» de la app, sin estudios cargados.",
+  mockupCaption: "Pantalla «Mis estudios» de la app, con datos de ejemplo.",
   mockupAlt:
-    "Pantalla «Mis estudios» de la app Campo en un teléfono. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y que todavía no hay estudios: ofrece crear el primero.",
-  videoAlt: "Video de 20 segundos: el protocolo se aplica igual en terreno, los datos quedan estandarizados y completos, y Viento Norte no guarda la data. Las exportaciones están en desarrollo.",
-  videoNote: "Con voz en español y subtítulos en español.",
+    "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio.",
+  videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, los datos quedan estandarizados y completos, y Viento Norte no guarda la data. Las exportaciones están en desarrollo.",
+  videoNote: "Sin voz: música y texto en pantalla, con subtítulos en español.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */

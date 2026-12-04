@@ -10,7 +10,7 @@
  * - No Spanish text on the English page, except proper nouns (Viento Norte, Campo, Rodrigo Gaete, names of the
  *   product screens that are in Spanish inside the app mockup).
  */
-import { CAMPO_VOICE_CREDIT } from "./campo-content";
+import { CAMPO_MUSIC_CREDIT } from "./campo-content";
 import type { CampoCopy } from "./campo-copy";
 
 export const CAMPO_EN_PATH = "/en/campo/";
@@ -122,14 +122,11 @@ export const CAMPO_COPY_EN: CampoCopy = {
     intro: "Tell us which team you have and what data you collect. Reply within 2 business days.",
   },
   videoCopy: {
-    heading: "Campo in 20 seconds",
+    heading: "Campo in 21 seconds",
     transcript:
       "Text summary: you define your protocol with Google Docs or Sheets and your team captures the same way in the field. Your data stays on the device or on your infrastructure: VN doesn't store it. Exports to Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx) are in development.",
   },
-  voiceCredit: {
-    intro: "Voice: Piper",
-    items: CAMPO_VOICE_CREDIT.items,
-  },
+  musicCredit: "Music: original Viento Norte",
   intentLabels: {
     "App Campo para mi equipo": "Campo app for my team",
     "App Campo y exportaciones en desarrollo": "Campo app and exports in development",
@@ -146,11 +143,11 @@ export const CAMPO_COPY_EN: CampoCopy = {
     mailPrompt: "Prefer email? Write to us at",
     mailSubject: "Campo · field app",
     mockupHeading: "This is what Campo looks like",
-    mockupCaption: "The app's «My studies» screen with no studies yet. The app interface is in Spanish.",
+    mockupCaption: "The app's «My studies» screen with sample data, translated for this page. The app interface is currently in Spanish.",
     mockupAlt:
-      "The «My studies» screen of the Campo app on a phone, in Spanish. It says the data stays only on that phone, protected with a passcode, and that there are no studies yet: it offers to create the first one.",
+      "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study.",
     videoAlt:
-      "20-second video, narrated in Spanish with English subtitles: the protocol is applied the same way in the field, data ends up standardized and complete, and Viento Norte does not store the data. Exports are in development.",
-    videoNote: "Narrated in Spanish, with English subtitles.",
+      "21-second video with music and on-screen text in Spanish, with English subtitles: the protocol is applied the same way in the field, data ends up standardized and complete, and Viento Norte does not store the data. Exports are in development.",
+    videoNote: "No voiceover: music and on-screen text in Spanish, with English subtitles.",
   },
 };

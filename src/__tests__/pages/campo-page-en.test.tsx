@@ -119,21 +119,22 @@ describe("/en/campo/ content", () => {
 });
 
 describe("/en/campo/ video", () => {
-  it("same video, English subtitles by default, English alt and credit next to it", () => {
+  it("same video, English subtitles by default, English alt and music credit next to it", () => {
     const v = doc.querySelector("#video video")!;
     expect(v).not.toBeNull();
     expect(v.hasAttribute("autoplay")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
     expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
-    expect(v.getAttribute("aria-label")).toMatch(/Spanish with English subtitles/);
+    expect(v.getAttribute("aria-label")).toMatch(/music and on-screen text in Spanish, with English subtitles/);
     expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
       ["es", false],
       ["en", true],
     ]);
-    expect(doc.querySelector("#video figcaption")!.textContent).toContain("Narrated in Spanish, with English subtitles.");
+    expect(doc.querySelector("#video figcaption")!.textContent).toContain("No voiceover: music and on-screen text in Spanish, with English subtitles.");
     expect(visibleText(doc.querySelector("#video [data-campo-video-credit]")!)).toBe(
-      "Voice: Piper · sharvard (CC BY 3.0) · Hi-Fi TTS (CC BY 4.0)"
+      "Music: original Viento Norte"
     );
+    expect(html).not.toMatch(new RegExp(["pi" + "per", "shar" + "vard", "voice" + ": "].join("|"), "i"));
   });
 });
 
