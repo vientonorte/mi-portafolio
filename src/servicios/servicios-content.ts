@@ -31,8 +31,22 @@ export const SERVICIOS_INTENTS = [
 ] as const;
 
 export type ServiciosIntent = (typeof SERVICIOS_INTENTS)[number];
+
+/**
+ * Opciones de la línea del formulario en /campo/ (payload.source = "campo").
+ * Solo letras y espacios: pasan safeLeadLabel() y llegan como `topic` a generate_lead.
+ * El worker guarda `intent` como texto libre (≤80), sin cambios en worker/.
+ */
+export const CAMPO_SOURCE = "campo";
+export const CAMPO_INTENTS = [
+  "App Campo para mi equipo",
+  "App Campo y exportaciones en desarrollo",
+  "Otra consulta sobre Campo",
+] as const;
+export type CampoIntent = (typeof CAMPO_INTENTS)[number];
+
 /** "" = ninguna opción marcada en la línea. */
-export type ServiciosIntentValue = ServiciosIntent | "";
+export type ServiciosIntentValue = ServiciosIntent | CampoIntent | "";
 
 /** Capturas reales de trabajo VN (X|CMS). Rutas relativas a public/. */
 export const SERVICIOS_IMAGES = {

@@ -1,0 +1,328 @@
+/**
+ * /campo/ — landing de Campo (SEO/SEM). Ruta estática prerenderizada (mismo patrón que /privacidad/):
+ * HTML real, un H1, head completo (title, description, canonical, OG/Twitter, JSON-LD), sin /#/,
+ * CTA al formulario existente con source "campo", sin precios ni claims inventados.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render as rtlRender, screen, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { render } from "@/campo/entry-server";
+import { CampoPage } from "@/campo/CampoPage";
+import { campoCtaEvent, campoNavLinks } from "@/campo/campo-helpers";
+import {
+  CAMPO_ACTORS,
+  CAMPO_PRIVACY,
+  CAMPO_SEO,
+  CAMPO_URL,
+  CAMPO_VIDEO,
+  CAMPO_VOICE_CREDIT,
+} from "@/campo/campo-content";
+import { buildServiciosPayload, validateServiciosContact } from "@/servicios/servicios-contact";
+import { CAMPO_INTENTS, CAMPO_SOURCE, SERVICIOS_INTENTS } from "@/servicios/servicios-content";
+import { formLeadParams } from "@/lib/form-lead";
+
+const root = process.cwd();
+const shell = readFileSync(resolve(root, "campo/index.html"), "utf8");
+const head = new DOMParser().parseFromString(shell, "text/html");
+const html = render();
+const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("/campo/ head (campo/index.html)", () => {
+  it("title ≤ 60, description ≤ 160, y coinciden con CAMPO_SEO", () => {
+    expect(head.title).toBe(CAMPO_SEO.title);
+    expect(CAMPO_SEO.title.length).toBeLessThanOrEqual(60);
+    const desc = head.querySelector('meta[name="description"]')!.getAttribute("content")!;
+    expect(desc).toBe(CAMPO_SEO.description);
+    expect(desc.length).toBeLessThanOrEqual(160);
+  });
+
+  it("incluye las palabras clave objetivo en title, description o texto visible", () => {
+    const text = `${CAMPO_SEO.title} ${CAMPO_SEO.description} ${doc.body.textContent}`.toLowerCase();
+    for (const kw of ["recolección de datos de terreno", "trabajo de campo", "investigación en terreno", "privacidad"]) {
+      expect(text, kw).toContain(kw);
+    }
+    expect(CAMPO_SEO.keywords).toContain("app recolección de datos de terreno");
+    expect(CAMPO_SEO.title.toLowerCase()).toContain("app de recolección de datos de terreno");
+  });
+
+  it("un canonical propio, robots index y OG/Twitter completos", () => {
+    const canon = head.querySelectorAll('link[rel="canonical"]');
+    expect(canon).toHaveLength(1);
+    expect(canon[0].getAttribute("href")).toBe(CAMPO_URL);
+    expect(head.querySelector('meta[name="robots"]')!.getAttribute("content")).toBe("index, follow");
+    const og = (p: string) => head.querySelector(`meta[property="${p}"]`)?.getAttribute("content");
+    expect(og("og:url")).toBe(CAMPO_URL);
+    expect(og("og:title")).toBe(CAMPO_SEO.title);
+    expect(og("og:description")).toBe(CAMPO_SEO.description);
+    expect(og("og:image")).toBe(CAMPO_SEO.ogImage);
+    expect(og("og:locale")).toBe("es_CL");
+    const tw = (n: string) => head.querySelector(`meta[name="${n}"]`)?.getAttribute("content");
+    expect(tw("twitter:card")).toBe("summary_large_image");
+    expect(tw("twitter:title")).toBe(CAMPO_SEO.title);
+    expect(tw("twitter:image")).toBe(CAMPO_SEO.ogImage);
+    // la imagen OG existe en public/
+    expect(existsSync(resolve(root, "public/images/campo/og-campo-1200.png"))).toBe(true);
+  });
+
+  it("JSON-LD SoftwareApplication sin precio inventado + BreadcrumbList", () => {
+    const blocks = [...head.querySelectorAll('script[type="application/ld+json"]')].map((n) =>
+      JSON.parse(n.textContent!)
+    );
+    const app = blocks.find((b) => b["@type"] === "SoftwareApplication");
+    expect(app).toBeTruthy();
+    expect(app.name).toBe("Campo");
+    expect(app.url).toBe(CAMPO_URL);
+    expect(app.applicationCategory).toBe("BusinessApplication");
+    expect(app).not.toHaveProperty("offers");
+    expect(JSON.stringify(app)).not.toMatch(/price|aggregateRating|review/i);
+    expect(app.description).toContain("periodismo, agencias y auditorías");
+    expect(app.description).toContain("Viento Norte no los guarda");
+    expect(app.description).toContain("Se instala en tu infraestructura y con tu dominio");
+    expect(app.description).not.toMatch(/B2B|nube/i);
+    expect(app.audience.audienceType).toBe("Periodismo, agencias y auditorías");
+    const bc = blocks.find((b) => b["@type"] === "BreadcrumbList");
+    expect(bc.itemListElement.map((i: { item: string }) => i.item)).toEqual(["https://vientonorte.io/", CAMPO_URL]);
+  });
+
+  it("tiene el outlet de prerender y el root de la entrada", () => {
+    expect(shell).toContain("<!--ssr-outlet-->");
+    expect(shell).toContain('id="campo-root"');
+    expect(shell).toContain("/src/campo/entry-client.tsx");
+  });
+});
+
+describe("/campo/ prerender (react-dom/server)", () => {
+  it("un único H1 con la keyword principal", () => {
+    const h1 = doc.querySelectorAll("h1");
+    expect(h1).toHaveLength(1);
+    expect(h1[0].textContent).toBe("App de recolección de datos de terreno");
+  });
+
+  it("el hero se alinea a la calidad de la data y no promete export ni nube", () => {
+    const hero = doc.querySelector('[data-section="hero"]')!;
+    const t = hero.textContent!;
+    expect(t).toContain("El protocolo se aplica parejo en terreno");
+    expect(t).toContain("Los datos quedan estandarizados y completos");
+    expect(t).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(t).toMatch(/a cotizar/i);
+    expect(t).not.toMatch(/nube|Figma|Miro|\.docx|export/i);
+    expect(t).not.toContain("adónde va la data");
+    expect(t).not.toMatch(/\d+\s?%|US\$|USD|CLP/);
+  });
+
+  it("migas de pan: Inicio / Campo", () => {
+    const crumbs = [...doc.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map((li) => li.textContent);
+    expect(crumbs).toEqual(["Inicio", "Campo"]);
+  });
+
+  it("arriba la cadena de actores: agencia define, investigadores capturan, datos se quedan contigo", () => {
+    const actors = [...doc.querySelectorAll("[data-actor] h3")].map((h) => h.textContent);
+    expect(actors).toEqual(["Tu agencia define", "Tus investigadores capturan", "Tus datos se quedan contigo"]);
+    expect(doc.body.textContent).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(doc.body.textContent).not.toContain("Las personas consienten");
+    expect(CAMPO_ACTORS.items).toHaveLength(3);
+    // el bloque va antes de la sección de privacidad y de «Cómo funciona»
+    const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id);
+    expect(ids.indexOf("quien-hace-que")).toBe(1);
+    expect(ids.indexOf("quien-hace-que")).toBeLessThan(ids.indexOf("privacidad"));
+  });
+
+  it("la privacidad es la sección principal: VN no guarda; las exportaciones a Figma, Miro y Docs van en desarrollo", () => {
+    const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id);
+    expect(ids.indexOf("privacidad")).toBeLessThan(ids.indexOf("como-funciona"));
+    const sec = doc.getElementById("privacidad")!;
+    expect(sec.querySelector("h2")!.textContent).toBe("Privacidad desde el diseño");
+    const t = sec.textContent!;
+    expect(t).toContain("Viento Norte no guarda tus datos de terreno");
+    expect(t).toContain("En desarrollo: exportar a Figma, Miro y Docs");
+    expect(t).toContain("Figma (SVG o PNG)");
+    expect(t).toContain("Miro (tabla o stickies)");
+    expect(t).not.toMatch(/Miro \([^)]*tarjetas/i);
+    expect(t).not.toMatch(/Miro \(CSV\)/);
+    expect(t).toContain("Google Docs (.docx)");
+    expect(t).not.toMatch(/\.fig\b/);
+    expect(t).toContain("En desarrollo: acceso solo por invitación");
+    expect(t).toContain("invitará a sus investigadores");
+    expect(t).not.toContain("El administrador de tu empresa invita a sus investigadores");
+    expect(CAMPO_PRIVACY.items.length).toBe(3);
+    expect(sec.querySelectorAll("[data-privacidad]")).toHaveLength(3);
+  });
+
+  it("la nube aparece solo como un renglón de hoja de ruta, sin CTA", () => {
+    const line = doc.querySelector("[data-campo-roadmap]");
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toBe(
+      "Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.",
+    );
+    expect(line!.closest("a")).toBeNull();
+    expect(line!.querySelector("a")).toBeNull();
+    const text = doc.body.textContent!;
+    const mentions = [...text.matchAll(/nube/gi)];
+    expect(mentions).toHaveLength(1);
+    expect(text).not.toMatch(/próximamente/i);
+    expect(text).not.toContain("Esta integración no está disponible todavía");
+    expect(text).not.toContain("A tu nube, con autorización");
+  });
+
+  it("precio «A cotizar», sin precios, cifras, testimonios ni logos inventados", () => {
+    const text = doc.body.textContent!;
+    expect(text).toMatch(/a cotizar/i);
+    expect(text).not.toMatch(/US\$|USD|CLP|UF\b|\$\s?\d|\d+\s?%|testimonio|clientes que confían/i);
+    expect(doc.querySelector("main img")).toBeNull();
+  });
+
+  it("si menciona export o envío cifrado desde el celular, lo marca en desarrollo", () => {
+    const text = doc.body.textContent!;
+    const hits = [...text.matchAll(/.{0,80}(export\w*\s+cifrad|env[ií]o\s+cifrad|cifrad\w*\s+desde).{0,80}/gi)].map((m) => m[0]);
+    for (const hit of hits) {
+      expect(hit, hit).toMatch(/en desarrollo/i);
+    }
+    // Hoy no se nombra: la data «queda en el dispositivo» no es un export cifrado.
+    expect(hits).toHaveLength(0);
+    expect(text).not.toMatch(/cifrad/i);
+  });
+
+  it("no promete disponibilidad de las exportaciones: van como en desarrollo; instalación y CTA actualizados", () => {
+    const text = doc.body.textContent!;
+    expect(text).not.toMatch(/ya puedes|ya está|lanzamiento|disponible ya|disponible todavía/i);
+    expect(doc.querySelector("[data-campo-status]")!.textContent).toContain("en desarrollo");
+    expect(text).toContain("Se instala en tu infraestructura y con tu dominio. La instalación se cotiza.");
+    expect(text).toContain("Esas exportaciones están en desarrollo. La instalación en tu infraestructura se cotiza.");
+    expect(text).not.toContain("Otras integraciones se cotizan aparte");
+    expect(text).not.toContain("App Campo e integraciones");
+    expect(text).toContain("App Campo y exportaciones en desarrollo");
+    expect(text).toContain("Respuesta en 2 días hábiles");
+    expect(text).not.toContain("equipos B2B");
+    expect(text).not.toMatch(/\.fig\b/);
+    expect(doc.querySelectorAll("[data-audience]")).toHaveLength(3);
+  });
+
+  it("sin /#/, sin /s/, sin placeholders; solo enlaces internos reales o mailto", () => {
+    const hrefs = [...doc.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+    const licenseHrefs = new Set(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
+    for (const h of hrefs) {
+      expect(h, h).not.toMatch(/\/#\/|^#\/|\/s\//);
+      const allowed = /^(\/|#|mailto:contacto@vientonorte\.io)/.test(h) || licenseHrefs.has(h);
+      expect(allowed, h).toBe(true);
+    }
+    expect(doc.querySelector("[data-placeholder]")).toBeNull();
+    expect(html).not.toMatch(/\[TODO/i);
+  });
+
+  it("mismo nav que las demás páginas; «Contacto» baja al formulario", () => {
+    expect(campoNavLinks().map((l) => [l.label, l.href])).toEqual([
+      ["Servicios", "/servicios/"],
+      ["Noticias", "/noticias/"],
+      ["Contacto", "#contacto"],
+    ]);
+  });
+
+  it("en el pie, solo en esta página, acredita la voz del video con las licencias enlazadas", () => {
+    const credit = doc.querySelector("[data-campo-voice-credit]");
+    expect(credit).not.toBeNull();
+    expect(credit!.closest("footer")).not.toBeNull();
+    const text = credit!.textContent!;
+    expect(text).toContain("Voz: Piper");
+    expect(text).toContain("sharvard (CC BY 3.0)");
+    expect(text).toContain("Hi-Fi TTS (CC BY 4.0)");
+    const hrefs = [...credit!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(CAMPO_VOICE_CREDIT.items.map((i) => i.href));
+    for (const a of credit!.querySelectorAll("a")) {
+      expect(a.getAttribute("target")).toBe("_blank");
+      expect(a.getAttribute("rel")).toMatch(/noopener/);
+      expect(a.querySelector(".sr-only")!.textContent).toMatch(/pestaña nueva/);
+    }
+  });
+
+  it("slot de video: sin archivo no se renderiza ningún placeholder; el poster provisional existe", () => {
+    expect(CAMPO_VIDEO).toBeNull();
+    expect(doc.getElementById("video")).toBeNull();
+    expect(doc.querySelector("video")).toBeNull();
+    expect(existsSync(resolve(root, "public/images/campo/campo-video-poster.svg"))).toBe(true);
+  });
+
+  it("respeta base /qa/ en el nav", () => {
+    vi.stubEnv("BASE_URL", "/qa/");
+    const qa = new DOMParser().parseFromString(`<body>${render()}</body>`, "text/html");
+    const hrefs = [...qa.querySelectorAll(".nav-desktop-only ul a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/qa/servicios/");
+  });
+});
+
+describe("/campo/ CTA y formulario (worker existente, sin cambios)", () => {
+  it("el CTA primario va al formulario de la página y lleva marca GTM", () => {
+    const cta = doc.querySelector('[data-campo-cta="hablemos"]')!;
+    expect(cta.getAttribute("href")).toBe("#contacto");
+    expect(cta.getAttribute("data-campo-pos")).toBe("hero");
+    expect(doc.getElementById("contacto")).not.toBeNull();
+    expect(campoCtaEvent(cta)).toEqual({ label: "hablemos", position: "hero" });
+    expect(campoCtaEvent(doc.querySelector("h1"))).toBeNull();
+  });
+
+  it("el formulario identifica Campo: source = campo y opciones propias", () => {
+    const form = doc.querySelector("form")!;
+    expect(form.getAttribute("data-source")).toBe("campo");
+    expect(form.querySelector('input[name="source"]')!.getAttribute("value")).toBe("campo");
+    const radios = [...form.querySelectorAll('input[name="intent"]')].map((i) => i.getAttribute("value"));
+    expect(radios).toEqual([...CAMPO_INTENTS]);
+    expect(form.getAttribute("data-endpoint")).toBe("https://contact.vientonorte.io/api/contact");
+  });
+
+  it("payload al worker: source campo (≤40) e intent de Campo (≤80); validación acepta solo sus opciones", () => {
+    const values = {
+      nombre: "Ana",
+      correo: "ana@agencia.cl",
+      empresa: "Agencia",
+      intent: CAMPO_INTENTS[0],
+      detalle: "Queremos estandarizar el trabajo de campo.",
+      consent: true,
+      gotcha: "",
+    };
+    expect(validateServiciosContact(values, CAMPO_INTENTS)).toEqual({});
+    expect(validateServiciosContact(values).intent).toBeTruthy(); // por defecto solo las de /servicios/
+    const payload = buildServiciosPayload(values, CAMPO_SOURCE, null, 1);
+    expect(payload.source).toBe("campo");
+    expect(payload.intent).toBe("App Campo para mi equipo");
+    expect(payload.intent.length).toBeLessThanOrEqual(80);
+    expect((SERVICIOS_INTENTS as readonly string[]).includes(payload.intent)).toBe(false);
+    // generate_lead: form_id y topic sin PII
+    const lead = formLeadParams({ formId: CAMPO_SOURCE, topic: values.intent }, null);
+    expect(lead.form_id).toBe("campo");
+    expect(lead.topic).toBe("App Campo para mi equipo");
+  });
+
+  it("al enviar, hace POST al relay con source campo", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
+    vi.stubGlobal("fetch", fetchMock);
+    rtlRender(<CampoPage />);
+    fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: "Ana" } });
+    fireEvent.change(screen.getByLabelText(/Correo/), { target: { value: "ana@agencia.cl" } });
+    fireEvent.change(screen.getByLabelText(/Cuéntanos más/), { target: { value: "Queremos estandarizar el campo." } });
+    fireEvent.click(screen.getByLabelText(/Acepto que Viento Norte/));
+    fireEvent.submit(document.querySelector("form")!);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://contact.vientonorte.io/api/contact");
+    const body = JSON.parse(init.body);
+    expect(body.source).toBe("campo");
+    expect(body.intent).toBe("App Campo para mi equipo");
+    vi.unstubAllGlobals();
+  });
+
+  it("cada CTA empuja un evento click_campo_cta al dataLayer (GTM), sin PII", () => {
+    window.dataLayer = [];
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom no lo implementa
+    rtlRender(<CampoPage />);
+    fireEvent.click(document.querySelector('[data-campo-cta="hablemos"]')!);
+    fireEvent.click(document.querySelector('[data-campo-cta="privacidad"]')!);
+    const events = (window.dataLayer as Record<string, unknown>[]).filter((e) => e.event === "click_campo_cta");
+    expect(events.map((e) => [e.label, e.position])).toEqual([
+      ["hablemos", "hero"],
+      ["privacidad", "hero"],
+    ]);
+    expect(JSON.stringify(events)).not.toMatch(/@/);
+  });
+});

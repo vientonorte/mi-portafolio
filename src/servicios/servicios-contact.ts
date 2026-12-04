@@ -16,13 +16,17 @@ export type ServiciosFieldErrors = Partial<Record<"nombre" | "correo" | "intent"
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Validación cliente = reglas del worker (worker/src/contact.js). */
-export function validateServiciosContact(v: ServiciosContactValues): ServiciosFieldErrors {
+export function validateServiciosContact(
+  v: ServiciosContactValues,
+  /** Opciones válidas de la línea. Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents: readonly string[] = SERVICIOS_INTENTS,
+): ServiciosFieldErrors {
   const errors: ServiciosFieldErrors = {};
   if (v.nombre.trim().length < 2) errors.nombre = "Escribe tu nombre (mínimo 2 caracteres).";
   if (!EMAIL_RE.test(v.correo.trim()) || v.correo.trim().length > 254) {
     errors.correo = "Escribe un correo válido, por ejemplo nombre@empresa.cl.";
   }
-  if (!(SERVICIOS_INTENTS as readonly string[]).includes(v.intent)) {
+  if (!intents.includes(v.intent)) {
     errors.intent = "Elige qué necesitas.";
   }
   if (v.detalle.trim().length < 10) {

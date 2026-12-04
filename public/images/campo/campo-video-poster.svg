@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="t">
+  <title id="t">Campo: ruta de terreno hasta el destino de la data</title>
+  <rect width="1280" height="720" fill="#FF931E"/>
+  <g transform="translate(700 150) scale(2.6)" stroke="#1B1B1B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 30 L70 18 L130 34 L210 16 L210 120 L130 138 L70 122 L10 134 Z" fill="#FFF3E3"/>
+    <path d="M70 18 V122 M130 34 V138" fill="none"/>
+    <path d="M22 112 C 50 70, 80 110, 112 80 S 160 60, 190 40" fill="none" stroke-dasharray="2 8" stroke-width="3.5"/>
+    <circle cx="22" cy="112" r="6" fill="#fff"/>
+    <path d="M190 38 s 14 -12 14 -22 a 14 14 0 0 0 -28 0 c0 10 14 22 14 22z" fill="#FF931E"/>
+    <circle cx="190" cy="16" r="4.5" fill="#fff"/>
+  </g>
+  <text x="80" y="290" font-family="Chillax, system-ui, sans-serif" font-weight="700" font-size="76" fill="#1B1B1B">Campo</text>
+  <text x="80" y="360" font-family="Chillax, system-ui, sans-serif" font-weight="700" font-size="40" fill="#1B1B1B">El protocolo se aplica parejo.</text>
+  <text x="80" y="410" font-family="Chillax, system-ui, sans-serif" font-weight="700" font-size="40" fill="#1B1B1B">Datos estandarizados y completos.</text>
+</svg>

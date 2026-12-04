@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SITE_CONTACT, getContactMailtoUrl } from '../lib/site-contact';
 import { VIENTO_NORTE_LINKS } from '../lib/viento-norte-links';
 import { useLanguage } from '../lib/LanguageContext';
@@ -10,9 +11,11 @@ interface FooterProps {
    * mailto, sin router ni i18n. Default = footer completo del sitio.
    */
   variant?: 'site' | 'contact-only';
+  /** Créditos opcionales (p. ej. atribución de voz en /campo/). Solo las páginas que lo pasan lo muestran. */
+  credits?: ReactNode;
 }
 
-export function ContactOnlyFooter() {
+export function ContactOnlyFooter({ credits }: { credits?: ReactNode } = {}) {
   return (
     <footer
       role="contentinfo"
@@ -28,12 +31,13 @@ export function ContactOnlyFooter() {
         </a>
       </p>
       <p className="mt-1 text-sm text-white/75">Viento Norte · Diseño que reduce el ruido.</p>
+      {credits}
     </footer>
   );
 }
 
-const Footer = ({ variant = 'site' }: FooterProps = {}) => {
-  if (variant === 'contact-only') return <ContactOnlyFooter />;
+const Footer = ({ variant = 'site', credits }: FooterProps = {}) => {
+  if (variant === 'contact-only') return <ContactOnlyFooter credits={credits} />;
   return <SiteFooter />;
 };
 
