@@ -226,8 +226,8 @@ export const privacyPage = {
       badge: 'Privacy by design',
       title: 'Datos justos. Ruido cero.',
       lead:
-        'Tratamos lo mínimo para responderte. Sin cookies publicitarias, sin venta, sin cuenta obligatoria. Ley 21.719.',
-      updated: 'Actualizado: 24 ago 2026',
+        'Tratamos lo mínimo para responderte. Sin venta de datos y sin cuenta obligatoria. Medimos visitas y conversiones con Google Analytics 4 y Google Ads. Ley 21.719.',
+      updated: 'Actualizado: 4 dic 2026',
       principles: [
         {
           title: 'Minimización',
@@ -235,7 +235,7 @@ export const privacyPage = {
         },
         {
           title: 'Finalidad',
-          body: 'Responder tu consulta o kickoff. No perfilamos para ads.',
+          body: 'Responder tu consulta o kickoff, y medir cuántas visitas y envíos de formulario llegan desde el sitio y las campañas.',
         },
         {
           title: 'Control',
@@ -243,12 +243,12 @@ export const privacyPage = {
         },
         {
           title: 'Sin venta',
-          body: 'No vendemos datos. No hay cookies publicitarias.',
+          body: 'No vendemos datos. Lo que enviamos a Google para medir no incluye tu nombre, correo, teléfono ni mensaje.',
         },
       ],
       inventoryTitle: 'Qué tratamos en este sitio',
       inventoryHint:
-        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). Analytics de página solo si está activo en producción (p. ej. GTM en /servicios/).',
+        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición se hace con Google Tag Manager, Google Analytics 4 y Google Ads, solo si está activa en producción (p. ej. en /servicios/). Pueden usar cookies o identificadores del navegador.',
       inventoryHead: ['Dato', 'Para qué', 'Base legal', 'Retención'],
       inventoryRows: [
         {
@@ -258,16 +258,16 @@ export const privacyPage = {
           keep: 'Hasta 12 meses, salvo obligación legal',
         },
         {
-          data: 'Eventos de página (si analytics on)',
-          purpose: 'Mejorar el sitio',
-          basis: 'No hay cookies publicitarias; eventos anónimos',
-          keep: 'Agregado, sin vender',
+          data: 'Medición de visitas y conversiones (GA4 y Google Ads, vía Google Tag Manager)',
+          purpose: 'Saber qué páginas se visitan y cuántos formularios se envían tras una visita o campaña. Al enviar el formulario solo se registra que hubo un envío, sin tus datos',
+          basis: 'Herramientas de Google; pueden usar cookies o identificadores del navegador',
+          keep: 'Según la configuración de Google Analytics; sin vender',
         },
       ],
       notTitle: 'Qué no hacemos',
       notItems: [
-        'Cookies publicitarias ni pixel de ads en esta política.',
-        'Vender o ceder datos para marketing de terceros.',
+        'Enviar a Google tu nombre, correo, teléfono o el texto de tu mensaje.',
+        'Vender tus datos.',
         'Exigir una cuenta para leer el sitio.',
         'Mezclar el tablero de Polijuego con el formulario de consultoría.',
       ],
