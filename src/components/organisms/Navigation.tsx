@@ -7,6 +7,7 @@ import { MobileMenu, MobileMenuPanel } from "../molecules/MobileMenu";
 import { NavMoreMenu } from "../molecules/NavMoreMenu";
 import { ThemeToggle } from "../atoms/ThemeToggle";
 import { LanguageToggle } from "../atoms/LanguageToggle";
+import type { StaticLanguageSwitch } from "../../lib/static-locale";
 import { Logo } from "../atoms/Logo";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
@@ -54,11 +55,26 @@ interface NavigationProps {
    * español; el toggle guarda "en" (misma clave que la home) y navega a este href (la raíz).
    */
   staticEnglishHref?: string;
+  /** Página estática bilingüe: toggle al par ES↔EN (src/lib/static-locale.ts). */
+  staticLanguageSwitch?: StaticLanguageSwitch;
 }
 
-export function Navigation({ staticLinks, staticHomeHref, staticEnglishHref, ...props }: NavigationProps) {
+export function Navigation({
+  staticLinks,
+  staticHomeHref,
+  staticEnglishHref,
+  staticLanguageSwitch,
+  ...props
+}: NavigationProps) {
   if (staticLinks) {
-    return <StaticNavigation links={staticLinks} homeHref={staticHomeHref ?? "/"} englishHref={staticEnglishHref} />;
+    return (
+      <StaticNavigation
+        links={staticLinks}
+        homeHref={staticHomeHref ?? "/"}
+        englishHref={staticLanguageSwitch?.href ?? staticEnglishHref}
+        languageSwitch={staticLanguageSwitch}
+      />
+    );
   }
   return <SiteNavigation {...props} />;
 }
@@ -202,10 +218,12 @@ function StaticNavigation({
   links,
   homeHref,
   englishHref,
+  languageSwitch,
 }: {
   links: StaticNavLink[];
   homeHref: string;
   englishHref?: string;
+  languageSwitch?: StaticLanguageSwitch;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -252,10 +270,16 @@ function StaticNavigation({
           </Button>
         ),
       }))}
-      languageDesktop={englishHref ? <LanguageToggle variant="static" englishHref={englishHref} /> : undefined}
+      languageDesktop={englishHref ? <LanguageToggle variant="static" englishHref={englishHref} languageSwitch={languageSwitch} /> : undefined}
       languageMobile={
         englishHref ? (
-          <LanguageToggle variant="static" englishHref={englishHref} compact className={MOBILE_HEADER_CONTROL_CLASS} />
+          <LanguageToggle
+            variant="static"
+            englishHref={englishHref}
+            languageSwitch={languageSwitch}
+            compact
+            className={MOBILE_HEADER_CONTROL_CLASS}
+          />
         ) : undefined
       }
     />

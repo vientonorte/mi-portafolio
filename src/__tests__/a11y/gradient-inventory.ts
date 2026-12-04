@@ -406,6 +406,7 @@ export const INVENTORY: Entry[] = [
         layers: { before: [{ stops: [c(THEME.dark.bg, 0.82)] }], after: [{ stops: [c(THEME.dark.bg, 0.97)] }] },
         size: "normal" },
     ] },
+  { id: "glass-pointer-glow", file: "src/styles/glass.css", component: ".vn-glass::after (GlassCard, src/components/ui/glass.tsx)", element: "brillo naranja ≤12 % bajo el contenido de la tarjeta (z-index -1); el texto va sobre ≥88 % de --card, verificado con axe", matches: 1, status: "decorative" },
   { id: "global-liquid-halo", file: "src/styles/global.css", component: ".liquid-nav-cta__halo (LiquidNavCta)", element: "halo detrás del isologo; la etiqueta va fuera del orbe", matches: 4, status: "decorative" },
   { id: "global-heading-gradient", file: "src/styles/global.css", component: ".heading-gradient (GradientHeading, FrameworkDetail, StatsTooltip)", element: "texto con degradado (claro + .dark)", matches: 4, status: "decorative", note: "Definición; usos verificados en sus componentes." },
   { id: "offer-progress", file: "src/styles/offer-tour.css", component: ".offer-progress-fill", element: "barra de progreso", matches: 1, status: "decorative" },

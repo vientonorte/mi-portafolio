@@ -1,0 +1,106 @@
+/*
+ * Liquid glass VN — utilidad reutilizable (home, /servicios/, /en/servicios/, /campo/).
+ * Componente: src/components/ui/glass.tsx (GlassCard, useReveal, GLASS_PRESS_CLASS).
+ *
+ * - .vn-glass        superficie translúcida (blur + saturate) con borde de brillo suave.
+ *                    Sin soporte de backdrop-filter → --card sólido (mismo contraste que hoy).
+ *                    Hover / foco dentro: elevación leve + brillo que sigue el puntero
+ *                    (--vn-glass-x / --vn-glass-y, los escribe GlassCard en pointermove).
+ * - [data-vn-reveal] reveal suave al hacer scroll (useReveal, IntersectionObserver). Solo
+ *                    opacity/transform: sin layout shift. Sin JS el contenido queda visible.
+ * - .vn-press        estado pressed del CTA.
+ * prefers-reduced-motion: sin transform, sin transición, sin reveal y sin brillo móvil.
+ * Acento: naranja canon #FF931E (--primary). El texto va sobre ≥88 % de --card.
+ */
+.vn-glass {
+  --vn-glass-accent: #ff931e;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--card);
+  border: 1px solid color-mix(in srgb, var(--vn-glass-accent) 24%, var(--border));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.55),
+    0 1px 2px 0 rgb(13 27 61 / 0.06);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+.dark .vn-glass {
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+    0 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .vn-glass {
+    background-color: color-mix(in srgb, var(--card) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+}
+/* Brillo bajo el contenido (z-index -1 dentro del isolation): no tapa texto ni foco. */
+.vn-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--vn-glass-x, 50%) var(--vn-glass-y, 0%), rgb(255 147 30 / 0.12), transparent 70%);
+  transition: opacity 200ms ease;
+}
+.vn-glass:hover,
+.vn-glass:focus-within {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--vn-glass-accent) 55%, var(--border));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.6),
+    0 10px 24px -12px rgb(13 27 61 / 0.25);
+}
+.vn-glass:hover::after,
+.vn-glass:focus-within::after {
+  opacity: 1;
+}
+/* Foco visible: el anillo del control interno se mantiene; la tarjeta además marca el borde. */
+.vn-glass:has(:focus-visible) {
+  border-color: var(--vn-glass-accent);
+}
+
+[data-vn-reveal] {
+  transition:
+    opacity 480ms ease,
+    transform 480ms ease;
+}
+[data-vn-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.vn-press {
+  transition: transform 120ms ease;
+}
+.vn-press:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-glass,
+  .vn-glass::after,
+  .vn-press,
+  [data-vn-reveal] {
+    transition: none;
+  }
+  .vn-glass:hover,
+  .vn-glass:focus-within,
+  .vn-press:active {
+    transform: none;
+  }
+  .vn-glass::after {
+    display: none;
+  }
+  [data-vn-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+}
