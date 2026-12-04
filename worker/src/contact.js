@@ -1,7 +1,7 @@
 import { json } from './lib/cors.js';
 import { persistLead } from './api/public.js';
 import { buildAdminEmail, buildVisitorConfirmation } from './lib/email-templates.js';
-import { sendGa4MpEvent } from './lib/ga4-mp.js';
+import { sendGa4MpEvent, SERVER_LEAD_EVENT, SERVER_LEAD_CHANNEL_CONTACT } from './lib/ga4-mp.js';
 import { checkContactRateLimit, checkFillTime } from './lib/antibot.js';
 
 const MAX_NAME = 120;
@@ -237,10 +237,11 @@ export async function handleContact(request, env, cors) {
         ? body.packageId.trim().slice(0, 40)
         : '';
     await sendGa4MpEvent(env, {
-      eventName: 'generate_lead',
+      // Renombrado de 'generate_lead' (dedupe con el dataLayer del navegador). Mismos params, sin PII.
+      eventName: SERVER_LEAD_EVENT,
       params: {
         lead_type: safeIntent || 'contact',
-        channel: 'contact',
+        channel: SERVER_LEAD_CHANNEL_CONTACT,
         package_id: packageId,
         utm_source: attribution.utm_source,
         utm_medium: attribution.utm_medium,
