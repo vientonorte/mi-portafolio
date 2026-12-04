@@ -1,6 +1,6 @@
 /**
  * Experiencias (S42 v3): componente ServiciosCasos, ahora solo en /servicios/#experiencias.
- * La home ya no la monta: la sección pasó a ro.vientonorte.io y la home tiene el embudo «Cómo partimos».
+ * La home ya no la monta: la sección vive en /servicios/#experiencias y la home tiene el embudo «Cómo partimos».
  * Nivel 1 = rubro, disciplina, título, resumen e imagen exportada. Nivel 2 = detalle en
  * <details>/<summary> nativo (teclado, estado expandido, foco visible con token del DS).
  */

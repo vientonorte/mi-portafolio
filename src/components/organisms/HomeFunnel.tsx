@@ -9,10 +9,11 @@ import { sitePrivacyHref } from "../../lib/site-nav";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { SECTION_TITLE_CLASS } from "../marketing";
 import { PRIMARY_CTA_CLASS } from "../../servicios/servicios-content";
+import { CONTACT_RESPONSE_SLA, CONTACT_RESPONSE_SLA_EN } from "../molecules/PrivacyNotice";
 
 /**
- * Embudo comercial de la home (reemplaza a «Experiencias», que pasa a la marca
- * personal en ro.vientonorte.io). Prácticas de fintech, sin cifras inventadas:
+ * Embudo comercial de la home (reemplaza a «Experiencias», que vive en
+ * /servicios/#experiencias). Prácticas de fintech, sin cifras inventadas:
  *
  *  1. Propuesta de valor en una frase y UN solo CTA primario.
  *  2. Recorrido en 3 pasos numerados (sabes qué viene antes de escribir).
@@ -64,7 +65,7 @@ const COPY = {
     ],
     ctaPrimary: "Cuéntanos tu caso",
     reassurance:
-      "Sin compromiso. Solo pedimos nombre, correo y tu mensaje. Respuesta típica en menos de 24 h hábiles.",
+      `Sin compromiso. Solo pedimos nombre, correo y tu mensaje. ${CONTACT_RESPONSE_SLA}.`,
     secondary: "Ver las tres opciones y sus condiciones",
     faqHeading: "Dudas frecuentes",
     faq: [
@@ -121,7 +122,7 @@ const COPY = {
     ],
     ctaPrimary: "Tell us your case",
     reassurance:
-      "No commitment. We only ask for your name, email and message. Typical reply within 24 business hours.",
+      `No commitment. We only ask for your name, email and message. ${CONTACT_RESPONSE_SLA_EN}.`,
     secondary: "See the three options and their terms",
     faqHeading: "Common questions",
     faq: [
@@ -272,7 +273,7 @@ export function HomeFunnel() {
               <details key={item.q} data-funnel-faq className="group py-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--vn-color-focus)] [&::-webkit-details-marker]:hidden">
                   {item.q}
-                  <span aria-hidden className="text-lg leading-none transition-transform group-open:rotate-45">
+                  <span aria-hidden className="text-lg leading-none transition-transform group-open:rotate-45 motion-reduce:transition-none motion-reduce:group-open:rotate-0">
                     +
                   </span>
                 </summary>
@@ -282,7 +283,7 @@ export function HomeFunnel() {
                     <>
                       {" "}
                       {copy.privacyLead}{" "}
-                      <a href={privacyHref} className="font-semibold text-foreground underline underline-offset-4 hover:text-primary">
+                      <a href={privacyHref} className="font-semibold text-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                         {copy.privacy}
                       </a>
                       .

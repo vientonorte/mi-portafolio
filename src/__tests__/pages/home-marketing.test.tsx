@@ -223,7 +223,7 @@ describe("Home P3a — base '/' (producción)", () => {
     expect(container.querySelector(".funnel-sticky-shell")).toBeNull();
     expect(container.textContent).not.toContain("El recorrido");
     expect(container.textContent).not.toContain("Monitas");
-    // «Experiencias» salió de la home (vive en /servicios/#experiencias y en ro.vientonorte.io).
+    // «Experiencias» salió de la home (vive en /servicios/#experiencias).
     expect(container.querySelector("#experiencias")).toBeNull();
     expect(container.querySelector("#conceptos")).toBeNull();
     expect(container.querySelector("[data-concept]")).toBeNull();

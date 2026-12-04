@@ -24,7 +24,7 @@ import {
  *
  * Todos los CTA son `<a href>` reales hacia /servicios/ (con la base de Vite).
  * Tres formas de partir y, debajo, el embudo «Cómo partimos» (HomeFunnel).
- * «Experiencias» ya no está en la home: vive en /servicios/#experiencias y en ro.vientonorte.io.
+ * «Experiencias» ya no está en la home: vive en /servicios/#experiencias.
  * Sin «El recorrido».
  */
 
@@ -150,8 +150,7 @@ export function HomeMarketingSections() {
         </div>
       </section>
 
-      {/* Embudo comercial (antes aquí iba «Experiencias», que pasa a ro.vientonorte.io;
-          /servicios/#experiencias sigue existiendo). */}
+      {/* Embudo comercial (antes aquí iba «Experiencias», que vive en /servicios/#experiencias). */}
       <HomeFunnel />
     </div>
   );

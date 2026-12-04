@@ -10,6 +10,7 @@ import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import Home from "@/pages/Home";
 import { HomeFunnel } from "@/components/organisms/HomeFunnel";
+import { CONTACT_RESPONSE_SLA, CONTACT_RESPONSE_SLA_EN, CONTACT_SUCCESS_MESSAGE } from "@/components/molecules/PrivacyNotice";
 import { LanguageProvider } from "@/lib/LanguageContext";
 
 afterEach(() => {
@@ -110,7 +111,11 @@ describe("Home: embudo «Cómo partimos» en lugar de Experiencias", () => {
 
   it("microcopy tranquilizador junto al CTA y FAQ cerrada por defecto (divulgación progresiva)", () => {
     const { container } = renderFunnel();
-    expect(container.querySelector("#home-funnel-reassurance")?.textContent).toMatch(/Sin compromiso/);
+    const reassurance = container.querySelector("#home-funnel-reassurance")?.textContent ?? "";
+    expect(reassurance).toMatch(/Sin compromiso/);
+    expect(reassurance).toContain(CONTACT_RESPONSE_SLA);
+    expect(reassurance).not.toMatch(/24 h/);
+    expect(CONTACT_SUCCESS_MESSAGE).toContain(CONTACT_RESPONSE_SLA);
     const faq = [...container.querySelectorAll<HTMLDetailsElement>("details[data-funnel-faq]")];
     expect(faq).toHaveLength(3);
     for (const d of faq) {
@@ -120,11 +125,18 @@ describe("Home: embudo «Cómo partimos» en lugar de Experiencias", () => {
     }
     fireEvent.click(faq[0].querySelector("summary")!);
     expect(faq[0].open).toBe(true);
+    const privacy = container.querySelector<HTMLAnchorElement>('#home-funnel a[href$="/privacidad/"]')!;
+    expect(privacy).not.toBeNull();
+    expect(privacy.className).toContain("focus-visible:outline-primary");
+    const plus = container.querySelector("#home-funnel details summary span[aria-hidden]")!;
+    expect(plus.className).toContain("motion-reduce:transition-none");
+    expect(plus.className).toContain("motion-reduce:group-open:rotate-0");
   });
 
   it("versión en inglés disponible", () => {
     localStorage.setItem("language", "en");
     const { container } = renderFunnel();
     expect(container.textContent).toMatch(/Tell us your case|How we start/);
+    expect(container.querySelector("#home-funnel-reassurance")?.textContent).toContain(CONTACT_RESPONSE_SLA_EN);
   });
 });
