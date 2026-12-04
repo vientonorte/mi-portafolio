@@ -88,6 +88,39 @@ const Privacy = () => {
           </table>
         </div>
 
+
+        <h2 className="text-xl font-semibold tracking-tight mb-2">{p.measurementTitle}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{p.measurementLead}</p>
+        <ul className="mb-4 space-y-3 text-sm text-muted-foreground">
+          {p.measurementTools.map((tool) => (
+            <li key={tool.name}>
+              <strong className="font-medium text-foreground">{tool.name}.</strong> {tool.purpose}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted-foreground mb-10">{p.measurementEvent}</p>
+
+        <h2 className="text-xl font-semibold tracking-tight mb-2">{p.optOutTitle}</h2>
+        <p className="text-sm text-muted-foreground mb-4">{p.optOutLead}</p>
+        <ul className="mb-12 space-y-2 text-sm text-muted-foreground">
+          <li>
+            <a
+              href={p.optOutGoogleHref}
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2 font-medium"
+            >
+              {p.optOutGoogleLabel}
+            </a>
+          </li>
+          <li>
+            {p.optOutEmailLead}{" "}
+            <a href={getContactMailtoUrl()} className="text-primary underline underline-offset-2 font-medium">
+              {SITE_CONTACT.email}
+            </a>
+            .
+          </li>
+        </ul>
+
         <h2 className="text-xl font-semibold tracking-tight mb-3">{p.notTitle}</h2>
         <ul className="mb-12 space-y-2 text-sm text-muted-foreground">
           {p.notItems.map((item) => (

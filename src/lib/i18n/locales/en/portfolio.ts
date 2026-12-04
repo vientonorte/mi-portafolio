@@ -272,7 +272,35 @@ export const privacyPage = {
       ],
       inventoryTitle: 'What we process on this site',
       inventoryHint:
-        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement uses Google Tag Manager, Google Analytics 4, and Google Ads, only if enabled in production (e.g. on /servicios/). They may use cookies or browser identifiers.',
+        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, when enabled in production (e.g. on /servicios/), is described below.',
+      measurementTitle: 'Measurement tools',
+      measurementLead:
+        'We use three Google tools to measure visits and conversions, only if measurement is enabled in production (for example on /servicios/). They may use cookies or browser identifiers.',
+      measurementTools: [
+        {
+          name: 'Google Tag Manager (GTM)',
+          purpose:
+            'Loads and organizes the measurement tags on the site. It is the container that fires the other two tools.',
+        },
+        {
+          name: 'Google Analytics 4 (GA4)',
+          purpose:
+            'Measures page visits and aggregated events: how many people reach the site and which pages they view.',
+        },
+        {
+          name: 'Google Ads',
+          purpose:
+            'Measures campaign conversions: how many form submissions happen after a visit from an ad.',
+        },
+      ],
+      measurementEvent:
+        'The measured lead carries no identifying data. After a confirmed form submission, only the fact that a submission happened is recorded, not your name, email, phone, or message text.',
+      optOutTitle: 'How to object to measurement',
+      optOutLead:
+        'You can object to this measurement with the official Google Analytics opt-out add-on, or by writing to us.',
+      optOutGoogleLabel: 'Google Analytics opt-out browser add-on',
+      optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
+      optOutEmailLead: 'You can also request an objection or other rights by writing to',
       inventoryHead: ['Data', 'Purpose', 'Legal basis', 'Retention'],
       inventoryRows: [
         {
