@@ -175,6 +175,39 @@ body:not([data-menu-open="true"]) {
   #main {
     padding-bottom: var(--bottom-nav-total);
   }
+
+  /*
+   * Home hero CTA must sit above the pinned dock (WCAG 2.4.11).
+   * Padding on #inicio leaves room under the actions when the hero is
+   * scrolled to its end. Tighter first-screen stack lifts the CTA so it
+   * is already clear at 360×740 / 390×844 (scrollY 0). scroll-margin
+   * covers focus on shorter viewports (320×568, 375×667).
+   */
+  #inicio {
+    padding-bottom: var(--bottom-nav-total);
+  }
+  #inicio .container {
+    padding-top: 0;
+    gap: 0.5rem;
+  }
+  #inicio .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem;
+  }
+  #inicio [data-marketing-cta="hero-primary"] {
+    scroll-margin-bottom: var(--bottom-nav-total);
+  }
+
+  /*
+   * Short first screens (360×640, 375×667) and narrow 320 px (incl. 320×760):
+   * put the hero CTA above the mockup so its box stays in the viewport and
+   * clear of the dock with no scroll (WCAG 2.4.11). 360×740 and 390×844 keep
+   * the existing order so the DeviceMockup baseline stays put.
+   */
+  @media (max-height: 700px), (max-width: 359.98px) {
+    #inicio .container > :nth-child(1) { order: 1; }
+    #inicio .container > :nth-child(3) { order: 2; }
+    #inicio .container > :nth-child(2) { order: 3; }
+  }
 }
 
 /*

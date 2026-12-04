@@ -14,7 +14,7 @@ const root = process.cwd();
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 const META_DESCRIPTION =
-  "Web profesional para tu Pyme en 72 horas por $30.000, revisión gratis de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
+  "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
 const AI_SLUGS = ["asistente-ia", "asistente-ecommerce", "inteligencia-artificial-negocios"];
 
 /** Home root: "/" en build prod/test; "/qa/" bajo VITE_BASE=/qa/. */
@@ -22,6 +22,7 @@ const HOME_ROOTS = new Set(["/", "/qa/"]);
 const isAllowedHref = (href: string) =>
   HOME_ROOTS.has(href) ||
   href === "/servicios/" ||
+  href === "/en/servicios/" ||
   href === "/noticias/" ||
   href === "/sobre-mi/" ||
   href === "/qa/sobre-mi/" ||
@@ -160,7 +161,7 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect([...footer!.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "mailto:contacto@vientonorte.io",
     ]);
-    // Nav minimal canónico (src/lib/site-nav.ts): logo → raíz · Servicios · Contacto · toggle → raíz.
+    // Nav minimal canónico (src/lib/site-nav.ts): logo → raíz · Servicios · Contacto · toggle → /en/servicios/.
     const navHrefs = [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href"));
     expect(navHrefs).toContain("/");
     expect(navHrefs).toContain("/servicios/");
@@ -173,7 +174,7 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     // Sobre mí vive en el panel móvil (el de la home), no en el HTML del menú cerrado.
     expect(navHrefs).not.toContain("/sobre-mi/");
     for (const h of navHrefs) {
-      expect(h, h ?? "").toMatch(/^\/(?:servicios\/(?:#[a-z][\w-]*)?|noticias\/|sobre-mi\/)?$/);
+      expect(h, h ?? "").toMatch(/^\/(?:servicios\/(?:#[a-z][\w-]*)?|en\/servicios\/|noticias\/|sobre-mi\/)?$/);
     }
   });
 
@@ -387,11 +388,12 @@ describe("/servicios/ nav · selector de idioma (variante estática de Navigatio
     // Sin el par «es / EN» del selector viejo
     expect(header.querySelector("[data-lang-selector]")).toBeNull();
     expect(header.textContent).not.toMatch(/es\s*\/\s*en/i);
-    // Toggle discreto: desktop + móvil, muestra el idioma actual (es) y lleva a la home en EN
+    // Toggle discreto: desktop + móvil, muestra el idioma actual (es) y lleva al par /en/servicios/
+    // (src/lib/static-locale.ts, PO 4-dic).
     const switches = [...header.querySelectorAll('a[data-lang-switch="en"]')];
     expect(switches.length).toBe(2); // escritorio + móvil
     for (const a of switches) {
-      expect(a.getAttribute("href")).toBe("/");
+      expect(a.getAttribute("href")).toBe("/en/servicios/");
       expect(a.getAttribute("hreflang")).toBe("en");
       expect(a.getAttribute("data-lang-current")).toBe("es");
       expect(a.textContent?.trim().toLowerCase()).toBe("es");
@@ -423,11 +425,11 @@ describe("/servicios/ nav · selector de idioma (variante estática de Navigatio
     expect(dialog.innerHTML).not.toContain("/#/");
   });
 
-  it("elegir EN guarda el idioma con el mecanismo de la home y navega a la raíz", () => {
+  it("elegir EN guarda el idioma con el mecanismo de la home y navega a /en/servicios/", () => {
     localStorage.setItem("language", "es");
     rtlRender(<ServiciosPage />);
     const en = screen.getAllByRole("link", { name: /English/ })[0];
-    expect(en.getAttribute("href")).toBe("/");
+    expect(en.getAttribute("href")).toBe("/en/servicios/");
     const notPrevented = fireEvent.click(en);
     expect(notPrevented).toBe(true); // el navegador sigue el href a la home
     expect(localStorage.getItem("language")).toBe("en");
@@ -445,7 +447,7 @@ describe("/servicios/ JSON-LD ItemList", () => {
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items.map((i) => i.item.name)).toEqual([
       "Web para Pymes en 72 horas",
-      "Revisión gratis de un flujo (accesibilidad WCAG)",
+      "Revisión de accesibilidad de un flujo (WCAG)",
       "Consultoría UX para Pymes",
     ]);
   });

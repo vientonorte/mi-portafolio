@@ -10,9 +10,11 @@ interface FooterProps {
    * mailto, sin router ni i18n. Default = footer completo del sitio.
    */
   variant?: 'site' | 'contact-only';
+  /** Solo contact-only: idioma de la página estática. */
+  locale?: 'es' | 'en';
 }
 
-export function ContactOnlyFooter() {
+export function ContactOnlyFooter({ locale = "es" }: { locale?: "es" | "en" } = {}) {
   return (
     <footer
       role="contentinfo"
@@ -27,13 +29,15 @@ export function ContactOnlyFooter() {
           {SITE_CONTACT.email}
         </a>
       </p>
-      <p className="mt-1 text-sm text-white/75">Viento Norte · Diseño que reduce el ruido.</p>
+      <p className="mt-1 text-sm text-white/75">
+        {locale === "en" ? "Viento Norte · Design that cuts the noise." : "Viento Norte · Diseño que reduce el ruido."}
+      </p>
     </footer>
   );
 }
 
-const Footer = ({ variant = 'site' }: FooterProps = {}) => {
-  if (variant === 'contact-only') return <ContactOnlyFooter />;
+const Footer = ({ variant = 'site', locale = 'es' }: FooterProps = {}) => {
+  if (variant === 'contact-only') return <ContactOnlyFooter locale={locale} />;
   return <SiteFooter />;
 };
 

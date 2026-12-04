@@ -52,6 +52,28 @@ describe("generate_lead · /servicios/", () => {
   });
 });
 
+describe("generate_lead · /en/servicios/ (mismo evento, mismo form_id, sin parámetro de idioma)", () => {
+  it("dispara una vez en HTTP 200 con form_id=servicios y el topic en su valor ES", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    render(<ServiciosPage locale="en" />);
+    fireEvent.click(screen.getByRole("link", { name: "I want my website" }));
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Ana Prueba" } });
+    fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "ana@pyme.cl" } });
+    fireEvent.change(screen.getByLabelText(/^Tell us more/), { target: { value: "Necesito una web para mi local" } });
+    fireEvent.click(screen.getByLabelText(/I agree that Viento Norte/));
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(leads()).toHaveLength(1));
+    const ev = leads()[0];
+    expect(ev).toMatchObject({ form_id: "servicios", topic: "Web nueva" });
+    expect(ev).not.toHaveProperty("language");
+    expect(ev).not.toHaveProperty("lang");
+    expect(ev).not.toHaveProperty("locale");
+    expect(JSON.stringify(ev)).not.toMatch(PII);
+    await screen.findByText("We received your message. Reply within 2 business days.");
+  });
+});
+
 describe("trackFormLead", () => {
   it("solo con status 200", () => {
     expect(trackFormLead(201, { formId: "home-contacto" })).toBe(false);
