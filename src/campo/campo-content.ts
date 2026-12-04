@@ -16,6 +16,10 @@
  * - La nube (definición de Rö) queda en un solo renglón de hoja de ruta, sin CTA:
  *   «Más adelante: conexión a la nube de tu empresa, con autorización de cada investigador.»
  * - Instalación pública: se instala en tu infraestructura y con tu dominio; la instalación se cotiza.
+ * - El hero se alinea al eje calidad de la data (PO vía TL, #419): el protocolo se aplica parejo en
+ *   terreno y los datos quedan estandarizados y completos. En el hero no se promete export ni nube.
+ *   Respeta el copy ya decidido: «Tus datos quedan en el dispositivo o en tu infraestructura. VN no
+ *   los guarda.» e instalación a cotizar. Sin cifras sin fuente.
  * - CTA: formulario de contacto, con «Respuesta en 2 días hábiles».
  * - Sin testimonios, cifras de uso, logos de clientes ni precios. Sin Ads ni pedir indexación extra.
  *
@@ -32,7 +36,7 @@ export const CAMPO_SEO = {
   title: "Campo: app de recolección de datos de terreno · Viento Norte",
   /** ≤ 160 caracteres. */
   description:
-    "App web para el trabajo de campo: tu equipo recolecta datos de terreno con el mismo formato y tú decides adónde va la data. Privacidad desde el diseño.",
+    "App web para el trabajo de campo: el protocolo se aplica parejo en terreno y los datos quedan estandarizados y completos. Privacidad desde el diseño.",
   /** Palabras clave objetivo (SEO y SEM). Se reparten en title, description, H1/H2 y texto. */
   keywords: [
     "app recolección de datos de terreno",
@@ -41,14 +45,15 @@ export const CAMPO_SEO = {
     "privacidad",
   ],
   ogImage: `${CAMPO_ORIGIN}/images/campo/og-campo-1200.png`,
-  ogImageAlt: "Campo, app web de recolección de datos de terreno: ruta de terreno con puntos hasta el destino de la data.",
+  ogImageAlt: "Campo, app web de recolección de datos de terreno: el protocolo se aplica parejo y la data queda completa.",
 } as const;
 
 export const CAMPO_HERO = {
   eyebrow: "Viento Norte · Campo",
   h1: "App de recolección de datos de terreno",
-  lead: "Captura igual en terreno. Decide adónde va la data.",
+  lead: "El protocolo se aplica parejo en terreno. Los datos quedan estandarizados y completos.",
   sub: "Campo es una app web que homogeniza cómo tu equipo recoge datos en terreno.",
+  custody: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
   audience: "Para periodismo, agencias y auditorías.",
   ctaPrimary: "Hablemos de tu terreno",
   ctaSecondary: "Cómo cuidamos la data",

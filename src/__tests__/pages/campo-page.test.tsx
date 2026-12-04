@@ -100,6 +100,18 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(h1[0].textContent).toBe("App de recolección de datos de terreno");
   });
 
+  it("el hero se alinea a la calidad de la data y no promete export ni nube", () => {
+    const hero = doc.querySelector('[data-section="hero"]')!;
+    const t = hero.textContent!;
+    expect(t).toContain("El protocolo se aplica parejo en terreno");
+    expect(t).toContain("Los datos quedan estandarizados y completos");
+    expect(t).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(t).toMatch(/a cotizar/i);
+    expect(t).not.toMatch(/nube|Figma|Miro|\.docx|export/i);
+    expect(t).not.toContain("adónde va la data");
+    expect(t).not.toMatch(/\d+\s?%|US\$|USD|CLP/);
+  });
+
   it("migas de pan: Inicio / Campo", () => {
     const crumbs = [...doc.querySelectorAll('nav[aria-label="Breadcrumb"] li')].map((li) => li.textContent);
     expect(crumbs).toEqual(["Inicio", "Campo"]);

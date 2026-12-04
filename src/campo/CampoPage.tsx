@@ -104,6 +104,7 @@ export function CampoPage() {
                 </p>
                 <p className="mt-3 max-w-xl text-lg">{CAMPO_HERO.sub}</p>
                 <p className="mt-1 max-w-xl text-lg">{CAMPO_HERO.audience}</p>
+                <p className="mt-3 max-w-xl text-base font-medium">{CAMPO_HERO.custody}</p>
                 <div className="mt-7 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
                   <a
                     href="#contacto"
