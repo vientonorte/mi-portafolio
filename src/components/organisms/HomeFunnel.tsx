@@ -110,7 +110,7 @@ const CASE_BODY_EN: Record<string, string> = {
   "teatro-di-popolo": "Photo and audiovisual record for the company.",
 };
 
-/** Canon de la home: Maraña, Pareti y Teatro Di Popolo (nunca ODH ni F.A.J). */
+/** Canon de la home: Maraña, Pareti y Teatro Di Popolo. */
 export const HOME_CASE_IDS = ["marana", "pareti", "teatro-di-popolo"] as const;
 
 export const SLA_NOTE = { es: CONTACT_RESPONSE_SLA_SHORT, en: CONTACT_RESPONSE_SLA_SHORT_EN } as const;

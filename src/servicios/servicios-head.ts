@@ -4,7 +4,7 @@
  * JSON-LD (inLanguage en) desde SERVICIOS_SEO_EN, más <html lang="en">, canonical propio y hreflang.
  */
 import { applyStaticLocaleHead, staticOgLocale, type StaticLocale } from "../lib/static-locale";
-import { SERVICIOS_CARDS } from "./servicios-content";
+import { webPrice } from "./servicios-content";
 import { SERVICIOS_SEO_EN } from "./servicios-content.en";
 
 const PATH = "/servicios/";
@@ -15,11 +15,6 @@ function setMeta(html: string, attr: "name" | "property", key: string, value: st
   const re = new RegExp(`<meta\\s+${attr}="${key.replace(/[:.]/g, "\\$&")}"[\\s\\S]*?\\/>`, "i");
   if (!re.test(html)) throw new Error(`[servicios-head] falta <meta ${attr}="${key}">`);
   return html.replace(re, `<meta ${attr}="${key}" content="${esc(value)}" />`);
-}
-
-/** Precio CLP en dígitos desde la tarjeta ES publicada (no se copia la cifra). */
-function webPrice(): string {
-  return (SERVICIOS_CARDS.find((c) => c.id === "web-pymes")?.price ?? "").replace(/\D/g, "");
 }
 
 export function serviciosJsonLdEn(): string {

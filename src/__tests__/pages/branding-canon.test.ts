@@ -116,12 +116,11 @@ describe("branding-home canon", () => {
 
   it("la franja es experiencia de Rö y toma los wordmarks de proyectos", () => {
     expect(SERVICIOS_EXPERIENCE.heading).toBe("Experiencia de Rö");
-    expect(SERVICIOS_EXPERIENCE.names).toEqual(["Transvip", "Karri", "SURA Investments", "Pareti"]);
+    expect(SERVICIOS_EXPERIENCE.names).toEqual(["Transvip", "Karri", "Claro"]);
     expect(SERVICIOS_EXPERIENCE.heading.toLowerCase()).not.toContain("clientes");
     expect(getCompanyLogo("Transvip")?.wordmark).toBe(true);
     expect(getCompanyLogo("Karri")?.src).toContain("karri/logo");
-    expect(getCompanyLogo("SURA Investments")?.src).toContain("sura/logo");
-    expect(getCompanyLogo("Pareti")?.wordmark).toBeUndefined();
+    expect(getCompanyLogo("Claro")?.src).toBeTruthy();
   });
 
   it("los casos propios apuntan solo a anclas de /servicios/", () => {
@@ -153,10 +152,12 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     for (const anchor of SERVICIOS_ANCHORS) expect(doc.getElementById(anchor), anchor).not.toBeNull();
   });
 
-  it("casos: TodoClick.cl y Parcelas Terramar en #web-pymes; pyme de mobiliario educacional en #consultoria-ux; Monitas fuera de /servicios/", () => {
+  it("casos: plataforma de comercio y proyecto inmobiliario de parcelas en #web-pymes; pyme de mobiliario educacional en #consultoria-ux; Monitas fuera de /servicios/", () => {
     // arrayContaining: la grilla recibe más productos de VN sin reescribir este test (lista de Rö pendiente).
     const byGroup = Object.fromEntries(SERVICIOS_VN_CASE_GROUPS.map((g) => [g.anchor, g.cases.map((c) => c.name)]));
-    expect(byGroup["web-pymes"]).toEqual(expect.arrayContaining(["TodoClick.cl", "Parcelas Terramar"]));
+    expect(byGroup["web-pymes"]).toEqual(
+      expect.arrayContaining(["Plataforma de comercio en Chile", "Proyecto inmobiliario de parcelas"]),
+    );
     expect(byGroup["consultoria-ux"]).toEqual([
       "X|CMS · Da Pleisë",
       "CFO Dashboard · Ratio Irarrázaval",
@@ -169,8 +170,8 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     expect(html).not.toContain("cases/monitas");
     expect(new Set(vnCases.map((c) => c.id)).size).toBe(vnCases.length);
     const byId = Object.fromEntries(vnCases.map((c) => [c.id, c]));
-    expect(byId.todoclick.findings.some((f) => /\bh1\b/.test(f))).toBe(true);
-    expect(byId.terramar.findings.length).toBeLessThanOrEqual(7);
+    expect(byId["comercio-chile"].findings.some((f) => /\bh1\b/.test(f))).toBe(true);
+    expect(byId["parcelas-inmobiliario"].findings.length).toBeLessThanOrEqual(7);
     expect(byId["mobiliario-edu"].startingPoint).toMatch(/Deficiente/);
   });
 

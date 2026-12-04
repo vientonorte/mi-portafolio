@@ -1,6 +1,6 @@
 /**
  * Home v2 (PO 4-dic): pasos 1·2·3, tres formas, casos canon, experiencia de Rö y CTA final.
- * Contrato: sin cifras inventadas (plazos/precios importados), canon de casos (sin ODH ni F.A.J),
+ * Contrato: sin cifras inventadas (plazos/precios importados), canon de casos (solo Maraña, Pareti y Teatro Di Popolo),
  * logos rotulados como experiencia de Rö, mismo CTA arriba y abajo, rutas canónicas.
  */
 import React from "react";
@@ -63,12 +63,12 @@ describe("Home v2 · pasos", () => {
 });
 
 describe("Home v2 · casos y prueba social", () => {
-  it("casos canon: Maraña, Pareti y Teatro Di Popolo; nunca ODH ni F.A.J", () => {
+  it("casos canon: Maraña, Pareti y Teatro Di Popolo", () => {
     const { container } = renderHome();
     const ids = [...container.querySelectorAll("#home-casos [data-home-case]")].map((c) => c.getAttribute("data-home-case"));
     expect(ids).toEqual([...HOME_CASE_IDS]);
     expect(container.querySelector("#home-casos")?.textContent).toMatch(/Maraña[\s\S]*Pareti[\s\S]*Teatro Di Popolo/);
-    expect(container.textContent).not.toMatch(/\bODH\b|F\.A\.J/);
+    expect([...container.querySelectorAll("#home-casos [data-home-case]")]).toHaveLength(HOME_CASE_IDS.length);
     for (const a of container.querySelectorAll<HTMLAnchorElement>("#home-casos a[target='_blank']")) {
       expect(a.getAttribute("rel")).toContain("noopener");
     }

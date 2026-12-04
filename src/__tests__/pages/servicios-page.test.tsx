@@ -14,7 +14,7 @@ const root = process.cwd();
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 const META_DESCRIPTION =
-  "Web profesional para tu Pyme en 72 horas por $30.000, revisión gratis de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
+  "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
 const AI_SLUGS = ["asistente-ia", "asistente-ecommerce", "inteligencia-artificial-negocios"];
 
 /** Home root: "/" en build prod/test; "/qa/" bajo VITE_BASE=/qa/. */
@@ -447,7 +447,7 @@ describe("/servicios/ JSON-LD ItemList", () => {
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items.map((i) => i.item.name)).toEqual([
       "Web para Pymes en 72 horas",
-      "Revisión gratis de un flujo (accesibilidad WCAG)",
+      "Revisión de accesibilidad de un flujo (WCAG)",
       "Consultoría UX para Pymes",
     ]);
   });

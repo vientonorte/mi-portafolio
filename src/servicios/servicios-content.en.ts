@@ -8,6 +8,7 @@ import { CONTACT_RESPONSE_SLA_EN } from "../components/molecules/PrivacyNotice";
 import {
   SERVICIOS_CARDS,
   SERVICIOS_IMAGES,
+  webPrice,
   type ServicioCard,
   type ServiciosFormCopy,
   type ServiciosIntent,
@@ -182,11 +183,11 @@ export const CONTACT_LEAD_EN = `${CONTACT_RESPONSE_SLA_EN}. ${SERVICIOS_UI_EN.co
 export const SERVICIOS_SEO_EN = {
   title: "Services for small businesses · Viento Norte",
   description:
-    "A professional website for your small business in 72 hours for $30.000 CLP, an accessibility review of one flow and UX consulting. Viento Norte, Chile.",
+    `A professional website for your small business in 72 hours for ${web.price}, an accessibility review of one flow and UX consulting. Viento Norte, Chile.`,
   canonical: "https://vientonorte.io/en/servicios/",
   ogImageAlt: "Viento Norte — services for small businesses",
   jsonLdServices: [
-    { name: "Website for small businesses in 72 hours", price: "30000" },
+    { name: "Website for small businesses in 72 hours", price: webPrice() },
     { name: "Accessibility review of one flow (WCAG)", price: "0" },
     { name: "UX consulting for small businesses" },
   ],

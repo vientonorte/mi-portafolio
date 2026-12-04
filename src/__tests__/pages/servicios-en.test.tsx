@@ -100,11 +100,15 @@ describe("/en/servicios/ head", () => {
     expect(metaText).not.toMatch(/[áéíóúñ]/);
   });
 
-  it("ES conserva su head y suma hreflang", () => {
+  it("ES conserva su head y suma hreflang; description, OG, Twitter y JSON-LD sin «gratis»", () => {
     const es = localizeServiciosShell(shell, "es");
     expect(es).toMatch(/<html lang="es"/);
     expect(es).toContain('<link rel="canonical" href="https://vientonorte.io/servicios/" />');
     expect(es).toContain('hreflang="en" href="https://vientonorte.io/en/servicios/"');
     expect(es).toContain("<title>Servicios para pymes · Viento Norte</title>");
+    const head = es.slice(0, es.indexOf("</head>"));
+    expect(head).toContain("revisión de accesibilidad de un flujo");
+    expect(head).toContain("Revisión de accesibilidad de un flujo (WCAG)");
+    expect(head).not.toMatch(/gratis|free/i);
   });
 });

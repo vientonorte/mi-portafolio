@@ -185,7 +185,7 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
 /** Franja de texto. Nunca «clientes VN» ni logos de terceros. */
 export const SERVICIOS_EXPERIENCE = {
   heading: "Experiencia de Rö",
-  names: ["Transvip", "Karri", "SURA Investments", "Pareti"],
+  names: ["Transvip", "Karri", "Claro"],
 } as const;
 
 export const SERVICIOS_FOUNDER = {
@@ -338,10 +338,15 @@ export type ServiciosUiCopy = {
       : string;
 };
 
+/** Precio CLP en dígitos desde la tarjeta publicada (no se copia la cifra). */
+export function webPrice(): string {
+  return (SERVICIOS_CARDS.find((c) => c.id === "web-pymes")?.price ?? "").replace(/\D/g, "");
+}
+
 export const SERVICIOS_SEO = {
   title: "Servicios para pymes · Viento Norte",
   description:
-    "Web profesional para tu Pyme en 72 horas por $30.000, revisión gratis de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
+    "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
   canonical: "https://vientonorte.io/servicios/",
 } as const;
 
@@ -400,10 +405,9 @@ export const SERVICIOS_VN_CASES = {
  * Casos de VN agrupados por ancla. Fuentes (todas en el repo):
  * - pyme de mobiliario educacional: problema de BRAND_CASES; entregables de docs/staging/mobiliario-edu-pack/PERMISO.md;
  *   punto de partida = informe SEO WordPress jun. 2022 (inv/pdf/txt/mobiliario-edu-seo.txt L59, L84).
- * - TodoClick.cl y Parcelas Terramar: con nombre (permiso en docs/staging/casos-mc-pack/PERMISO.md). Hallazgos de sus
- *   benchmark PDF (Benchmark Maraña, 2021), texto extraído en el box de ops: inv/pdf/txt/mc-*-benchmark.txt
- *   (las líneas van en cada hallazgo). Imagen: página 3 de cada PDF (escala heurística), sin logo de la marca;
- *   las capturas de iCloud traen logos de terceros o el logo grande de la marca.
+ * - plataforma de comercio en Chile y proyecto inmobiliario de parcelas: en #experiencias van anonimizados
+ *   (rubro y trabajo; sin nombre, logo ni URL). Hallazgos del benchmark 2021 (Maraña). Imagen: escala
+ *   heurística de CTA, sin marca.
  * - X|CMS y CFO Dashboard «Ratio Irarrázaval»: productos propios de Da Pleisë (marca de Rö). Recortes de
  *   poc-modules/pedidos.png (180,480)-(1440,900) y riesgo.png (180,180)-(1440,620), sin cifras demo.
  * - Dashboard de consultoría estratégica: concepto propio de Rö, anonimizado (Rö, 1-oct 10:37): sin marca del
@@ -418,63 +422,63 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
     linkLabel: "Ver el servicio: Web para Pymes",
     cases: [
       {
-        id: "todoclick",
-        name: "TodoClick.cl",
+        id: "comercio-chile",
+        name: "Plataforma de comercio en Chile",
         tags: { rubro: "E-commerce", servicio: "Diseño" },
-        addressBar: "todoclick · tienda",
+        addressBar: "comercio · diagnóstico",
         mockupFit: "contain",
-        // Fuente: benchmark PDF mc-todoclick-benchmark.pdf → inv/pdf/txt/mc-todoclick-benchmark.txt L9, L186, L194-195.
+        // Fuente: benchmark 2021 (Maraña). Hallazgos de tienda e Instagram.
         summary:
           "Benchmark de su tienda y su Instagram: faltaba un h1 y el camino a la compra se podía acortar.",
         findings: [
-          // L101 «2 Mejoraría la Ro…» (título del pantallazo: «Mejoraría la Rotulación en el Copy, no hay h1»).
+          // L101: rotulación del copy; no hay h1.
           "El copy no rotula bien el contenido: la página no tiene h1.",
-          // L140 «5 embudo de co…» (pantallazo: el embudo de conversión no cumple los pasos UX).
+          // L140: embudo de conversión.
           "El embudo de compra no cumple los pasos de una buena experiencia.",
-          // L129, L195, L214: coordinar los post con los productos destacados para acotar pasos.
+          // L129, L195, L214: coordinar publicaciones con destacados.
           "Se pueden acortar los pasos coordinando las publicaciones con los productos destacados de la tienda.",
-          // L187, L215-216: historias destacadas con información útil (p. ej. política de despachos).
+          // L187, L215-216: datos útiles en historias destacadas.
           "Faltan datos útiles para comprar, como la política de despacho, en las historias destacadas.",
         ],
         image: {
-          png: "images/cases/todoclick/tienda.png",
-          webp: "images/cases/todoclick/tienda.webp",
-          alt: "Tienda TodoClick.cl: destacados de la semana, navegación por categoría y precio.",
-          width: 907,
-          height: 567,
+          png: "images/cases/comercio-chile/benchmark-heuristica.png",
+          webp: "images/cases/comercio-chile/benchmark-heuristica.webp",
+          alt: "Escala heurística de llamados a la acción en una plataforma de comercio en Chile.",
+          width: 1200,
+          height: 675,
         },
       },
       {
-        id: "terramar",
-        name: "Parcelas Terramar",
+        id: "parcelas-inmobiliario",
+        name: "Proyecto inmobiliario de parcelas",
         tags: { rubro: "Inmobiliaria", servicio: "Diseño" },
-        addressBar: "terramar · mapa",
+        addressBar: "parcelas · diagnóstico",
         mockupFit: "contain",
-        // Fuente: benchmark PDF mc-terramar-benchmark.pdf → inv/pdf/txt/mc-terramar-benchmark.txt L9, L197.
+        // Fuente: benchmark 2021 (Maraña). Hallazgos de sitio e Instagram.
         summary:
           "Diagnóstico de su sitio e Instagram: el contacto comercial funciona, pero el sitio necesita mapa de contenidos.",
         findings: [
-          // L90 «1 CTAS insu'cie…», L188.
+          // L90, L188.
           "Los llamados a la acción del Instagram no alcanzan.",
-          // L101 «2 Rotulación pue…», L188.
+          // L101, L188.
           "La rotulación y el uso de íconos se pueden mejorar.",
-          // L116 «3 sitio responsiv…», L218.
+          // L116, L218.
           "El sitio es responsivo, pero le faltan capas interactivas de contacto comercial.",
-          // L131 «4 a un click de di…», L189 (fortaleza; el PDF nombra la app de chat, que esta página no menciona: servicios-page.test.tsx).
+          // L131, L189 (fortaleza; el PDF nombra la app de chat, que esta página no menciona: servicios-page.test.tsx).
           "Fortaleza: el cliente queda a un clic del contacto comercial por chat.",
-          // L142 «5 embudo puede…», L188-189, L199 «Mejoraría el embudo de conversión de la web».
+          // L142, L188-189, L199.
           "El embudo de conversión de la web puede mejorar.",
           // L197-198.
           "Hay información útil, pero no está en el feed: si no se busca, no se encuentra.",
-          // L168 «7 mapa de conte…», L190, L216-217.
+          // L168, L190, L216-217.
           "Conviene reorganizar los contenidos según lo que necesita la audiencia.",
         ],
         image: {
-          png: "images/cases/terramar/mapa.png",
-          webp: "images/cases/terramar/mapa.webp",
-          alt: "Mapa de parcelas de Terramar: lotes numerados sobre la foto aérea, con el logo de la inmobiliaria.",
-          width: 935,
-          height: 584,
+          png: "images/cases/parcelas-inmobiliario/benchmark-heuristica.png",
+          webp: "images/cases/parcelas-inmobiliario/benchmark-heuristica.webp",
+          alt: "Escala heurística de llamados a la acción en un proyecto inmobiliario de parcelas.",
+          width: 1200,
+          height: 675,
         },
       },
     ],
