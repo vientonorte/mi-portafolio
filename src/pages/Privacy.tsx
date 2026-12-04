@@ -9,6 +9,7 @@ import { useLanguage } from "../lib/LanguageContext";
 import { useTranslation } from "../lib/i18n";
 import { canonicalFromPath } from "../lib/seo";
 import { ROUTES } from "../lib/routes";
+import { CookiePreferencesLink } from "../components/molecules/CookieConsentBanner";
 
 const APP_PRIVACY = "https://vientonorte.io/s/polijuego-privacy/";
 const CAMPO_APP = "https://campo.vientonorte.io";
@@ -113,6 +114,15 @@ const Privacy = () => {
             </a>
           </li>
           <li>
+            <a
+              href={p.optOutAdsHref}
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2 font-medium"
+            >
+              {p.optOutAdsLabel}
+            </a>
+          </li>
+          <li>
             {p.optOutEmailLead}{" "}
             <a href={getContactMailtoUrl()} className="text-primary underline underline-offset-2 font-medium">
               {SITE_CONTACT.email}
@@ -120,6 +130,9 @@ const Privacy = () => {
             .
           </li>
         </ul>
+        <p className="text-sm text-muted-foreground mb-12">
+          <CookiePreferencesLink className="font-medium text-primary hover:opacity-90" />
+        </p>
 
         <h2 className="text-xl font-semibold tracking-tight mb-3">{p.notTitle}</h2>
         <ul className="mb-12 space-y-2 text-sm text-muted-foreground">

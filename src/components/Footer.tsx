@@ -3,6 +3,7 @@ import { VIENTO_NORTE_LINKS } from '../lib/viento-norte-links';
 import { useLanguage } from '../lib/LanguageContext';
 import { useTranslation } from '../lib/i18n';
 import { sitePrivacyHref } from '../lib/site-nav';
+import { CookieConsentBanner, CookiePreferencesLink } from './molecules/CookieConsentBanner';
 
 interface FooterProps {
   /**
@@ -27,7 +28,11 @@ export function ContactOnlyFooter() {
           {SITE_CONTACT.email}
         </a>
       </p>
+      <p className="mt-3 text-sm">
+        <CookiePreferencesLink className="inline-flex min-h-11 items-center text-[#E8E5DF] hover:text-white" />
+      </p>
       <p className="mt-1 text-sm text-white/75">Viento Norte · Diseño que reduce el ruido.</p>
+      <CookieConsentBanner />
     </footer>
   );
 }
@@ -81,6 +86,12 @@ const SiteFooter = () => {
             ·
           </li>
           <li>
+            <CookiePreferencesLink className="min-h-11 hover:text-white/90" />
+          </li>
+          <li aria-hidden className="text-white/40">
+            ·
+          </li>
+          <li>
             <a
               href={VIENTO_NORTE_LINKS.uxtools}
               target="_blank"
@@ -96,6 +107,7 @@ const SiteFooter = () => {
         © {new Date().getFullYear()} {t.copyright}
       </p>
       <p className="mt-1 text-xs text-white/60">{t.tagline}</p>
+      <CookieConsentBanner />
     </footer>
   );
 };

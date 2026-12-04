@@ -299,6 +299,7 @@ jobs:
           node scripts/e2e-noticias-slug.mjs http://127.0.0.1:4173
           node scripts/e2e-casos-nivel-3.mjs http://127.0.0.1:4173
           node scripts/e2e-servicios-above-fold.mjs http://127.0.0.1:4173
+          node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
 
       - name: Capturas /sobre-mi/ móvil
         if: always()
