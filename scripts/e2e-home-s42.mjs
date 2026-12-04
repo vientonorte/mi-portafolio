@@ -20,7 +20,7 @@
  *     en el main frame (sin location.reload() por el SW) y ningún /g/collect con dr = origen propio.
  *  2. Hero v2: un solo CTA «Pide tu diagnóstico» → #contacto; DeviceMockup en la caja
  *     baseline (±2 px); CTA visible, sin solape con el mockup, y sin quedar bajo el
- *     dock (WCAG 2.4.11) a 320×568, 360×740 y 390×844 (también 375×667).
+ *     dock (WCAG 2.4.11) a 320×760, 360×640, 375×667 y 390×844, sin scroll.
  *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos, #home-logos,
  *     #home-funnel, #contacto.
  *  4. Sin scroll horizontal en 320, 375 y 1440.
@@ -64,12 +64,12 @@ const MOBILE_VIEWPORTS = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
 ];
-/** Anchos donde el CTA no puede quedar bajo el dock (WCAG 2.4.11). */
+/** Primer pantalla: el CTA no puede quedar bajo el dock ni fuera del viewport, sin scroll (WCAG 2.4.11). */
 const CTA_CLEAR_VIEWPORTS = [
-  { width: 320, height: 568, atRest: false },
-  { width: 360, height: 740, atRest: true },
-  { width: 375, height: 667, atRest: false },
-  { width: 390, height: 844, atRest: true },
+  { width: 320, height: 760 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
 ];
 const OVERFLOW_VIEWPORTS = [
   { width: 320, height: 720 },
@@ -266,7 +266,10 @@ async function measureCtaDock(page) {
     const cx = ctaBox.x + ctaBox.width / 2;
     const cy = ctaBox.y + ctaBox.height / 2;
     const inViewport =
-      cx >= 0 && cy >= 0 && cx <= window.innerWidth && cy <= window.innerHeight;
+      ctaBox.y >= 0 &&
+      ctaBox.y + ctaBox.height <= window.innerHeight &&
+      ctaBox.x >= 0 &&
+      ctaBox.x + ctaBox.width <= window.innerWidth;
     const hit = inViewport ? document.elementFromPoint(cx, cy) : null;
     const hitIsCta = Boolean(hit && (hit === cta || cta.contains(hit)));
     const intersectsDock = Boolean(
@@ -277,7 +280,7 @@ async function measureCtaDock(page) {
         dockBox.y < ctaBox.y + ctaBox.height
     );
     return {
-      ok: hitIsCta && !intersectsDock,
+      ok: hitIsCta && !intersectsDock && inViewport && window.scrollY === 0,
       hitIsCta,
       intersectsDock,
       inViewport,
@@ -293,17 +296,10 @@ async function checkCtaClearOfDock(browser) {
     const key = `${vp.width}x${vp.height}`;
     const { context, page } = await openPage(browser, vp, { mobile: true });
     try {
-      if (!vp.atRest) {
-        await page.evaluate(() => {
-          document.querySelector('#inicio a[data-marketing-cta="hero-primary"]')
-            ?.scrollIntoView({ block: 'end', inline: 'nearest' });
-        });
-        await page.waitForTimeout(400);
-      }
       const m = await measureCtaDock(page);
       record(
-        `${key} CTA hero no queda bajo el dock (2.4.11)`,
-        Boolean(m.ok),
+        `${key} CTA hero entero en el viewport, sin solape con el dock y sin scroll (2.4.11)`,
+        Boolean(m.ok && m.scrollY === 0),
         `hitIsCta=${m.hitIsCta} intersectsDock=${m.intersectsDock} inViewport=${m.inViewport} scrollY=${m.scrollY} cta=${JSON.stringify(m.cta)} dock=${JSON.stringify(m.dock)}`
       );
     } catch (err) {
