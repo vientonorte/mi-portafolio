@@ -1,156 +1,77 @@
-import { ArrowRight } from "lucide-react";
-import { Button } from "../ui/button";
-import { cn } from "../../lib/utils";
 import { useLanguage } from "../../lib/LanguageContext";
-import { useTranslation } from "../../lib/i18n";
-import { trackEvent } from "../../vn-core/analytics/fo-events";
-import { serviciosHref } from "../../lib/servicios-links";
+import { HeroWithMockup } from "../marketing";
+import { SERVICIOS_IMAGES } from "../../servicios/servicios-content";
 import {
-  HeroWithMockup,
-  ServiceCards,
-  SECTION_TITLE_CLASS,
-  type ServiceCardData,
-} from "../marketing";
-import { HomeFunnel } from "./HomeFunnel";
-import {
-  PRIMARY_CTA_CLASS,
-  SERVICIOS_CARDS,
-  SERVICIOS_IMAGES,
-} from "../../servicios/servicios-content";
+  HomeCases,
+  HomeDiagnosisCta,
+  HomeFunnel,
+  HomeOptions,
+  HomeProof,
+  HomeSteps,
+  SLA_NOTE,
+} from "./HomeFunnel";
 
 /**
- * P3a — secciones de marketing reutilizables (src/components/marketing) en la
- * home FO. Solo home: la landing SEM (/consultoria) conserva su hero y embudo.
- *
- * Todos los CTA son `<a href>` reales hacia /servicios/ (con la base de Vite).
- * Tres formas de partir y, debajo, el embudo «Cómo partimos» (HomeFunnel).
- * «Experiencias» ya no está en la home: vive en /servicios/#experiencias.
- * Sin «El recorrido».
+ * Home v2 (PO 4-dic, tras QA de Rö: «ambigua, faltan elementos de funnel»).
+ * De arriba a abajo, cada bloque responde una pregunta:
+ *   1. Hero: para quién y qué resuelve. Un solo CTA «Pide tu diagnóstico». Sin logos.
+ *   2. Cómo partimos: 1 Diagnóstico · 2 Propuesta · 3 Entrega.
+ *   3. Tres formas de partir: precio «desde» importado de SERVICIOS_CARDS + «ver detalle».
+ *   4. Casos canon: Maraña, Pareti, Teatro Di Popolo.
+ *   5. Experiencia de Rö (LogoWall): Transvip, Karri, Claro; no son clientes VN.
+ *   6. El mismo CTA al final, justo antes del formulario #contacto.
+ * «Experiencias» vive en /servicios/#experiencias.
  */
 
 const COPY = {
   es: {
-    // Oferta TL/PO S42 (texto exacto). Términos en servicios-content: $30.000 CLP,
-    // 72 horas hábiles, pago 50/50 (50% al partir, 50% al entregar).
-    offer: "Web en 72h · $30.000 · 50/50",
-    ctaPrimary: "Quiero mi web en 72 h",
-    ctaSecondary: "Consultoría UX",
-    optionsHeading: "Tres formas de partir",
-    allServices: "Ver todos los servicios",
+    eyebrow: "Viento Norte, consultora UX en Chile",
+    title: "Webs y productos digitales que la gente entiende, usa y que convierten.",
+    subtitle:
+      "Para pymes y equipos en Chile, accesibles (WCAG 2.2 AA). Quien te atiende es quien diseña y construye.",
+    slaLead: "Respuesta en",
   },
   en: {
-    offer: "Website in 72h · $30.000 · 50/50",
-    ctaPrimary: "I want my website in 72 h",
-    ctaSecondary: "UX consulting",
-    optionsHeading: "Three ways to start",
-    allServices: "See all services",
+    eyebrow: "Viento Norte, a UX consultancy in Chile",
+    title: "Websites and digital products people understand, use, and that convert.",
+    subtitle:
+      "For small businesses and teams in Chile, accessible (WCAG 2.2 AA). The person you talk to is the one who designs and builds.",
+    slaLead: "Reply within",
   },
 } as const;
 
-function trackCta(ctaId: string, href: string) {
-  trackEvent("home_servicios_cta", {
-    category: "engagement",
-    surface: "home-marketing",
-    cta_id: ctaId,
-    link_url: href,
-  });
-}
-
-/**
- * Tarjetas de /servicios/ (mismo orden y línea de audiencia que SERVICIOS_CARDS)
- * con destino HTTP a su ficha en /servicios/#<id>.
- */
-function homeServiceCards(): ServiceCardData[] {
-  return SERVICIOS_CARDS.map((card) => ({ ...card, href: serviciosHref(card.id) }));
-}
-
 export function HomeMarketingHero() {
   const { language } = useLanguage();
-  const t = useTranslation(language).consultoria.landing;
-  const copy = COPY[language === "en" ? "en" : "es"];
-  // Decisión PO: exactamente 2 botones en el hero (sin Calendar ni "Ver prototipo").
-  // S42 (PO 5-oct 21:25): primario = web 72 h; secundario = consultoría UX.
-  const primaryHref = serviciosHref("web-pymes");
-  const secondaryHref = serviciosHref("consultoria-ux");
+  const lang = language === "en" ? "en" : "es";
+  const copy = COPY[lang];
 
   return (
     <HeroWithMockup
       id="inicio"
       headingId="home-hero-heading"
-      offer={copy.offer}
-      eyebrow={t.principleBadge}
-      title={t.title}
-      subtitle={t.description}
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      subtitle={copy.subtitle}
       desktopImage={SERVICIOS_IMAGES.xcms}
       actions={
-        <>
-          <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, "px-8")}>
-            <a
-              href={primaryHref}
-              data-marketing-cta="hero-primary"
-              onClick={() => trackCta("hero-primary", primaryHref)}
-            >
-              {copy.ctaPrimary}
-            </a>
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="min-h-[48px] border-white/70 bg-transparent px-6 dark:border-white/70 dark:bg-transparent dark:hover:bg-white/10 text-base font-semibold text-white hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
-          >
-            <a
-              href={secondaryHref}
-              data-marketing-cta="hero-secondary"
-              onClick={() => trackCta("hero-secondary", secondaryHref)}
-            >
-              {copy.ctaSecondary}
-            </a>
-          </Button>
-        </>
+        <div className="flex flex-col items-start gap-2">
+          <HomeDiagnosisCta ctaId="hero-primary" />
+          <p className="text-sm text-white/80" data-hero-sla>
+            {copy.slaLead} {SLA_NOTE[lang]}
+          </p>
+        </div>
       }
     />
   );
 }
 
 export function HomeMarketingSections() {
-  const { language } = useLanguage();
-  const copy = COPY[language === "en" ? "en" : "es"];
-  const cards = homeServiceCards();
-  const allHref = serviciosHref();
-
   return (
     <div data-testid="home-marketing">
-      <section
-        id="home-servicios"
-        className="bg-background py-12 md:py-16"
-        aria-labelledby="home-servicios-heading"
-      >
-        <div className="container mx-auto max-w-6xl px-4">
-          <h2 id="home-servicios-heading" className={SECTION_TITLE_CLASS}>
-            {copy.optionsHeading}
-          </h2>
-          <ServiceCards
-            cards={cards}
-            ctaClassName={PRIMARY_CTA_CLASS}
-            testId="home-servicios-cards"
-            onChoose={(_e, card) => trackCta(`card-${card.id}`, card.href ?? allHref)}
-          />
-          <p className="mt-8">
-            <a
-              href={allHref}
-              data-marketing-cta="all-services"
-              onClick={() => trackCta("all-services", allHref)}
-              className="inline-flex min-h-[44px] items-center gap-2 font-semibold text-foreground underline underline-offset-4 hover:text-primary"
-            >
-              {copy.allServices}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-          </p>
-        </div>
-      </section>
-
-      {/* Embudo comercial (antes aquí iba «Experiencias», que vive en /servicios/#experiencias). */}
+      <HomeSteps />
+      <HomeOptions />
+      <HomeCases />
+      <HomeProof />
       <HomeFunnel />
     </div>
   );

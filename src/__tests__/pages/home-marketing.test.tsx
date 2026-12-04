@@ -24,61 +24,41 @@ function renderAt(ui: React.ReactElement, path = "/") {
   );
 }
 
-/** CTA de marketing = enlaces del hero marketing + tarjetas + "ver todos". */
-function marketingCtas(container: HTMLElement): HTMLAnchorElement[] {
-  const hero = container.querySelector("#inicio");
-  const marketing = container.querySelector('[data-testid="home-marketing"]');
-  return [
-    ...(hero?.querySelectorAll<HTMLAnchorElement>("a") ?? []),
-    // Los enlaces del embudo («Cómo partimos») se prueban en home-funnel.test.tsx.
-    ...[...(marketing?.querySelectorAll<HTMLAnchorElement>("a") ?? [])].filter((a) => !a.closest("#home-funnel")),
-  ];
+/** Enlaces de la home v2: «ver detalle» de las tres formas (casos y CTA final: home-funnel.test). */
+function optionLinks(container: HTMLElement): HTMLAnchorElement[] {
+  return [...container.querySelectorAll<HTMLAnchorElement>("#home-servicios a")];
 }
 
-function assertCtas(container: HTMLElement, base: string) {
-  const ctas = marketingCtas(container);
-  // 2 del hero + 3 tarjetas + "ver todos". Experiencias ya no está en la home.
-  expect(ctas.length).toBe(6);
-  for (const a of ctas) {
-    const href = a.getAttribute("href") ?? "";
-    expect(href.startsWith(`${base}servicios/`), href).toBe(true);
-    expect(href).not.toContain("/#/");
-    expect(href).not.toContain("/s/");
-  }
-  expect(ctas.map((a) => a.getAttribute("href"))).toEqual([
-    `${base}servicios/#web-pymes`,
-    `${base}servicios/#consultoria-ux`,
+function assertOptionLinks(container: HTMLElement, base: string) {
+  const links = optionLinks(container);
+  expect(links.map((a) => a.getAttribute("href"))).toEqual([
     `${base}servicios/#web-pymes`,
     `${base}servicios/#revision-gratis`,
     `${base}servicios/#consultoria-ux`,
-    `${base}servicios/`,
   ]);
+  for (const a of links) {
+    expect(a.getAttribute("href")).not.toContain("/#/");
+    expect(a.getAttribute("href")).not.toContain("/s/");
+    expect(a.textContent).toMatch(/^ver detalle/);
+  }
 }
 
-/** Decisión PO: el hero tiene exactamente 2 botones, ambos <a href> reales. */
-function assertHeroButtons(container: HTMLElement, base: string, labels: [string, string]) {
+/** PO 4-dic: el hero tiene un solo CTA «Pide tu diagnóstico» → #contacto, con la nota de respuesta. */
+function assertHeroCta(container: HTMLElement, label: string, sla: string) {
   const hero = container.querySelector("#inicio")!;
   expect(hero).not.toBeNull();
   const links = [...hero.querySelectorAll<HTMLAnchorElement>("a")];
-  expect(links).toHaveLength(2);
+  expect(links).toHaveLength(1);
   expect(hero.querySelectorAll("button")).toHaveLength(0);
-  const [primary, secondary] = links;
-  expect(primary.tagName).toBe("A");
+  const [primary] = links;
   expect(primary).toHaveAttribute("data-marketing-cta", "hero-primary");
-  expect(primary).toHaveTextContent(labels[0]);
-  expect(primary).toHaveAttribute("href", `${base}servicios/#web-pymes`);
-  expect(secondary.tagName).toBe("A");
-  expect(secondary).toHaveAttribute("data-marketing-cta", "hero-secondary");
-  expect(secondary).toHaveTextContent(labels[1]);
-  expect(secondary).toHaveAttribute("href", `${base}servicios/#consultoria-ux`);
-  // Sin Calendar ni "Ver prototipo" en el hero
+  expect(primary).toHaveTextContent(label);
+  expect(primary).toHaveAttribute("href", "#contacto");
+  expect(hero.querySelector("[data-hero-sla]")).toHaveTextContent(sla);
+  // Sin logos en el hero
+  expect(hero.querySelector("[data-logo], [data-logo-wall]")).toBeNull();
   expect(hero.textContent).not.toMatch(/prototipo|prototype|calendar|agenda/i);
-  for (const a of links) expect(a.getAttribute("href")).not.toMatch(/calendar\.google|\/#\//);
 }
-
-// S42 (PO 5-oct 21:25): secundario = consultoría UX (antes revisión gratis).
-const ES_LABELS: [string, string] = ["Quiero mi web en 72 h", "Consultoría UX"];
-const EN_LABELS: [string, string] = ["I want my website in 72 h", "UX consulting"];
 
 describe("serviciosHref", () => {
   it("builds HTTP URLs from BASE_URL, never hash routes", () => {
@@ -90,55 +70,52 @@ describe("serviciosHref", () => {
   });
 });
 
-describe("Home P3a — base '/' (producción)", () => {
-  it("mounts marketing hero, service cards and cómo trabajamos", () => {
+describe("Home v2 — base '/' (producción)", () => {
+  it("monta el hero con mockup y los seis bloques en orden", () => {
     const { container } = renderAt(<Home />);
     expect(container.querySelector('[data-testid="hero-mockup"]')).not.toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Tecnología para empresas.");
-    const cards = [...container.querySelectorAll("[data-card]")].map((c) => c.getAttribute("data-card"));
-    // Mismo orden PO v3 que /servicios/ (datos compartidos SERVICIOS_CARDS)
-    expect(cards).toEqual(["web-pymes", "revision-gratis", "consultoria-ux"]);
-    const audience = [...container.querySelectorAll("#home-servicios [data-card]")].map(
-      (c) => c.querySelector("[data-audience]")?.textContent
-    );
-    expect(audience).toEqual([
-      "Para emprendedores y pymes que hoy venden solo por redes sociales y necesitan una página con su marca.",
-      "Para pymes que ya tienen web, tienda o formulario y quieren saber si cualquier persona puede usarlo.",
-      "Sin precio publicado. Para pymes en Chile que necesitan ordenar un flujo o proceso digital sobre su CMS o CRM.",
-    ]);
-    expect(container.querySelector("#home-como-trabajamos")).toBeNull();
-    expect(container.querySelector("#experiencia")).toBeNull();
-    expect(container.querySelector("#quien")).toBeNull();
-    // SEM hero no se monta en la home
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("Webs y productos digitales que la gente entiende, usa y que convierten.");
+    const hero = container.querySelector("#inicio")!;
+    expect(hero.textContent).toContain("Viento Norte, consultora UX en Chile");
+    expect(hero.textContent).toContain("pymes y equipos en Chile");
+    expect(hero.textContent).toContain("Quien te atiende es quien diseña y construye");
+    const order = ["inicio", "home-pasos", "home-servicios", "home-casos", "home-logos", "home-funnel", "contacto"];
+    const found = order.map((id) => container.querySelector(`#${id}`));
+    found.forEach((el, i) => expect(el, order[i]).not.toBeNull());
+    for (let i = 1; i < found.length; i++) {
+      expect(found[i - 1]!.compareDocumentPosition(found[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, order[i]).toBeTruthy();
+    }
     expect(screen.queryByTestId("hero-agendar")).toBeNull();
+    expect(container.querySelector("#experiencias")).toBeNull();
   });
 
-  it("home cards reuse the shared SERVICIOS_CARDS data (order, eyebrow, audience, title, CTA)", () => {
+  it("tres formas de partir: misma fuente que /servicios/ (SERVICIOS_CARDS), precio «desde», sin CTA propios", () => {
     const { container } = renderAt(<Home />);
     const cards = [...container.querySelectorAll<HTMLElement>("#home-servicios [data-card]")];
     expect(cards.map((c) => c.getAttribute("data-card"))).toEqual(SERVICIOS_CARDS.map((c) => c.id));
     cards.forEach((el, i) => {
       const data = SERVICIOS_CARDS[i];
-      expect(el.textContent).toContain(data.eyebrow);
-      expect(el.querySelector("[data-audience]")?.textContent).toBe(data.audience);
       expect(el.textContent).toContain(data.title);
-      expect(el.textContent).toContain(data.cta);
+      expect(el.querySelectorAll("a")).toHaveLength(1);
+      expect(el.querySelector("button")).toBeNull();
+      expect(el.className).toContain("vn-glass");
     });
-    // Kicker PO de la revisión: "Gratis"
-    expect(SERVICIOS_CARDS[1].eyebrow).toBe("Gratis");
+    const prices = cards.map((c) => c.querySelector("[data-price]")?.textContent);
+    expect(prices).toEqual([
+      `desde ${SERVICIOS_CARDS[0].price}`,
+      SERVICIOS_CARDS[1].price,
+      SERVICIOS_CARDS[2].priceNote,
+    ]);
+    assertOptionLinks(container, "/");
   });
 
-  it("all marketing CTAs are real <a href> to /servicios/ (no /#/, no /s/)", () => {
+  it("hero: un solo CTA «Pide tu diagnóstico» con la nota de respuesta", () => {
     const { container } = renderAt(<Home />);
-    assertCtas(container, "/");
+    assertHeroCta(container, "Pide tu diagnóstico", "Respuesta en 2 días hábiles");
   });
 
-  it("hero has exactly two buttons: web 72 h (primary) and consultoría UX (secondary)", () => {
-    const { container } = renderAt(<Home />);
-    assertHeroButtons(container, "/", ES_LABELS);
-  });
-
-  it("stacks the mockup above the hero buttons (mobile source order) and keeps the desktop columns", () => {
+  it("stacks the mockup above the hero CTA (mobile source order) and keeps the desktop columns", () => {
     const { container } = renderAt(<Home />);
     const heading = screen.getByRole("heading", { level: 1 });
     const mock = container.querySelector('[data-testid="hero-mockup"]')!;
@@ -153,47 +130,28 @@ describe("Home P3a — base '/' (producción)", () => {
     expect(frame.parentElement?.className).toContain("lg:grid-cols-[1fr_1.1fr]");
   });
 
-  it("hero buttons have EN labels when language is English", () => {
+  it("EN: hero, CTA y tarjetas en inglés; «see details» lleva a /en/servicios/", () => {
     localStorage.setItem("language", "en");
     try {
       const { container } = renderAt(<Home />);
-      assertHeroButtons(container, "/", EN_LABELS);
+      assertHeroCta(container, "Request your diagnosis", "Reply within 2 business days");
+      expect(container.querySelector("#inicio")?.textContent).toContain("Viento Norte, a UX consultancy in Chile");
+      const hrefs = [...container.querySelectorAll("#home-servicios a")].map((a) => a.getAttribute("href"));
+      expect(hrefs).toEqual(["/en/servicios/#web-pymes", "/en/servicios/#revision-gratis", "/en/servicios/#consultoria-ux"]);
+      expect(container.querySelector("#home-servicios")?.textContent).toContain("from $30.000 CLP");
     } finally {
       localStorage.removeItem("language");
     }
   });
 
-  it("hero button clicks keep the home_servicios_cta event without preventing navigation", () => {
+  it("el CTA del hero lleva al formulario y registra home_servicios_cta", () => {
     const w = window as unknown as { dataLayer?: Record<string, unknown>[] };
     w.dataLayer = [];
     const { container } = renderAt(<Home />);
-    const links = [...container.querySelectorAll<HTMLAnchorElement>("#inicio a")];
-    const prevented: boolean[] = [];
-    const onDocClick = (e: Event) => {
-      prevented.push(e.defaultPrevented); // ¿el handler de la app bloqueó la navegación?
-      e.preventDefault(); // jsdom: no navegar
-    };
-    document.addEventListener("click", onDocClick);
-    try {
-      for (const a of links) fireEvent.click(a);
-    } finally {
-      document.removeEventListener("click", onDocClick);
-    }
-    expect(prevented).toEqual([false, false]);
+    fireEvent.click(container.querySelector<HTMLAnchorElement>('#inicio a[data-marketing-cta="hero-primary"]')!);
     const events = (w.dataLayer ?? []).filter((e) => e.event === "home_servicios_cta");
-    expect(events.map((e) => e.cta_id)).toEqual(["hero-primary", "hero-secondary"]);
-    expect(events.map((e) => e.link_url)).toEqual(["/servicios/#web-pymes", "/servicios/#consultoria-ux"]);
-  });
-
-  it("hero shows the S42 offer «Web en 72h · $30.000 · 50/50» first", () => {
-    const { container } = renderAt(<Home />);
-    const offer = container.querySelector("#inicio [data-hero-offer]");
-    expect(offer).not.toBeNull();
-    expect(offer).toHaveTextContent("Web en 72h · $30.000 · 50/50");
-    // Primer bloque de texto del hero (antes del H1) para quedar sin scroll en mobile
-    const hero = container.querySelector("#inicio")!;
-    const first = hero.querySelector("p, h1");
-    expect(first).toBe(offer);
+    expect(events.map((e) => e.cta_id)).toEqual(["hero-primary"]);
+    expect(events.map((e) => e.link_url)).toEqual(["#contacto"]);
   });
 
   it("hero LCP image: fetchpriority=high, eager (no lazy), intrinsic width/height", () => {
@@ -205,36 +163,20 @@ describe("Home P3a — base '/' (producción)", () => {
     expect(img.getAttribute("height")).toBe("900");
   });
 
-  it("no in-page #anchor links inside the marketing sections", () => {
-    const { container } = renderAt(<Home />);
-    for (const a of marketingCtas(container)) {
-      expect(a.getAttribute("href")?.startsWith("#")).toBe(false);
-    }
-  });
-
   it("renders branding in prod and zero data-placeholder", () => {
     const { container } = renderAt(<Home />);
     expect(container.querySelector("[data-placeholder]")).toBeNull();
     expect(container.innerHTML).not.toContain("data-placeholder");
     expect(container.querySelector("#experiencia")).toBeNull();
     expect(container.querySelector("#quien")).toBeNull();
-    expect(container.querySelector("#home-casos")).toBeNull();
     expect(container.querySelector("#especialidades")).toBeNull();
     expect(container.querySelector(".funnel-sticky-shell")).toBeNull();
     expect(container.textContent).not.toContain("El recorrido");
     expect(container.textContent).not.toContain("Monitas");
-    // «Experiencias» salió de la home (vive en /servicios/#experiencias).
     expect(container.querySelector("#experiencias")).toBeNull();
     expect(container.querySelector("#conceptos")).toBeNull();
     expect(container.querySelector("[data-concept]")).toBeNull();
     expect(container.querySelector("[data-vn-case]")).toBeNull();
-    expect(container.querySelector("#home-funnel")).not.toBeNull();
-    const details = [...container.querySelectorAll<HTMLDetailsElement>("#home-servicios details")];
-    expect(details).toHaveLength(3);
-    for (const el of details) {
-      expect(el.open).toBe(false);
-      expect(el.querySelector("summary")?.textContent).toContain("Ver el detalle");
-    }
     expect(container.innerHTML).not.toContain("Han confiado");
     expect(container.innerHTML).not.toContain("clientes VN");
     const hero = container.querySelector('[data-testid="hero-mockup"]')!;
@@ -245,20 +187,22 @@ describe("Home P3a — base '/' (producción)", () => {
   });
 });
 
-describe("Home P3a — base '/qa/' (QA)", () => {
-  it("CTAs respect /qa/ base and QA renders no placeholders (TL 9-oct)", () => {
+describe("Home v2 — base '/qa/' (QA)", () => {
+  it("enlaces respetan /qa/ y QA no muestra placeholders (TL 9-oct)", () => {
     vi.stubEnv("BASE_URL", "/qa/");
     const { container } = renderAt(<Home />);
-    assertCtas(container, "/qa/");
-    assertHeroButtons(container, "/qa/", ES_LABELS);
+    assertOptionLinks(container, "/qa/");
+    assertHeroCta(container, "Pide tu diagnóstico", "Respuesta en 2 días hábiles");
     expect(container.querySelector("[data-placeholder]")).toBeNull();
     expect(container.querySelector("[data-concept='mascotapp']")).toBeNull();
     expect(container.textContent).not.toContain("Imagen pendiente de exportar");
-    expect(container.querySelector("#home-casos")).toBeNull();
     expect(container.querySelector("#experiencias")).toBeNull();
     expect(container.querySelector("#home-funnel")).not.toBeNull();
     const heroSrc = container.querySelector('[data-testid="hero-mockup"] img')?.getAttribute("src");
     expect(heroSrc).toBe("/qa/images/consultoria/x-cms-dashboard.png");
+    for (const img of container.querySelectorAll("#home-logos img")) {
+      expect(img.getAttribute("src")?.startsWith("/qa/images/")).toBe(true);
+    }
   });
 });
 

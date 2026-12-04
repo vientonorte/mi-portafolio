@@ -33,6 +33,7 @@ import {
 import { cn } from "../../lib/utils";
 import { sitePrivacyHref, staticMobileDrawerLinks, type SiteNavLink } from "../../lib/site-nav";
 import { footer as esFooter } from "../../lib/i18n/locales/es/portfolio";
+import { footer as enFooter } from "../../lib/i18n/locales/en/portfolio";
 import { SITE_CONTACT, getContactMailtoUrl } from "../../lib/site-contact";
 import { VIENTO_NORTE_LINKS } from "../../lib/viento-norte-links";
 
@@ -89,6 +90,29 @@ const LOGO_LINK_CLASS =
 const NAV_ITEM_CLASS = "relative transition-all hover:bg-primary/10 hover:text-primary";
 const NAV_ITEM_ACTIVE_CLASS = "bg-primary/10 text-primary";
 const LOGO_ARIA = `Inicio — ${SEO_SITE.brand} · ${SEO_SITE.role}`;
+const LOGO_ARIA_EN = `Home — ${SEO_SITE.brand}`;
+
+/** Textos de la cáscara del nav (aria). La SPA usa ES; las estáticas EN pasan locale="en". */
+const SHELL_LABELS = {
+  es: {
+    nav: "Navegación principal",
+    open: "Abrir menú de navegación",
+    close: "Cerrar menú de navegación",
+    dialog: "Menú de navegación móvil",
+    menu: "Menú móvil",
+    sections: "Secciones",
+    quick: "Enlaces rápidos",
+  },
+  en: {
+    nav: "Main navigation",
+    open: "Open navigation menu",
+    close: "Close navigation menu",
+    dialog: "Mobile navigation menu",
+    menu: "Mobile menu",
+    sections: "Sections",
+    quick: "Quick links",
+  },
+} as const;
 
 /** Lockup del logo: isologo en mobile, marca completa desde sm (igual en todas las páginas). */
 function NavLogoLockup({ plate }: { plate: "default" | "floating" }) {
@@ -120,6 +144,8 @@ interface NavShellProps {
   /** Toggle de idioma desktop («🌐 ES») y mobile compacto («es»). */
   languageDesktop?: ReactNode;
   languageMobile?: ReactNode;
+  /** Idioma de los aria de la cáscara (estáticas EN). Default "es". */
+  locale?: "es" | "en";
   /** Drawer/menú mobile, dentro del header (estáticas). */
   children?: ReactNode;
 }
@@ -141,7 +167,9 @@ function NavShell({
   languageDesktop,
   languageMobile,
   children,
+  locale = "es",
 }: NavShellProps) {
+  const shell = SHELL_LABELS[locale];
   return (
     <motion.header
       variants={{
@@ -161,7 +189,7 @@ function NavShell({
     >
       <nav
         className="container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between"
-        aria-label="Navegación principal"
+        aria-label={shell.nav}
       >
         {logo}
 
@@ -174,7 +202,7 @@ function NavShell({
           </ul>
 
           <div className="flex items-center pl-6 ml-2 border-l border-border/40">
-            <ThemeToggle />
+            <ThemeToggle locale={locale} />
           </div>
 
           {languageDesktop ? (
@@ -185,13 +213,13 @@ function NavShell({
         {/* Mobile utilities — CSS .nav-mobile-only */}
         <div className="nav-mobile-only flex items-center gap-1.5 sm:gap-2 lg:hidden">
           {languageMobile}
-          <ThemeToggle className={MOBILE_HEADER_CONTROL_CLASS} />
+          <ThemeToggle locale={locale} className={MOBILE_HEADER_CONTROL_CLASS} />
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={onToggleMenu}
-            aria-label={menuOpen ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
+            aria-label={menuOpen ? shell.close : shell.open}
             aria-expanded={menuOpen}
             aria-controls={menuControlsId}
             className={cn(MOBILE_HEADER_CONTROL_CLASS, menuOpen && MOBILE_HEADER_CONTROL_ACTIVE_CLASS)}
@@ -247,7 +275,14 @@ function StaticNavigation({
   }, [isMenuOpen]);
 
   const contactHref = links.find((link) => link.id === "contacto")?.href ?? "#contacto";
-  const drawerLinks = staticMobileDrawerLinks({ contactHref });
+  const locale = languageSwitch?.currentLocale ?? "es";
+  const shell = SHELL_LABELS[locale];
+  const footerLabels = locale === "en" ? enFooter : esFooter;
+  const drawerLinks = staticMobileDrawerLinks({
+    contactHref,
+    locale,
+    serviciosHref: links.find((link) => link.id === "servicios")?.href,
+  });
   const currentPath = typeof window === "undefined" ? "" : window.location.pathname.replace(/\/+$/, "") || "/";
 
   return (
@@ -257,8 +292,9 @@ function StaticNavigation({
       menuOpen={isMenuOpen}
       onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
       menuControlsId="mobile-menu"
+      locale={locale}
       logo={
-        <a href={homeHref} className={LOGO_LINK_CLASS} aria-label={LOGO_ARIA}>
+        <a href={homeHref} className={LOGO_LINK_CLASS} aria-label={locale === "en" ? LOGO_ARIA_EN : LOGO_ARIA}>
           <NavLogoLockup plate="default" />
         </a>
       }
@@ -308,19 +344,19 @@ function StaticNavigation({
         }}
         sections={[]}
         onSection={() => {}}
-        sectionsLabel="Secciones"
-        quickLinksLabel="Enlaces rápidos"
+        sectionsLabel={shell.sections}
+        quickLinksLabel={shell.quick}
         footerItems={[
-          { id: "contact", label: esFooter.contact, href: getContactMailtoUrl(), kind: "href" },
-          { id: "linkedin", label: esFooter.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
-          { id: "privacy", label: esFooter.privacy, href: sitePrivacyHref(), kind: "href" },
-          { id: "uxtools", label: esFooter.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
+          { id: "contact", label: footerLabels.contact, href: getContactMailtoUrl(), kind: "href" },
+          { id: "linkedin", label: footerLabels.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
+          { id: "privacy", label: footerLabels.privacy, href: sitePrivacyHref(), kind: "href" },
+          { id: "uxtools", label: footerLabels.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
         ]}
         onSpa={() => {
           setIsMenuOpen(false);
         }}
-        dialogLabel="Menú de navegación móvil"
-        menuLabel="Menú móvil"
+        dialogLabel={shell.dialog}
+        menuLabel={shell.menu}
       />
     </>
   );

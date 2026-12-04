@@ -12,42 +12,82 @@ import { track } from "../lib/track";
 import { ctaClickFromTarget } from "./servicios-cta";
 import {
   HeroWithMockup,
+  LogoWall,
   ServiceCards,
   SECTION_TITLE_CLASS,
 } from "../components/marketing";
+import { GLASS_PRESS_CLASS } from "../components/ui/glass";
+import { minimalNavLinks, siteServiciosHref } from "../lib/site-nav";
+import { staticHref, staticLanguageSwitch, type StaticLocaleProps } from "../lib/static-locale";
 import {
   CONTACT_EMAIL,
   PRIMARY_CTA_CLASS,
   SERVICIOS_CARDS,
+  SERVICIOS_FORM,
   SERVICIOS_HERO,
   SERVICIOS_IMAGES,
+  SERVICIOS_UI,
   type ServiciosIntent,
   type ServiciosIntentValue,
 } from "./servicios-content";
 import { CONTACT_RESPONSE_SLA } from "../components/molecules/PrivacyNotice";
+import {
+  CONTACT_LEAD_EN,
+  SERVICIOS_CARDS_EN,
+  SERVICIOS_FORM_EN,
+  SERVICIOS_HERO_EN,
+  SERVICIOS_IMAGE_ALT_EN,
+  SERVICIOS_UI_EN,
+} from "./servicios-content.en";
+
+/** Contenido por idioma (misma forma en servicios-content.ts y servicios-content.en.ts). */
+function serviciosLocaleContent(locale: "es" | "en") {
+  if (locale === "en") {
+    return { hero: SERVICIOS_HERO_EN, cards: SERVICIOS_CARDS_EN, ui: SERVICIOS_UI_EN, contactLead: CONTACT_LEAD_EN };
+  }
+  return {
+    hero: SERVICIOS_HERO,
+    cards: SERVICIOS_CARDS,
+    ui: SERVICIOS_UI,
+    contactLead: `${CONTACT_RESPONSE_SLA}. ${SERVICIOS_UI.contactLead}`,
+  };
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function ServiciosPage() {
+export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
+  const content = serviciosLocaleContent(locale);
+  const { hero, cards, ui } = content;
+  const intentLabels = (locale === "en" ? SERVICIOS_FORM_EN : SERVICIOS_FORM).intentLabels;
+  const base = import.meta.env.BASE_URL || "/";
+  const languageSwitch = staticLanguageSwitch("/servicios/", locale, base);
+  const navLinks =
+    locale === "en"
+      ? minimalNavLinks({
+          contactHref: `${staticHref("/servicios/", "en", base)}#contacto`,
+          locale: "en",
+          serviciosHref: staticHref("/servicios/", "en", base),
+        })
+      : serviciosNavLinks();
   const [intent, setIntent] = useState<ServiciosIntentValue>("");
   const [announcement, setAnnouncement] = useState("");
   const hash = useLocationHash();
 
   useEffect(() => {
-    const card = SERVICIOS_CARDS.find((item) => item.id === hash);
+    const card = cards.find((item) => item.id === hash);
     if (!card) return;
     // Preexistente: el ancla /servicios/#<id> rellena el formulario. Fuera de este cambio de SLA.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIntent(card.intent);
-    setAnnouncement(`Opción seleccionada en el formulario: ${card.intent}.`);
-  }, [hash]);
+    setAnnouncement(ui.selectedAnnouncement(intentLabels[card.intent]));
+  }, [hash, cards, ui, intentLabels]);
 
   const chooseIntent = useCallback((e: MouseEvent<HTMLAnchorElement>, next: ServiciosIntent) => {
     e.preventDefault();
     setIntent(next);
-    setAnnouncement(`Opción seleccionada en el formulario: ${next}.`);
+    setAnnouncement(ui.selectedAnnouncement(intentLabels[next]));
     const target = document.getElementById("contacto");
     target?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
     try {
@@ -57,19 +97,25 @@ export function ServiciosPage() {
     }
     const firstField = target?.querySelector<HTMLInputElement>("input[name='nombre']");
     firstField?.focus({ preventScroll: true });
-  }, []);
+  }, [ui, intentLabels]);
 
   return (
     <>
       <a href="#main" className="skip-link">
-        Ir al contenido principal
+        {ui.skipLink}
       </a>
-      <Navigation staticLinks={serviciosNavLinks()} staticHomeHref={homeHref()} staticEnglishHref={homeHref()} />
+      <Navigation
+        staticLinks={navLinks}
+        staticHomeHref={homeHref()}
+        staticEnglishHref={homeHref()}
+        staticLanguageSwitch={languageSwitch}
+      />
       <main
         id="main"
         tabIndex={-1}
         className="pt-[var(--header-height)]"
         data-page="servicios"
+        data-locale={locale}
         onClickCapture={(e) => {
           const cta = ctaClickFromTarget(e.target);
           if (cta) track("cta_click", cta);
@@ -78,24 +124,31 @@ export function ServiciosPage() {
         <HeroWithMockup
           id="inicio"
           headingId="servicios-hero-heading"
-          badge={SERVICIOS_HERO.badge}
-          eyebrow={SERVICIOS_HERO.eyebrow}
-          title={SERVICIOS_HERO.title}
-          subtitle={SERVICIOS_HERO.audience}
-          desktopImage={SERVICIOS_IMAGES.ejemplo}
-          addressBar="ejemplo · tu web"
-          caption="Ejemplo · sitio de una pyme"
+          badge={hero.badge}
+          eyebrow={hero.eyebrow}
+          title={hero.title}
+          subtitle={hero.audience}
+          desktopImage={
+            locale === "en"
+              ? { ...SERVICIOS_IMAGES.ejemplo, alt: SERVICIOS_IMAGE_ALT_EN.ejemplo }
+              : SERVICIOS_IMAGES.ejemplo
+          }
+          addressBar={ui.heroAddressBar}
+          caption={ui.heroImageCaption}
           actions={
             <>
-              <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, "px-8")}>
-                <a href="#contacto">{SERVICIOS_HERO.ctaPrimary}</a>
+              <Button asChild size="lg" className={cn(PRIMARY_CTA_CLASS, GLASS_PRESS_CLASS, "px-8")}>
+                <a href="#contacto">{hero.ctaPrimary}</a>
               </Button>
               <Button asChild variant="link" className="min-h-[44px] px-0 text-white/75 hover:text-[#E8E5DF]">
-                <a href="#opciones">{SERVICIOS_HERO.ctaSecondary}</a>
+                <a href="#opciones">{hero.ctaSecondary}</a>
               </Button>
             </>
           }
         />
+
+        {/* Logos del canon justo bajo el pliegue (PO 4-dic). Mismo componente que la home. */}
+        <LogoWall id="servicios-logos" heading={ui.logosHeading} note={ui.logosNote} className="border-b border-border/40" />
 
         <section
           id="opciones"
@@ -104,14 +157,14 @@ export function ServiciosPage() {
         >
           <div className="container mx-auto max-w-6xl px-4">
             <h2 id="opciones-heading" className={SECTION_TITLE_CLASS}>
-              Tres formas de partir
+              {ui.optionsHeading}
             </h2>
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              Estrena tu web, parte gratis revisando un flujo o conversemos un proyecto a tu medida.
-            </p>
+            <p className="mt-2 max-w-2xl text-base text-muted-foreground">{ui.optionsLead}</p>
             <ServiceCards
-              cards={SERVICIOS_CARDS}
-              ctaClassName={PRIMARY_CTA_CLASS}
+              cards={cards}
+              labels={ui.cards}
+              glass
+              ctaClassName={cn(PRIMARY_CTA_CLASS, GLASS_PRESS_CLASS)}
               onChoose={(e, card) => {
                 // landing_path del lead = /servicios/#<ancla de la tarjeta> (QA 13-oct).
                 recordEntryAnchor(`#${card.id}`);
@@ -121,7 +174,8 @@ export function ServiciosPage() {
           </div>
         </section>
 
-        <ServiciosCasos />
+        {/* Experiencias (casos con fichas en español) solo en ES. */}
+        {locale === "es" ? <ServiciosCasos /> : null}
 
         <section
           id="contacto"
@@ -130,16 +184,19 @@ export function ServiciosPage() {
         >
           <div className="container mx-auto max-w-3xl px-4">
             <h2 id="contacto-heading" className={SECTION_TITLE_CLASS}>
-              Cuéntanos qué necesitas
+              {ui.contactHeading}
             </h2>
-            <p className="mt-2 text-base text-muted-foreground">
-              {CONTACT_RESPONSE_SLA}. Sin compromiso.
-            </p>
+            <p className="mt-2 text-base text-muted-foreground">{content.contactLead}</p>
             <div className="mt-8 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8">
-              <ServiciosContactForm intent={intent} onIntentChange={setIntent} announcement={announcement} />
+              <ServiciosContactForm
+                intent={intent}
+                onIntentChange={setIntent}
+                announcement={announcement}
+                locale={locale}
+              />
             </div>
             <p className="mt-6 text-sm text-muted-foreground">
-              ¿Prefieres el correo? Escríbenos a{" "}
+              {ui.emailLead}{" "}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="font-medium text-foreground underline underline-offset-2 hover:text-primary"
@@ -151,7 +208,7 @@ export function ServiciosPage() {
           </div>
         </section>
       </main>
-      <Footer variant="contact-only" />
+      <Footer variant="contact-only" locale={locale} />
     </>
   );
 }

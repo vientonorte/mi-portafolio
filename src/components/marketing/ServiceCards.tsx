@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 import { DeviceMockup } from "../molecules/DeviceMockup";
 import { assetUrl } from "./marketing-env";
 import { PendingSlot } from "./PendingSlot";
+import { GlassCard } from "../ui/glass";
 import type { MarketingImage } from "./ResponsiveImage";
 
 export type ServiceCardThumbnail =
@@ -33,8 +34,28 @@ export interface ServiceCardData {
   thumbnail?: ServiceCardThumbnail;
 }
 
+/** Textos fijos de la tarjeta (ES por defecto; /en/servicios/ pasa los EN). */
+export interface ServiceCardsLabels {
+  selected: string;
+  detail: string;
+  forWhom: string;
+  includes: string;
+  price: string;
+}
+
+export const SERVICE_CARDS_LABELS_ES: ServiceCardsLabels = {
+  selected: "Seleccionado",
+  detail: "Ver el detalle",
+  forWhom: "Para quién",
+  includes: "Qué incluye",
+  price: "Precio",
+};
+
 export interface ServiceCardsProps {
   cards: ServiceCardData[];
+  labels?: ServiceCardsLabels;
+  /** Superficie liquid glass (src/components/ui/glass.tsx) + reveal al hacer scroll. */
+  glass?: boolean;
   /** Clase del botón principal (gradiente de marca). */
   ctaClassName?: string;
   onChoose?: (e: MouseEvent<HTMLAnchorElement>, card: ServiceCardData) => void;
@@ -80,7 +101,14 @@ function CardDetail({
   );
 }
 
-export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicios-cards" }: ServiceCardsProps) {
+export function ServiceCards({
+  cards,
+  ctaClassName,
+  onChoose,
+  testId = "servicios-cards",
+  labels = SERVICE_CARDS_LABELS_ES,
+  glass = false,
+}: ServiceCardsProps) {
   const hash = useLocationHash();
   const hashSelectsCard = cards.some((card) => card.id === hash);
   return (
@@ -93,11 +121,15 @@ export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicio
         const selected = hash === card.id;
         return (
           <li key={card.id} id={card.id} data-card={card.id} className="scroll-mt-[calc(var(--header-height)+0.75rem)]">
-            <article
+            <GlassCard
+              as="article"
+              glass={glass}
+              reveal={glass}
               className={cn(
                 "flex h-full flex-col gap-5 rounded-xl border bg-card p-6 text-card-foreground shadow-sm",
                 selected ? "border-primary ring-2 ring-primary/40" : "border-border"
               )}
+              data-glass={glass ? "true" : undefined}
               aria-labelledby={`${card.id}-title`}
               aria-current={selected ? "true" : undefined}
               data-selected={selected ? "true" : undefined}
@@ -106,7 +138,7 @@ export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicio
               <div className="space-y-2">
                 {selected ? (
                   <p data-selected-label className="text-sm font-semibold text-primary">
-                    Seleccionado
+                    {labels.selected}
                   </p>
                 ) : null}
                 <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
@@ -126,15 +158,15 @@ export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicio
               </div>
               <CardDetail selected={selected} forceClosed={hashSelectsCard && !selected}>
                 <summary className="min-h-11 cursor-pointer list-none text-sm font-semibold text-foreground underline underline-offset-4 marker:content-none [&::-webkit-details-marker]:hidden">
-                  Ver el detalle
+                  {labels.detail}
                 </summary>
                 <div className="mt-3 space-y-4">
                   <div>
-                    <h4 className="text-sm font-semibold text-foreground">Para quién</h4>
+                    <h4 className="text-sm font-semibold text-foreground">{labels.forWhom}</h4>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{card.forWhom}</p>
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-foreground">Qué incluye</h4>
+                    <h4 className="text-sm font-semibold text-foreground">{labels.includes}</h4>
                     <ul className="mt-2 space-y-2">
                       {card.includes.map((item) => (
                         <li key={item} className="flex gap-2 text-sm leading-relaxed text-foreground">
@@ -152,7 +184,7 @@ export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicio
               <div className="mt-auto space-y-4 border-t border-border/60 pt-4">
                 {card.price ? (
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Precio</p>
+                    <p className="text-sm font-semibold text-foreground">{labels.price}</p>
                     <p className="text-2xl font-bold tracking-tight text-foreground" data-price>
                       {card.price}
                     </p>
@@ -178,7 +210,7 @@ export function ServiceCards({ cards, ctaClassName, onChoose, testId = "servicio
                   </a>
                 </Button>
               </div>
-            </article>
+            </GlassCard>
           </li>
         );
       })}

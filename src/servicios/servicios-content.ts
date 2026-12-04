@@ -79,6 +79,9 @@ export const SERVICIOS_IMAGES = {
   },
 } satisfies Record<string, MarketingImage>;
 
+/** Plazo publicado de la web pyme. Lo leen la tarjeta y el paso «Entrega» de la home. */
+export const WEB_PYMES_DELIVERY = "72 horas hábiles";
+
 export interface ServicioCard extends ServiceCardData {
   intent: ServiciosIntent;
 }
@@ -109,7 +112,7 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
       "Una página: quién eres, qué ofreces y cómo contactarte.",
       "Tu logo, colores y textos; no una plantilla genérica.",
       "Formulario de contacto y diseño adaptado al celular.",
-      "1 ronda de cambios. Lista en 72 horas hábiles.",
+      `1 ronda de cambios. Lista en ${WEB_PYMES_DELIVERY}.`,
     ],
     price: "$30.000 CLP",
     priceNote:
@@ -262,6 +265,78 @@ export const SERVICIOS_STEPS = {
     },
   ],
 } as const;
+
+/**
+ * Textos fijos de la página y del formulario (ES publicado). servicios-content.en.ts tiene la
+ * misma forma. Los valores de intent (SERVICIOS_INTENTS) no se traducen: van al worker y a
+ * generate_lead tal cual; solo cambia la etiqueta visible (intentLabels).
+ */
+export const SERVICIOS_UI = {
+  skipLink: "Ir al contenido principal",
+  optionsHeading: "Tres formas de partir",
+  optionsLead: "Estrena tu web, parte gratis revisando un flujo o conversemos un proyecto a tu medida.",
+  logosHeading: "Experiencia de Rö",
+  logosNote: "Empresas donde Rö trabajó antes de Viento Norte. No son clientes de Viento Norte.",
+  contactHeading: "Cuéntanos qué necesitas",
+  contactLead: "Sin compromiso.",
+  emailLead: "¿Prefieres el correo? Escríbenos a",
+  selectedAnnouncement: (intent: string) => `Opción seleccionada en el formulario: ${intent}.`,
+  cards: {
+    selected: "Seleccionado",
+    detail: "Ver el detalle",
+    forWhom: "Para quién",
+    includes: "Qué incluye",
+    price: "Precio",
+  },
+  heroImageCaption: "Ejemplo · sitio de una pyme",
+  heroAddressBar: "ejemplo · tu web",
+} as const;
+
+export const SERVICIOS_FORM = {
+  requiredNote: "Los campos con * son obligatorios.",
+  name: "Nombre *",
+  email: "Correo *",
+  company: "Empresa",
+  optional: "(opcional)",
+  intentLegend: "¿Qué te gustaría conversar? *",
+  intentLabels: {
+    "Web nueva": "Web nueva",
+    "Revisión gratis de un flujo": "Revisión gratis de un flujo",
+    "Consultoría UX": "Consultoría UX",
+    "Otro servicio digital": "Otro servicio digital",
+  } as Record<ServiciosIntent, string>,
+  detail: "Cuéntanos más *",
+  detailHint: "Qué hace tu negocio y qué te gustaría resolver (mínimo 10 caracteres).",
+  honeypot: "No completar",
+  consent: "Acepto que Viento Norte me contacte por esta solicitud. *",
+  submit: "Enviar mensaje",
+  sending: "Enviando…",
+  statusSending: "Enviando tu mensaje…",
+  statusInvalid: "Revisa los campos marcados antes de enviar.",
+  statusError: (email: string) => `No pudimos enviar el mensaje. Intenta de nuevo o escríbenos a ${email}.`,
+  errors: {
+    nombre: "Escribe tu nombre (mínimo 2 caracteres).",
+    correo: "Escribe un correo válido, por ejemplo nombre@empresa.cl.",
+    intent: "Elige qué necesitas.",
+    detalle: "Cuéntanos un poco más (mínimo 10 caracteres).",
+    consent: "Para enviar, acepta que te contactemos por esta solicitud.",
+  },
+} as const;
+
+export type ServiciosFormCopy = {
+  [K in keyof typeof SERVICIOS_FORM]: (typeof SERVICIOS_FORM)[K] extends (...a: infer A) => string
+    ? (...a: A) => string
+    : (typeof SERVICIOS_FORM)[K] extends Record<string, string>
+      ? { [P in keyof (typeof SERVICIOS_FORM)[K]]: string }
+      : string;
+};
+export type ServiciosUiCopy = {
+  [K in keyof typeof SERVICIOS_UI]: (typeof SERVICIOS_UI)[K] extends (...a: infer A) => string
+    ? (...a: A) => string
+    : (typeof SERVICIOS_UI)[K] extends Record<string, string>
+      ? { [P in keyof (typeof SERVICIOS_UI)[K]]: string }
+      : string;
+};
 
 export const SERVICIOS_SEO = {
   title: "Servicios para pymes · Viento Norte",

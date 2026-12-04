@@ -178,7 +178,17 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     for (const id of ["experiencia-ro", "experiencia", "quien", "como-trabajamos"]) {
       expect(doc.getElementById(id), id).toBeNull();
     }
-    const text = doc.body.textContent ?? "";
+    // PO 4-dic: la única «Experiencia de Rö» de /servicios/ es el LogoWall bajo el hero (Transvip,
+    // Karri, Claro), rotulado como experiencia de Rö y no como clientes VN.
+    const logos = doc.getElementById("servicios-logos");
+    expect(logos?.textContent).toContain("Experiencia de Rö");
+    expect(logos?.textContent).toContain("No son clientes de Viento Norte");
+    expect([...(logos?.querySelectorAll("[data-logo]") ?? [])].map((li) => li.getAttribute("data-logo"))).toEqual([
+      "Transvip",
+      "Karri",
+      "Claro",
+    ]);
+    const text = (doc.body.textContent ?? "").replace(logos?.textContent ?? "", "");
     expect(text).not.toContain("Experiencia de Rö");
     expect(text).not.toContain("Quién está detrás");
     expect(text).not.toContain("Cómo trabajamos");

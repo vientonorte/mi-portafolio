@@ -3,7 +3,11 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { cn } from "../lib/utils";
-import { CONTACT_SUCCESS_MESSAGE, PrivacyNotice } from "../components/molecules/PrivacyNotice";
+import {
+  CONTACT_SUCCESS_MESSAGE,
+  CONTACT_SUCCESS_MESSAGE_EN,
+  PrivacyNotice,
+} from "../components/molecules/PrivacyNotice";
 import { track } from "../lib/track";
 import { trackFormLead } from "../lib/form-lead";
 import {
@@ -16,10 +20,13 @@ import {
   CONTACT_EMAIL,
   CONTACT_ENDPOINT,
   PRIMARY_CTA_CLASS,
+  SERVICIOS_FORM,
   SERVICIOS_INTENTS,
   SERVICIOS_SOURCE,
   type ServiciosIntentValue,
 } from "./servicios-content";
+import { SERVICIOS_FORM_EN } from "./servicios-content.en";
+import { GLASS_PRESS_CLASS } from "../components/ui/glass";
 
 type Status = { kind: "idle" | "sending" | "ok" | "error"; text: string };
 
@@ -32,6 +39,8 @@ interface Props {
   source?: string;
   /** Clase del botón enviar (rubros usan el gradiente AA). */
   ctaClassName?: string;
+  /** /en/servicios/: etiquetas EN. Los valores de intent y form_id no cambian. */
+  locale?: "es" | "en";
 }
 
 const FIELD_ORDER = ["nombre", "correo", "intent", "detalle", "consent"] as const;
@@ -42,7 +51,9 @@ export function ServiciosContactForm({
   announcement,
   source = SERVICIOS_SOURCE,
   ctaClassName = PRIMARY_CTA_CLASS,
+  locale = "es",
 }: Props) {
+  const copy = locale === "en" ? SERVICIOS_FORM_EN : SERVICIOS_FORM;
   const uid = useId();
   const ids = {
     nombre: `${uid}-nombre`,
@@ -82,15 +93,15 @@ export function ServiciosContactForm({
     if (status.kind === "sending") return;
     const form = e.currentTarget;
     const values = readValues(form);
-    const nextErrors = validateServiciosContact(values);
+    const nextErrors = validateServiciosContact(values, copy.errors);
     setErrors(nextErrors);
     const firstInvalid = FIELD_ORDER.find((k) => nextErrors[k]);
     if (firstInvalid) {
-      setStatus({ kind: "error", text: "Revisa los campos marcados antes de enviar." });
+      setStatus({ kind: "error", text: copy.statusInvalid });
       document.getElementById(ids[firstInvalid])?.focus();
       return;
     }
-    setStatus({ kind: "sending", text: "Enviando tu mensaje…" });
+    setStatus({ kind: "sending", text: copy.statusSending });
     try {
       const res = await fetch(CONTACT_ENDPOINT, {
         method: "POST",
@@ -111,13 +122,13 @@ export function ServiciosContactForm({
       onIntentChange("");
       setStatus({
         kind: "ok",
-        text: CONTACT_SUCCESS_MESSAGE,
+        text: locale === "en" ? CONTACT_SUCCESS_MESSAGE_EN : CONTACT_SUCCESS_MESSAGE,
       });
     } catch {
       track("form_submit", { status: "error" });
       setStatus({
         kind: "error",
-        text: `No pudimos enviar el mensaje. Intenta de nuevo o escríbenos a ${CONTACT_EMAIL}.`,
+        text: copy.statusError(CONTACT_EMAIL),
       });
     }
   };
@@ -148,13 +159,13 @@ export function ServiciosContactForm({
     >
       <input type="hidden" name="source" value={source} />
       <p id={`${uid}-required-note`} className="text-sm text-muted-foreground">
-        Los campos con * son obligatorios.
+        {copy.requiredNote}
       </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor={ids.nombre} className={labelClass}>
-            Nombre *
+            {copy.name}
           </label>
           <Input {...fieldProps("nombre")} autoComplete="name" required className={controlClass} />
           {errors.nombre && (
@@ -165,7 +176,7 @@ export function ServiciosContactForm({
         </div>
         <div>
           <label htmlFor={ids.correo} className={labelClass}>
-            Correo *
+            {copy.email}
           </label>
           <Input
             {...fieldProps("correo")}
@@ -185,7 +196,7 @@ export function ServiciosContactForm({
 
       <div>
         <label htmlFor={ids.empresa} className={labelClass}>
-          Empresa <span className="font-normal text-muted-foreground">(opcional)</span>
+          {copy.company} <span className="font-normal text-muted-foreground">{copy.optional}</span>
         </label>
         <Input id={ids.empresa} name="empresa" autoComplete="organization" className={controlClass} />
       </div>
@@ -198,7 +209,7 @@ export function ServiciosContactForm({
         aria-describedby={intentError ? errorId("intent") : undefined}
         className="min-w-0 space-y-2 rounded-md focus:outline-2 focus:outline-offset-2 focus:outline-primary"
       >
-        <legend className={labelClass}>¿Qué te gustaría conversar? *</legend>
+        <legend className={labelClass}>{copy.intentLegend}</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {SERVICIOS_INTENTS.map((opt) => {
             const selected = intent === opt;
@@ -221,7 +232,7 @@ export function ServiciosContactForm({
                   onChange={() => onIntentChange(opt)}
                   className="sr-only"
                 />
-                {opt}
+                {copy.intentLabels[opt]}
               </label>
             );
           })}
@@ -235,10 +246,10 @@ export function ServiciosContactForm({
 
       <div>
         <label htmlFor={ids.detalle} className={labelClass}>
-          Cuéntanos más *
+          {copy.detail}
         </label>
         <p id={`${ids.detalle}-hint`} className="mt-1 text-sm text-muted-foreground">
-          Qué hace tu negocio y qué te gustaría resolver (mínimo 10 caracteres).
+          {copy.detailHint}
         </p>
         <Textarea
           {...fieldProps("detalle")}
@@ -257,7 +268,7 @@ export function ServiciosContactForm({
 
       {/* Honeypot: invisible para personas, visible para bots */}
       <div className="sr-only" aria-hidden="true">
-        <label htmlFor={ids.gotcha}>No completar</label>
+        <label htmlFor={ids.gotcha}>{copy.honeypot}</label>
         <input id={ids.gotcha} name="_gotcha" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
@@ -273,7 +284,7 @@ export function ServiciosContactForm({
             className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[color:var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <label htmlFor={ids.consent} className="text-sm leading-snug text-foreground">
-            Acepto que Viento Norte me contacte por esta solicitud. *
+            {copy.consent}
           </label>
         </div>
         {errors.consent && (
@@ -287,12 +298,12 @@ export function ServiciosContactForm({
         type="submit"
         size="lg"
         disabled={status.kind === "sending"}
-        className={cn(ctaClassName, "w-full px-8 sm:w-auto")}
+        className={cn(ctaClassName, GLASS_PRESS_CLASS, "w-full px-8 sm:w-auto")}
       >
-        {status.kind === "sending" ? "Enviando…" : "Enviar mensaje"}
+        {status.kind === "sending" ? copy.sending : copy.submit}
       </Button>
 
-      <PrivacyNotice />
+      <PrivacyNotice locale={locale} />
 
       <p
         role="status"

@@ -4,7 +4,7 @@
  * Llamado desde vite.config.ts (plugin vn-prerender-servicios, closeBundle).
  *
  * 1. vite build --ssr con dos entradas (mismo config/base/aliases):
- *    - src/servicios/entry-server.tsx → /servicios/ (índice, #277)
+ *    - src/servicios/entry-server.tsx → /servicios/ (índice, #277) y /en/servicios/ (locale "en")
  *    - src/rubros/entry-server.tsx    → /servicios/<slug>/ por cada entrada de src/data/rubros.json (P4)
  *    - src/noticias/entry-server.tsx  → /noticias/ (S42 v3, ediciones de src/data/news-editions.json)
  *    - src/noticia/entry-server.tsx   → /noticias/<slug>/ por edición de news-editions.json
@@ -266,14 +266,17 @@ export async function prerenderServicios({ root, outDir, base }) {
       console.log(`[prerender-servicios] ${path.relative(root, targetPath)} (${app.length} bytes, base ${base})`);
     };
 
-    // /servicios/ (índice)
+    // /servicios/ (índice) y /en/servicios/: mismo shell y mismo entry, con locale
+    // (src/lib/static-locale.ts: <html lang>, canonical propio y hreflang es/en/x-default).
     const servicios = await load('servicios');
-    const appHtml = servicios.render();
     const html = fs.readFileSync(target, 'utf8');
     if (!html.includes(OUTLET)) {
       throw new Error('[prerender-servicios] dist/servicios/index.html sin <!--ssr-outlet-->');
     }
-    publish(target, html, appHtml);
+    const enTarget = path.join(outDir, 'en', 'servicios', 'index.html');
+    fs.mkdirSync(path.dirname(enTarget), { recursive: true });
+    publish(enTarget, servicios.localizeServiciosShell(html, 'en'), servicios.render({ locale: 'en' }));
+    publish(target, servicios.localizeServiciosShell(html, 'es'), servicios.render({ locale: 'es' }));
 
     // /noticias/ (índice estático de ediciones existentes)
     const noticiasTarget = path.join(outDir, 'noticias', 'index.html');

@@ -152,7 +152,7 @@ export interface StaticLanguageSwitch {
   currentLocale: StaticLocale;
   href: string;
   hrefLang: StaticLocale;
-  /** Texto visible del toggle: el idioma actual en minúsculas, como en la home. */
+  /** Texto visible del toggle: el idioma actual en minúsculas, como en la home. aria-label en el idioma de la página. */
   label: string;
   ariaLabel: string;
 }
@@ -176,8 +176,8 @@ export function staticLanguageSwitch(
         ? "Cambiar a English"
         : "Cambiar a English (página de inicio)"
       : bilingual
-        ? "Cambiar a español"
-        : "Cambiar a español (página de inicio)";
+        ? "Switch to Spanish (español)"
+        : "Switch to Spanish (español, home page)";
   return { targetLocale, currentLocale: locale, href, hrefLang: targetLocale, label: locale, ariaLabel };
 }
 

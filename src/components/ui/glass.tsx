@@ -82,22 +82,32 @@ export type GlassCardProps = HTMLAttributes<HTMLElement> & {
   as?: ElementType;
   /** Reveal suave al hacer scroll. */
   reveal?: boolean;
+  /** false = elemento normal, sin vidrio ni brillo (para activar el estilo por prop). */
+  glass?: boolean;
   children?: ReactNode;
   [dataAttr: `data-${string}`]: string | number | boolean | undefined;
 };
 
 /** Superficie liquid glass (tarjetas de pasos, formas de partir, casos…). */
-export function GlassCard({ as = "div", reveal = false, className, onPointerMove, children, ...rest }: GlassCardProps) {
-  const ref = useReveal<HTMLElement>(reveal);
+export function GlassCard({
+  as = "div",
+  reveal = false,
+  glass = true,
+  className,
+  onPointerMove,
+  children,
+  ...rest
+}: GlassCardProps) {
+  const ref = useReveal<HTMLElement>(glass && reveal);
   const glow = useGlassPointer<HTMLElement>();
   return createElement(
     as,
     {
       ...rest,
       ref,
-      className: cn(GLASS_CLASS, className),
+      className: cn(glass && GLASS_CLASS, className),
       onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
-        glow(e);
+        if (glass) glow(e);
         onPointerMove?.(e);
       },
     },
