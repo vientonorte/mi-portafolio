@@ -189,6 +189,8 @@
               contacto: path.resolve(__dirname, 'contacto/index.html'),
               // /privacidad/: política prerenderizada; #/privacy redirige aquí.
               privacidad: path.resolve(__dirname, 'privacidad/index.html'),
+              // /campo/: landing de Campo (SEO/SEM), prerenderizada (scripts/prerender-servicios.mjs).
+              campo: path.resolve(__dirname, 'campo/index.html'),
               // Plantilla de rubros (P4): no se publica tal cual. scripts/prerender-servicios.mjs genera
               // dist/servicios/<slug>/index.html por entrada de src/data/rubros.json y borra dist/rubros/.
               rubros: path.resolve(__dirname, 'rubros/index.html'),

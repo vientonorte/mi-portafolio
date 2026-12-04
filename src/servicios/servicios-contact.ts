@@ -6,7 +6,6 @@ import {
   type ServiciosFormCopy,
   type ServiciosIntentValue,
 } from "./servicios-content";
-
 export interface ServiciosContactValues {
   nombre: string;
   correo: string;
@@ -25,13 +24,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function validateServiciosContact(
   v: ServiciosContactValues,
   messages: ServiciosFormCopy["errors"] = SERVICIOS_FORM.errors,
+  /** Opciones válidas de la línea. Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents: readonly string[] = SERVICIOS_INTENTS,
 ): ServiciosFieldErrors {
   const errors: ServiciosFieldErrors = {};
   if (v.nombre.trim().length < 2) errors.nombre = messages.nombre;
   if (!EMAIL_RE.test(v.correo.trim()) || v.correo.trim().length > 254) {
     errors.correo = messages.correo;
   }
-  if (!(SERVICIOS_INTENTS as readonly string[]).includes(v.intent)) {
+  if (!intents.includes(v.intent)) {
     errors.intent = messages.intent;
   }
   if (v.detalle.trim().length < 10) {
@@ -53,6 +54,8 @@ export function buildServiciosPayload(
   touch?: FirstTouch | null,
   /** H2 · epoch ms del montaje del formulario (tiempo mínimo de llenado en el worker). */
   formStartedAt?: number,
+  /** Idioma de la página (el worker lo usa para el correo de confirmación). */
+  language: "es" | "en" = "es",
 ) {
   const empresa = v.empresa.trim();
   const message = [empresa ? `Empresa: ${empresa}` : "Empresa: (no indicada)", "", v.detalle.trim()].join("\n");
@@ -63,7 +66,7 @@ export function buildServiciosPayload(
     consent: v.consent === true,
     source: source.slice(0, 40),
     intent: v.intent.slice(0, 80),
-    language: "es" as const,
+    language,
     _gotcha: v.gotcha,
     // H2 · siempre viaja (el worker rechaza si falta, es 0 o < 3 s).
     formStartedAt,

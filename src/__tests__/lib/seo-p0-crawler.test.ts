@@ -75,7 +75,11 @@ describe("SEO P0 · sitemap HTTP only (canon 2026-09-27)", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect([...locs].sort()).toEqual([
       "https://vientonorte.io/",
+      "https://vientonorte.io/campo/",
+      "https://vientonorte.io/casos/mobiliario-edu/",
       "https://vientonorte.io/contacto/",
+      "https://vientonorte.io/en/campo/",
+      "https://vientonorte.io/en/servicios/",
       "https://vientonorte.io/nosotros/",
       "https://vientonorte.io/noticias/",
       "https://vientonorte.io/noticias/accesibilidad-transvip/",
