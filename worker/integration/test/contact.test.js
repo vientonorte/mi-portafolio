@@ -107,7 +107,7 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
     expect(await readCollection('vn:leads')).toHaveLength(1);
   });
 
-  it('con GA4_MP_API_SECRET manda generate_lead con las UTMs (GA4 MP mockeado)', async () => {
+  it('con GA4_MP_API_SECRET manda lead_server (no generate_lead) con las UTMs (GA4 MP mockeado)', async () => {
     const { calls } = mockOutbound();
     const res = await call('/api/contact', {
       method: 'POST',
@@ -119,7 +119,7 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
     expect(mp).toBeTruthy();
     expect(mp.url).toContain('measurement_id=G-TEST000000');
     expect(mp.body.events[0]).toMatchObject({
-      name: 'generate_lead',
+      name: 'lead_server',
       params: {
         channel: 'contact',
         utm_source: 'linkedin',
@@ -127,6 +127,8 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
         utm_campaign: 's41-web-pymes',
       },
     });
+    // Dedupe: el nombre generate_lead es solo del navegador (dataLayer); el servidor no lo repite.
+    expect(mp.body.events.map((e) => e.name)).not.toContain('generate_lead');
   });
 
   it.each([
