@@ -32,6 +32,8 @@ interface Props {
   source?: string;
   /** Clase del botón enviar (rubros usan el gradiente AA). */
   ctaClassName?: string;
+  /** Opciones de «¿Qué te gustaría conversar?». Default: las de /servicios/; /campo/ pasa CAMPO_INTENTS. */
+  intents?: readonly ServiciosIntentValue[];
 }
 
 const FIELD_ORDER = ["nombre", "correo", "intent", "detalle", "consent"] as const;
@@ -42,6 +44,7 @@ export function ServiciosContactForm({
   announcement,
   source = SERVICIOS_SOURCE,
   ctaClassName = PRIMARY_CTA_CLASS,
+  intents = SERVICIOS_INTENTS,
 }: Props) {
   const uid = useId();
   const ids = {
@@ -82,7 +85,7 @@ export function ServiciosContactForm({
     if (status.kind === "sending") return;
     const form = e.currentTarget;
     const values = readValues(form);
-    const nextErrors = validateServiciosContact(values);
+    const nextErrors = validateServiciosContact(values, intents);
     setErrors(nextErrors);
     const firstInvalid = FIELD_ORDER.find((k) => nextErrors[k]);
     if (firstInvalid) {
@@ -200,7 +203,7 @@ export function ServiciosContactForm({
       >
         <legend className={labelClass}>¿Qué te gustaría conversar? *</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {SERVICIOS_INTENTS.map((opt) => {
+          {intents.map((opt) => {
             const selected = intent === opt;
             return (
               <label
