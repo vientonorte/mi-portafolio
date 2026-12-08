@@ -43,6 +43,8 @@ interface Props {
   intents?: readonly ServiciosIntentValue[];
   /** Etiqueta visible por opción (otro idioma o copy de Campo). El value y el payload no cambian. */
   intentLabels?: Readonly<Record<string, string>>;
+  /** Ayuda del campo «detalle» (Campo pasa la suya). Default: la del formulario de /servicios/. */
+  detailHint?: string;
 }
 
 const FIELD_ORDER = ["nombre", "correo", "intent", "detalle", "consent"] as const;
@@ -56,6 +58,7 @@ export function ServiciosContactForm({
   locale = "es",
   intents = SERVICIOS_INTENTS,
   intentLabels,
+  detailHint,
 }: Props) {
   const copy = locale === "en" ? SERVICIOS_FORM_EN : SERVICIOS_FORM;
   const uid = useId();
@@ -249,7 +252,7 @@ export function ServiciosContactForm({
           {copy.detail}
         </label>
         <p id={`${ids.detalle}-hint`} className="mt-1 text-sm text-muted-foreground">
-          {copy.detailHint}
+          {detailHint ?? copy.detailHint}
         </p>
         <Textarea
           {...fieldProps("detalle")}
@@ -266,8 +269,15 @@ export function ServiciosContactForm({
         )}
       </div>
 
-      {/* Honeypot: invisible para personas, visible para bots */}
-      <div className="sr-only" aria-hidden="true">
+      {/*
+        Honeypot: fuera de pantalla (no display:none, para que viaje en el body), fuera del árbol de
+        accesibilidad y del orden de tabulación. Invisible para personas, visible para bots.
+      */}
+      <div
+        aria-hidden="true"
+        data-honeypot
+        style={{ position: "absolute", left: "-10000px", top: "auto", width: "1px", height: "1px", overflow: "hidden" }}
+      >
         <label htmlFor={ids.gotcha}>{copy.honeypot}</label>
         <input id={ids.gotcha} name="_gotcha" type="text" tabIndex={-1} autoComplete="off" />
       </div>

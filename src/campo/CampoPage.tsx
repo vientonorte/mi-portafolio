@@ -29,7 +29,7 @@ const CARD = "rounded-xl p-5";
 const HERO_CTA_CLASS =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-[#1B1B1B] px-7 text-lg font-bold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1B1B1B]";
 
-/** Crédito de la música del video: junto al video y en el pie. Mismo texto en los dos sitios. */
+/** Crédito de la música del video: solo junto al video. */
 function MusicCredit({ text, className, attr }: { text: string; className: string; attr: string }) {
   return (
     <p className={className} {...{ [attr]: true }}>
@@ -50,7 +50,7 @@ function prefersReducedMotion(): boolean {
 export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
   const t = campoCopy(locale);
   const base = import.meta.env.BASE_URL || "/";
-  const languageSwitch = staticLanguageSwitch("/campo/", locale, base);
+  const languageSwitch = { ...staticLanguageSwitch("/campo/", locale, base), showTargetLabel: true };
   const navLinks = minimalNavLinks({
     contactHref: "#contacto",
     locale,
@@ -144,20 +144,20 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
           </div>
         </section>
 
-        {/* Cadena de actores: agencia → investigadores → personas */}
+        {/* Cómo funciona: tu equipo define → cada investigador captura → los datos se quedan contigo */}
         <section
-          id="quien-hace-que"
-          aria-labelledby="actores-heading"
+          id="como-funciona"
+          aria-labelledby="como-funciona-heading"
           className={cn(SECTION, "bg-[#FFF3E3] text-[#1B1B1B]")}
-          data-section="actores"
+          data-section="como-funciona"
         >
           <div className="container mx-auto max-w-6xl px-4">
-            <h2 id="actores-heading" className={H2.replace("text-foreground", "text-[#1B1B1B]")}>
-              {t.actors.heading}
+            <h2 id="como-funciona-heading" className={H2.replace("text-foreground", "text-[#1B1B1B]")}>
+              {t.steps.heading}
             </h2>
-            <p className="mt-2 text-base">{t.actors.intro}</p>
+            <p className="mt-2 text-base">{t.steps.intro}</p>
             <ol className="m-0 mt-8 grid list-none gap-4 p-0 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-stretch md:gap-3">
-              {t.actors.items.flatMap((actor, i) => {
+              {t.steps.items.flatMap((actor, i) => {
                 const node = (
                   <GlassCard
                     as="li"
@@ -165,7 +165,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                     className="flex flex-col items-center rounded-xl p-5 text-center text-[#1B1B1B]"
                     // .vn-glass pinta --card; esta banda es crema con texto oscuro, así que el relleno sólido queda blanco (como antes) y gana por estilo en línea.
                     style={{ backgroundColor: "#ffffff" }}
-                    data-actor={i + 1}
+                    data-step={i + 1}
                   >
                     <span className="relative">
                       <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[2.5px] border-[#1B1B1B] bg-[#FF931E]">
@@ -178,11 +178,14 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                         {i + 1}
                       </span>
                     </span>
-                    <h3 className="mt-4 text-lg font-bold">{actor.title}</h3>
+                    <h3 className="mt-4 text-lg font-bold">
+                      <span className="sr-only">{t.ui.stepPrefix} {i + 1}: </span>
+                      {actor.title}
+                    </h3>
                     <p className="mt-1 text-sm">{actor.body}</p>
                   </GlassCard>
                 );
-                if (i === t.actors.items.length - 1) return [node];
+                if (i === t.steps.items.length - 1) return [node];
                 return [
                   node,
                   <li
@@ -223,7 +226,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
             <p className="mt-3 text-xl font-bold text-foreground font-[family-name:var(--font-chillax)]">
               {t.privacy.lead}
             </p>
-            <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>
+            {t.privacy.intro && <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>}
             <ul className="m-0 mt-8 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {t.privacy.items.map((item, i) => (
                 <GlassCard
@@ -249,41 +252,34 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 </GlassCard>
               ))}
             </ul>
-            <p className="mt-6 text-sm text-muted-foreground" data-campo-roadmap>
-              {t.privacy.roadmap}
-            </p>
           </div>
         </section>
 
-        <section id="como-funciona" aria-labelledby="como-funciona-heading" className={cn(SECTION, "bg-background")}>
+        {/* Un solo bloque «Próximamente»: nada de esto existe todavía. */}
+        <section
+          id="proximamente"
+          aria-labelledby="proximamente-heading"
+          className={cn(SECTION, "border-t border-border/40 bg-background")}
+          data-section="proximamente"
+        >
           <div className="container mx-auto max-w-6xl px-4">
-            <h2 id="como-funciona-heading" className={H2}>
-              {t.steps.heading}
+            <h2 id="proximamente-heading" className={H2}>
+              {t.soon.heading}
             </h2>
-            <p className="mt-2 text-base text-muted-foreground">{t.steps.intro}</p>
-            <ol className="m-0 mt-8 grid list-none gap-6 p-0 md:grid-cols-3">
-              {t.steps.items.map((step, i) => (
-                <GlassCard as="li" key={step.title} className={cn(CARD, "flex flex-col items-center text-center")} data-step={i + 1}>
-                  <span className="relative">
-                    <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full border-[2.5px] border-[#1B1B1B] bg-[#FF931E]">
-                      <CampoIcon id={step.icon} />
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="absolute -right-2 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#1B1B1B] text-xs font-bold text-white"
-                    >
-                      {i + 1}
-                    </span>
+            <p className="mt-2 text-base text-muted-foreground">{t.soon.intro}</p>
+            <ul className="m-0 mt-8 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+              {t.soon.items.map((item) => (
+                <GlassCard as="li" key={item.title} className="flex items-start gap-4 rounded-xl p-5 text-foreground" data-soon={item.icon}>
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-white">
+                    <CampoIcon id={item.icon} size={32} />
                   </span>
-                  <h3 className="mt-4 text-lg font-bold text-foreground">
-                    <span className="sr-only">{t.ui.stepPrefix} {i + 1}: </span>
-                    {step.title}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+                  <div>
+                    <h3 className="text-lg font-bold">{item.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+                  </div>
                 </GlassCard>
               ))}
-            </ol>
-            <p className="mt-6 text-sm text-muted-foreground">{t.steps.note}</p>
+            </ul>
           </div>
         </section>
 
@@ -368,7 +364,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
             <h2 id="como-trabajamos-heading" className={H2}>
               {t.terms.heading}
             </h2>
-            <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="m-0 mt-8 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {t.terms.items.map((item) => (
                 <GlassCard as="li" key={item.title} className={CARD}>
                   <h3 className="text-lg font-bold text-foreground">{item.title}</h3>
@@ -376,9 +372,6 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 </GlassCard>
               ))}
             </ul>
-            <p className="mt-6 text-sm font-medium text-foreground" data-campo-status>
-              {t.terms.status}
-            </p>
           </div>
         </section>
 
@@ -405,6 +398,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 intents={CAMPO_INTENTS}
                 locale={locale}
                 intentLabels={t.intentLabels}
+                detailHint={t.detailHint}
                 ctaClassName={CAMPO_CTA_CLASS}
               />
             </GlassCard>
@@ -423,17 +417,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
           </div>
         </section>
       </main>
-      <Footer
-        variant="contact-only"
-        locale={locale}
-        credits={
-          <MusicCredit
-            text={t.musicCredit}
-            attr="data-campo-music-credit"
-            className="mx-auto mt-4 max-w-xl px-4 text-xs leading-relaxed text-[#C8C4BC] [&_a]:hover:text-white [&_a]:focus-visible:ring-offset-[#0A0A0A] [&_a]:focus-visible:ring-[#E8E5DF]"
-          />
-        }
-      />
+      <Footer variant="contact-only" locale={locale} />
     </>
   );
 }

@@ -40,7 +40,7 @@ export type ServiciosIntent = (typeof SERVICIOS_INTENTS)[number];
 export const CAMPO_SOURCE = "campo";
 export const CAMPO_INTENTS = [
   "App Campo para mi equipo",
-  "App Campo y exportaciones en desarrollo",
+  "Próximas funciones de Campo",
   "Otra consulta sobre Campo",
 ] as const;
 export type CampoIntent = (typeof CAMPO_INTENTS)[number];

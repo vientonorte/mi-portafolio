@@ -56,13 +56,13 @@ describe("/en/campo/ content", () => {
     const shape = (c: CampoCopy) => JSON.stringify(Object.keys(c).sort());
     expect(shape(en)).toBe(shape(es));
     expect(en.steps.items).toHaveLength(es.steps.items.length);
-    expect(en.actors.items).toHaveLength(es.actors.items.length);
+    expect(en.soon.items).toHaveLength(es.soon.items.length);
     expect(en.privacy.items).toHaveLength(es.privacy.items.length);
     expect(en.audience.items).toHaveLength(es.audience.items.length);
     expect(en.terms.items).toHaveLength(es.terms.items.length);
     expect(en.steps.items.map((i) => i.icon)).toEqual(es.steps.items.map((i) => i.icon));
     expect(en.privacy.items.map((i) => i.icon)).toEqual(es.privacy.items.map((i) => i.icon));
-    expect(en.actors.items.map((i) => i.icon)).toEqual(es.actors.items.map((i) => i.icon));
+    expect(en.soon.items.map((i) => i.icon)).toEqual(es.soon.items.map((i) => i.icon));
   });
 
   it("has no Spanish text (accents, ñ, ¿¡ or common Spanish words)", () => {
@@ -76,19 +76,25 @@ describe("/en/campo/ content", () => {
   });
 
   it("the rendered page (nav, main and footer) has no Spanish text", () => {
-    let text = doc.body.textContent ?? "";
+    // El toggle de idioma dice «Español» (marcado con lang="es"): es el único texto en español permitido.
+    const clone = doc.body.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('[data-lang-switch="es"][lang="es"]').forEach((n) => n.remove());
+    let text = clone.textContent ?? "";
     for (const a of ALLOWED) text = text.replaceAll(a, "");
     expect(text.replace(/Viento Norte|Rodrigo Gaete/g, "")).not.toMatch(/[áéíóúñ¿¡]|\bdesarrollo\b|\bterreno\b/i);
   });
 
-  it("exports are always «in development» and the cloud is a single roadmap line (no stronger than ES)", () => {
+  it("exports, invitation and cloud only in the single «Coming soon» block (no stronger than ES)", () => {
     const text = doc.body.textContent ?? "";
-    expect(text).toMatch(/Export to Figma \(SVG or PNG\), Miro \(table or stickies\) and Google Docs \(\.docx\)/);
-    expect(text).toMatch(/in development/i);
+    const soon = doc.getElementById("proximamente")!;
+    expect(soon.querySelector("h2")!.textContent).toBe("Coming soon");
+    expect(soon.textContent).toMatch(/Figma \(SVG or PNG\), Miro \(table or stickies\) and Google Docs \(\.docx\)/);
+    expect(soon.textContent).toContain("Not available yet.");
+    expect(text).not.toMatch(/in development/i);
     expect(text).not.toMatch(/\.fig\b/i);
     expect(text).not.toMatch(/Miro \(cards\)|tarjetas/i);
     expect(text.match(/cloud/gi) ?? []).toHaveLength(1);
-    expect(doc.querySelector("[data-campo-roadmap]")?.textContent).toBe(en.privacy.roadmap);
+    expect(soon.textContent).toMatch(/cloud/i);
     expect(text).not.toMatch(/[$€]\s?\d|USD|CLP|\bUF\b/);
     expect(text).not.toMatch(/\d+\s?%|\b\d{2,}\+? (clients|teams|users)/i);
     expect(doc.querySelector("[data-section='hero']")?.textContent ?? "").not.toMatch(/Figma|Miro|Docs|cloud/);
@@ -98,7 +104,8 @@ describe("/en/campo/ content", () => {
     const text = doc.body.textContent ?? "";
     expect(text).toContain("Your data stays on the device or on your infrastructure. VN doesn't store it.");
     expect(text).toContain("Price: quote on request");
-    expect(text).toContain("Installed on your infrastructure and with your domain. Installation is quoted separately.");
+    expect(text).toContain("Installation is on your infrastructure and with your domain.");
+    expect(text).toContain("The deliverable and timelines are agreed in writing at the start.");
     expect(text).toContain("Reply within 2 business days.");
   });
 
@@ -223,18 +230,18 @@ describe("/en/campo/ form", () => {
     );
     Element.prototype.scrollIntoView = vi.fn();
     rtlRender(<CampoPage locale="en" />);
-    expect(screen.getByLabelText("Campo app and exports in development")).toBeInTheDocument();
+    expect(screen.getByLabelText("Tell me about upcoming features")).toBeInTheDocument();
     expect(screen.queryByLabelText(CAMPO_INTENTS[1])).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Ada Lovelace" } });
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "ada@example.com" } });
-    fireEvent.click(screen.getByLabelText("Campo app and exports in development"));
+    fireEvent.click(screen.getByLabelText("Tell me about upcoming features"));
     fireEvent.change(screen.getByLabelText(/^Tell us more/), { target: { value: "We run field audits in three regions." } });
     fireEvent.click(screen.getByLabelText(/I agree that Viento Norte/));
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].url).toBe("https://contact.vientonorte.io/api/contact");
     expect(calls[0].body.source).toBe("campo");
-    expect(calls[0].body.intent).toBe("App Campo y exportaciones en desarrollo");
+    expect(calls[0].body.intent).toBe("Próximas funciones de Campo");
     expect(calls[0].body.language).toBe("en");
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(CONTACT_SUCCESS_MESSAGE_EN));
     // generate_lead label: letters and spaces only, no punctuation

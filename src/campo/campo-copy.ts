@@ -3,17 +3,19 @@
  * El texto en español vive en campo-content.ts (SSOT, sin cambios) y el inglés en campo-content.en.ts.
  */
 import {
-  CAMPO_ACTORS,
   CAMPO_AUDIENCE,
   CAMPO_CONTACT,
   CAMPO_HERO,
   CAMPO_PRIVACY,
   CAMPO_SEO,
+  CAMPO_SOON,
   CAMPO_STEPS,
   CAMPO_TERMS,
   CAMPO_UI,
   CAMPO_VIDEO_COPY,
   CAMPO_MUSIC_CREDIT,
+  CAMPO_INTENT_LABELS,
+  CAMPO_DETAIL_HINT,
   type CampoIconId,
 } from "./campo-content";
 import { CAMPO_COPY_EN } from "./campo-content.en";
@@ -44,16 +46,19 @@ export interface CampoCopy {
     ctaSecondary: string;
     priceChip: string;
   };
-  steps: { heading: string; intro: string; items: readonly IconItem[]; note: string };
+  steps: { heading: string; intro: string; items: readonly IconItem[] };
   audience: { heading: string; items: readonly { title: string; body: string }[] };
-  actors: { heading: string; intro: string; items: readonly IconItem[] };
-  privacy: { heading: string; lead: string; intro: string; items: readonly IconItem[]; roadmap: string };
-  terms: { heading: string; items: readonly { title: string; body: string }[]; status: string };
+  privacy: { heading: string; lead: string; intro: string; items: readonly IconItem[] };
+  /** Único bloque de lo que todavía no existe (exportaciones, invitación, nube). */
+  soon: { heading: string; intro: string; items: readonly IconItem[] };
+  terms: { heading: string; items: readonly { title: string; body: string }[] };
   contact: { heading: string; intro: string };
   videoCopy: { heading: string; transcript: string };
   musicCredit: string;
   /** Etiquetas visibles de las opciones del formulario; el valor que viaja al worker sigue en español. */
   intentLabels: Readonly<Record<string, string>>;
+  /** Ayuda del campo «detalle» del formulario, propia de Campo. */
+  detailHint: string;
   ui: {
     skipLink: string;
     breadcrumbHome: string;
@@ -82,13 +87,14 @@ const ES: CampoCopy = {
   hero: CAMPO_HERO,
   steps: CAMPO_STEPS,
   audience: CAMPO_AUDIENCE,
-  actors: CAMPO_ACTORS,
   privacy: CAMPO_PRIVACY,
+  soon: CAMPO_SOON,
   terms: CAMPO_TERMS,
   contact: CAMPO_CONTACT,
   videoCopy: CAMPO_VIDEO_COPY,
   musicCredit: CAMPO_MUSIC_CREDIT,
-  intentLabels: {},
+  intentLabels: CAMPO_INTENT_LABELS,
+  detailHint: CAMPO_DETAIL_HINT,
   ui: CAMPO_UI,
 };
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, URL, document */
+/* global process, console, URL, document, getComputedStyle */
 /**
  * E2E /campo/ ↔ /en/campo/ — sobre el build local (serve dist). Nunca contra producción.
  *
@@ -11,6 +11,9 @@
  * 3. Toggle ES→EN y EN→ES: click en [data-lang-switch] navega a la otra URL (200).
  * 4. El texto visible de /en/campo/ (incluye aria-label y alt) no tiene marcadores ES.
  * 5. Sin scroll horizontal a 320 px en ambas URLs.
+ * 6. UX writing (PO vía TL, 8-dic), en las dos URLs: 0 «en desarrollo» / «in development» / «Autoría»;
+ *    la frase de custodia ≤ 2; honeypot no visible y fuera del orden de tabulación; toggle «English» /
+ *    «Español» con lang y hreflang correctos; <head> sin «gratis» / «free».
  */
 import { chromium } from 'playwright';
 
@@ -22,7 +25,7 @@ const local = (href) => {
 };
 const ES_MARKERS =
   /[áéíóúñ¿¡]|\b(para|que|con|tu|tus|nuestra|Servicios|Contacto|Noticias|Inicio|Escríbenos|Cuéntanos|Precio|Enviar|Nombre|Correo|Empresa|opcional|Acepto|el|la|los|las|terreno|desarrollo)\b/;
-const PROPER = /Rö|Viento Norte|Rodrigo Gaete|\(español(, home page)?\)|«My studies»/g;
+const PROPER = /Rö|Viento Norte|Rodrigo Gaete|\(español(, home page)?\)|«My studies»|^\s*Español\s*$/gm;
 
 const failures = [];
 const fail = (m) => {
@@ -77,6 +80,68 @@ try {
   const hits = text.replace(PROPER, '').split('\n').filter((l) => ES_MARKERS.test(l)).map((l) => l.trim().slice(0, 100));
   if (hits.length) fail(`/en/campo/ con texto ES: ${JSON.stringify(hits.slice(0, 8))}`);
 
+  // UX writing en las dos URLs.
+  const UX = {
+    'campo/': {
+      toggle: { text: 'English', lang: 'en' },
+    },
+    'en/campo/': {
+      toggle: { text: 'Español', lang: 'es' },
+    },
+  };
+  for (const vp of [{ width: 1440, height: 900 }, { width: 320, height: 800 }]) {
+    const c = await browser.newContext({ viewport: vp });
+    const p = await c.newPage();
+    for (const [path, want] of Object.entries(UX)) {
+      const key = `/${path} @${vp.width}`;
+      await p.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });
+      const r = await p.evaluate(() => {
+        const html = document.documentElement.outerHTML;
+        const n = (h, re) => (h.match(re) || []).length;
+        // Todas las variantes de la frase de custodia (TL, 8-dic), con alt/aria y head. Se decodifican entidades.
+        const decoded = html.replace(/&#x27;|&#39;|&apos;/gi, "'").replace(/[\u2018\u2019]/g, "'");
+        const variants = decoded.match(/\bno(?:\s+(?:lo|la|los|las))?\s+guarda(?:mos)?\b|\b(?:does\s+not|doesn't|don't)\s+store\b/gi) || [];
+        return {
+          dev: n(html, /en desarrollo/gi) + n(html, /in development/gi),
+          autoria: n(html, /Autoría/g),
+          sentence: variants.length,
+          variants,
+          head: document.head.outerHTML,
+        };
+      });
+      if (r.dev) fail(`${key}: ${r.dev} «en desarrollo»/«in development»`);
+      if (r.autoria) fail(`${key}: ${r.autoria} «Autoría»`);
+      if (r.sentence > 2) fail(`${key}: variantes de la frase de custodia ${r.sentence} (máx. 2): ${JSON.stringify(r.variants)}`);
+      if (/\b(gratis|free)\b/i.test(r.head)) fail(`${key}: <head> con gratis/free`);
+
+      const hp = p.locator('input[name="_gotcha"]');
+      if ((await hp.count()) !== 1) fail(`${key}: honeypot ausente`);
+      else {
+        const box = await hp.boundingBox();
+        const offscreen = !box || box.x + box.width <= 0 || box.y + box.height <= 0;
+        if (!offscreen) fail(`${key}: honeypot dentro de la pantalla ${JSON.stringify(box)}`);
+        const disp = await hp.evaluate((el) => getComputedStyle(el.parentElement).display);
+        if (disp === 'none') fail(`${key}: honeypot con display:none`);
+      }
+      // Recorre el orden de tabulación: el honeypot nunca recibe el foco.
+      await p.evaluate(() => document.activeElement && document.activeElement.blur());
+      let reached = false;
+      for (let i = 0; i < 120; i++) {
+        await p.keyboard.press('Tab');
+        const name = await p.evaluate(() => document.activeElement?.getAttribute('name'));
+        if (name === '_gotcha') { reached = true; break; }
+        if (name === 'consent') break; // el honeypot va justo antes del consentimiento
+      }
+      if (reached) fail(`${key}: el honeypot entra en el orden de tabulación`);
+
+      const toggle = p.locator('a[data-lang-switch]:visible').first();
+      const t = await toggle.evaluate((a) => ({ text: a.textContent.trim(), lang: a.getAttribute('lang'), hreflang: a.getAttribute('hreflang') }));
+      if (t.text !== want.toggle.text || t.lang !== want.toggle.lang || t.hreflang !== want.toggle.lang)
+        fail(`${key}: toggle ${JSON.stringify(t)} (esperado ${JSON.stringify(want.toggle)})`);
+    }
+    await c.close();
+  }
+
   // Sin scroll horizontal a 320 px.
   const narrow = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const np = await narrow.newPage();
@@ -92,4 +157,4 @@ if (failures.length) {
   console.error(`\n${failures.length} fallo(s) en e2e /campo/ ↔ /en/campo/`);
   process.exit(1);
 }
-console.log('✓ e2e /campo/ ↔ /en/campo/: 200, hreflang 200, toggle ES↔EN, sin ES en EN, sin scroll a 320 px');
+console.log('✓ e2e /campo/ ↔ /en/campo/: 200, hreflang 200, toggle ES↔EN, sin ES en EN, sin scroll a 320 px, UX writing (0 en desarrollo/Autoría, custodia ≤ 2, honeypot, toggle, head)');
