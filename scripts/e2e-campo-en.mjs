@@ -83,11 +83,9 @@ try {
   // UX writing en las dos URLs.
   const UX = {
     'campo/': {
-      sentence: 'Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.',
       toggle: { text: 'English', lang: 'en' },
     },
     'en/campo/': {
-      sentence: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
       toggle: { text: 'Español', lang: 'es' },
     },
   };
@@ -97,20 +95,23 @@ try {
     for (const [path, want] of Object.entries(UX)) {
       const key = `/${path} @${vp.width}`;
       await p.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });
-      const r = await p.evaluate((sentence) => {
+      const r = await p.evaluate(() => {
         const html = document.documentElement.outerHTML;
-        const body = document.body.innerText;
         const n = (h, re) => (h.match(re) || []).length;
+        // Todas las variantes de la frase de custodia (TL, 8-dic), con alt/aria y head. Se decodifican entidades.
+        const decoded = html.replace(/&#x27;|&#39;|&apos;/gi, "'").replace(/[\u2018\u2019]/g, "'");
+        const variants = decoded.match(/\bno(?:\s+(?:lo|la|los|las))?\s+guarda(?:mos)?\b|\b(?:does\s+not|doesn't|don't)\s+store\b/gi) || [];
         return {
           dev: n(html, /en desarrollo/gi) + n(html, /in development/gi),
           autoria: n(html, /Autoría/g),
-          sentence: body.split(sentence).length - 1,
+          sentence: variants.length,
+          variants,
           head: document.head.outerHTML,
         };
-      }, want.sentence);
+      });
       if (r.dev) fail(`${key}: ${r.dev} «en desarrollo»/«in development»`);
       if (r.autoria) fail(`${key}: ${r.autoria} «Autoría»`);
-      if (r.sentence > 2) fail(`${key}: frase de custodia ${r.sentence} veces (máx. 2)`);
+      if (r.sentence > 2) fail(`${key}: variantes de la frase de custodia ${r.sentence} (máx. 2): ${JSON.stringify(r.variants)}`);
       if (/\b(gratis|free)\b/i.test(r.head)) fail(`${key}: <head> con gratis/free`);
 
       const hp = p.locator('input[name="_gotcha"]');

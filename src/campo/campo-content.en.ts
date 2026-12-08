@@ -57,11 +57,11 @@ export const CAMPO_COPY_EN: CampoCopy = {
   privacy: {
     heading: "Privacy by design",
     lead: "Viento Norte does not store your field data.",
-    intro: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
+    intro: "",
     items: [
       {
         icon: "escudo",
-        title: "We don't store your field data",
+        title: "It stays on the device or on your infrastructure",
         body: "Neither in a database nor in Viento Norte storage.",
       },
     ],
@@ -102,7 +102,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
   videoCopy: {
     heading: "Campo in 21 seconds",
     transcript:
-      "Text summary: you define your protocol with Google Docs or Sheets, your team captures the same way in the field and Viento Norte does not store the data.",
+      "Text summary: you define your protocol with Google Docs or Sheets, and your team captures the same way in the field.",
   },
   musicCredit: "Music: original Viento Norte",
   intentLabels: {
@@ -126,7 +126,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
     mockupAlt:
       "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study.",
     videoAlt:
-      "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, data ends up standardized and complete, and Viento Norte does not store the data.",
+      "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, and data ends up standardized and complete.",
     videoNote: "No voiceover: music, with English subtitles.",
   },
 };

@@ -87,7 +87,7 @@ describe("/campo/ head (campo/index.html)", () => {
     expect(app).not.toHaveProperty("offers");
     expect(JSON.stringify(app)).not.toMatch(/price|aggregateRating|review/i);
     expect(app.description).toContain("periodismo, agencias y auditorías");
-    expect(app.description).toContain("Viento Norte no los guarda");
+    expect(app.description).toContain("Tus datos quedan en el dispositivo o en tu infraestructura");
     expect(app.description).toContain("Se instala en tu infraestructura y con tu dominio");
     expect(app.description).not.toMatch(/B2B|nube/i);
     expect(app.audience.audienceType).toBe("Periodismo, agencias y auditorías");
@@ -152,7 +152,7 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(sec.querySelector("h2")!.textContent).toBe("Privacidad desde el diseño");
     const t = sec.textContent!;
     expect(t).toContain("Viento Norte no guarda tus datos de terreno");
-    expect(t).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(t).toContain("Queda en el dispositivo o en tu infraestructura");
     expect(t).not.toMatch(/Figma|Miro|invitación|nube/);
     expect(sec.querySelectorAll("[data-privacidad]")).toHaveLength(CAMPO_PRIVACY.items.length);
   });

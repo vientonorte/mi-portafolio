@@ -26,8 +26,20 @@ const PAGES = [
 
 const count = (haystack: string, needle: RegExp) => (haystack.match(needle) ?? []).length;
 
+/**
+ * Variantes de la frase de custodia (TL, 8-dic). Se decodifican las entidades (VN doesn&#x27;t store) y se
+ * admiten pronombres entre «no» y «guarda» («VN no los guarda»). Atributos (alt, aria-label) incluidos.
+ */
+const VARIANT_RE = /\bno(?:\s+(?:lo|la|los|las))?\s+guarda(?:mos)?\b|\b(?:does\s+not|doesn't|don't)\s+store\b/gi;
+function countVariants(rawHtml: string): { total: number; hits: string[] } {
+  const decoded = rawHtml.replace(/&#x27;|&#39;|&apos;/gi, "'").replace(/[\u2018\u2019]/g, "'");
+  const hits = decoded.match(VARIANT_RE) ?? [];
+  return { total: hits.length, hits };
+}
+
 describe.each(PAGES)("/$locale campo UX writing", ({ locale, sentence, toggle }) => {
   const html = render({ locale });
+  const shell = localizeCampoShell(shellRaw, locale);
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const text = doc.body.textContent ?? "";
   const headHtml = localizeCampoShell(shellRaw, locale).match(/<head[\s\S]*?<\/head>/i)?.[0] ?? "";
@@ -41,10 +53,12 @@ describe.each(PAGES)("/$locale campo UX writing", ({ locale, sentence, toggle })
     expect(text).not.toMatch(/Asesoría o freelance|Advisory or freelance|Más adelante:|Later:/);
   });
 
-  it("la frase de custodia sale 2 veces como máximo: hero y Privacidad", () => {
-    expect(count(text, new RegExp(sentence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))).toBeLessThanOrEqual(2);
+  it("todas las variantes de «no guarda(mos)» / «does not/doesn't/don't store»: máx. 2 (HTML completo, head, alt y aria)", () => {
+    const variants = countVariants(`${shell} ${html}`);
+    expect(variants.total, JSON.stringify(variants.hits)).toBeLessThanOrEqual(2);
+    // quedan solo 2: hero y el título (lead) de Privacidad
     expect(doc.querySelector("[data-section='hero']")!.textContent).toContain(sentence);
-    expect(doc.getElementById("privacidad")!.textContent).toContain(sentence);
+    expect(doc.getElementById("privacidad")!.textContent).toMatch(VARIANT_RE);
   });
 
   it("honeypot fuera de pantalla, aria-hidden, tabindex -1, autocomplete off y sin display:none", () => {

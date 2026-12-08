@@ -102,17 +102,18 @@ export const CAMPO_AUDIENCE = {
 export const CAMPO_PRIVACY = {
   heading: "Privacidad desde el diseño",
   lead: "Viento Norte no guarda tus datos de terreno.",
-  intro: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
+  intro: "",
   items: [
     {
       icon: "escudo",
-      title: "No guardamos tu data de terreno",
+      title: "Queda en el dispositivo o en tu infraestructura",
       body: "Ni en base de datos ni en almacenamiento de Viento Norte.",
     },
   ],
 } as const satisfies {
   heading: string;
   lead: string;
+  /** Vacío = no se renderiza (TL, 8-dic: la frase de custodia solo en hero y en el título de Privacidad). */
   intro: string;
   items: readonly { icon: CampoIconId; title: string; body: string }[];
 };
@@ -200,7 +201,7 @@ export const CAMPO_VIDEO: CampoVideo | null = {
 export const CAMPO_VIDEO_COPY = {
   heading: "Campo en 21 segundos",
   transcript:
-    "Resumen en texto: defines tu protocolo con Google Docs o Sheets, tu equipo captura igual en terreno y Viento Norte no guarda la data.",
+    "Resumen en texto: defines tu protocolo con Google Docs o Sheets, y tu equipo captura igual en terreno.",
 } as const;
 
 /** Crédito de la música del video de Campo (pista original; el video no lleva voz). Solo junto al video (no en el pie). */
@@ -221,7 +222,7 @@ export const CAMPO_UI = {
   mockupCaption: "Pantalla «Mis estudios» de la app, con datos de ejemplo.",
   mockupAlt:
     "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio.",
-  videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, los datos quedan estandarizados y completos, y Viento Norte no guarda la data.",
+  videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, y los datos quedan estandarizados y completos.",
   videoNote: "Sin voz: música y subtítulos en español.",
 } as const;
 

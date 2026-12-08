@@ -226,7 +226,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
             <p className="mt-3 text-xl font-bold text-foreground font-[family-name:var(--font-chillax)]">
               {t.privacy.lead}
             </p>
-            <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>
+            {t.privacy.intro && <p className="mt-2 text-base text-muted-foreground">{t.privacy.intro}</p>}
             <ul className="m-0 mt-8 grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
               {t.privacy.items.map((item, i) => (
                 <GlassCard
