@@ -3,8 +3,8 @@
  * It is a faithful translation: nothing here may be stronger than the Spanish copy.
  *
  * Rules (same as the Spanish file):
- * - Exports to Figma (SVG/PNG), Miro (table or stickies) and Google Docs (.docx) are always «in development».
- * - Cloud only as the single roadmap line, no CTA. Installation «quoted separately». No prices, figures or clients.
+ * - Exports, invitation-only access and the cloud only appear in the single «Coming soon» block, never as available.
+ * - The custody sentence appears only twice: hero and Privacy. No prices, figures or clients.
  * - The value sent to the contact worker for the form option stays the Spanish one (CAMPO_INTENTS);
  *   only the visible label changes (intentLabels).
  * - No Spanish text on the English page, except proper nouns (Viento Norte, Campo, Rodrigo Gaete, names of the
@@ -41,15 +41,10 @@ export const CAMPO_COPY_EN: CampoCopy = {
     heading: "How it works",
     intro: "Three steps, the same flow for your whole team.",
     items: [
-      { icon: "protocolo", title: "Define your protocol", body: "With Google Docs or Sheets." },
-      { icon: "ficha", title: "Capture the same way in the field", body: "The whole team, one format." },
-      {
-        icon: "bifurca",
-        title: "Choose the destination",
-        body: "Export to Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx). In development.",
-      },
+      { icon: "agencia", title: "Your team defines the protocol", body: "In Google Docs or Sheets." },
+      { icon: "investigador", title: "Each researcher captures in the field", body: "Using the same format." },
+      { icon: "escudo", title: "The data stays with you", body: "It stays on the device or on your infrastructure." },
     ],
-    note: "These exports are in development. Installation on your infrastructure is quoted separately.",
   },
   audience: {
     heading: "For teams that research in the field",
@@ -57,27 +52,6 @@ export const CAMPO_COPY_EN: CampoCopy = {
       { title: "Journalism", body: "The same field sheets across reporters in every field investigation." },
       { title: "Agencies", body: "The same fieldwork format in every project." },
       { title: "Audits", body: "Field surveys that are ordered and comparable across visits." },
-    ],
-  },
-  actors: {
-    heading: "Who does what",
-    intro: "From your agency to your researchers, and from there to where the data stays.",
-    items: [
-      {
-        icon: "agencia",
-        title: "Your agency defines",
-        body: "You build the protocol with Google Docs or Sheets. Researcher sign-up, by invitation only, is in development.",
-      },
-      {
-        icon: "investigador",
-        title: "Your researchers capture",
-        body: "Each one collects data in the field using the same format.",
-      },
-      {
-        icon: "escudo",
-        title: "Your data stays with you",
-        body: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
-      },
     ],
   },
   privacy: {
@@ -90,32 +64,36 @@ export const CAMPO_COPY_EN: CampoCopy = {
         title: "We don't store your field data",
         body: "Neither in a database nor in Viento Norte storage.",
       },
+    ],
+  },
+  soon: {
+    heading: "Coming soon",
+    intro: "Not available yet.",
+    items: [
       {
         icon: "archivo",
-        title: "In development: export to Figma, Miro and Docs",
-        body: "Export to Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx). These exports are in development.",
+        title: "Export to Figma, Miro and Google Docs",
+        body: "Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx).",
       },
       {
         icon: "llave",
-        title: "In development: invitation-only access",
-        body: "When it is ready, your company's administrator will invite their researchers. There will be no public sign-up.",
+        title: "Invitation-only access",
+        body: "Your company's administrator will invite their researchers. There will be no public sign-up.",
+      },
+      {
+        icon: "nube",
+        title: "Connection to your company's cloud",
+        body: "With each researcher's authorization.",
       },
     ],
-    roadmap: "Later: connection to your company's cloud, with each researcher's authorization.",
   },
   terms: {
     heading: "How we work together",
     items: [
-      { title: "Price: quote on request", body: "No published figures. The price is quoted based on your team and the installation." },
-      { title: "Deliverable defined up front", body: "Agreed in writing before we start." },
-      { title: "Authored by Rodrigo Gaete", body: "Advisory or freelance work, with authorship in Rodrigo Gaete's name." },
-      {
-        title: "Installed on your infrastructure",
-        body: "Installed on your infrastructure and with your domain. Installation is quoted separately.",
-      },
+      { title: "Price: quote on request", body: "The price is quoted based on your team and the installation." },
+      { title: "Deliverable and timelines in writing", body: "The deliverable and timelines are agreed in writing at the start." },
+      { title: "On your infrastructure", body: "Installation is on your infrastructure and with your domain." },
     ],
-    status:
-      "Campo is in development. Exports to Figma, Miro and Google Docs are in development. Scope and timelines are agreed in writing at the start of each project.",
   },
   contact: {
     heading: "Let's talk about your fieldwork",
@@ -124,14 +102,15 @@ export const CAMPO_COPY_EN: CampoCopy = {
   videoCopy: {
     heading: "Campo in 21 seconds",
     transcript:
-      "Text summary: you define your protocol with Google Docs or Sheets and your team captures the same way in the field. Your data stays on the device or on your infrastructure: VN doesn't store it. Exports to Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx) are in development.",
+      "Text summary: you define your protocol with Google Docs or Sheets, your team captures the same way in the field and Viento Norte does not store the data.",
   },
   musicCredit: "Music: original Viento Norte",
   intentLabels: {
-    "App Campo para mi equipo": "Campo app for my team",
-    "App Campo y exportaciones en desarrollo": "Campo app and exports in development",
-    "Otra consulta sobre Campo": "Other question about Campo",
+    "App Campo para mi equipo": "I want Campo for my team",
+    "Próximas funciones de Campo": "Tell me about upcoming features",
+    "Otra consulta sobre Campo": "Other question",
   },
+  detailHint: "What your team researches, how many people go into the field and what data they collect (at least 10 characters).",
   ui: {
     skipLink: "Skip to main content",
     breadcrumbHome: "Home",
@@ -147,7 +126,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
     mockupAlt:
       "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study.",
     videoAlt:
-      "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, data ends up standardized and complete, and Viento Norte does not store the data. Exports are in development.",
+      "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, data ends up standardized and complete, and Viento Norte does not store the data.",
     videoNote: "No voiceover: music, with English subtitles.",
   },
 };

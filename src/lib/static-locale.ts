@@ -155,6 +155,13 @@ export interface StaticLanguageSwitch {
   /** Texto visible del toggle: el idioma actual en minúsculas, como en la home. aria-label en el idioma de la página. */
   label: string;
   ariaLabel: string;
+  /** Nombre del idioma destino en ese idioma («English» / «Español»). */
+  targetLabel: string;
+  /**
+   * Si es true, el toggle muestra `targetLabel` (con lang del destino) en vez del idioma actual.
+   * Lo usa /campo/ (PO vía TL, 8-dic). Default false: /servicios/ y la home no cambian.
+   */
+  showTargetLabel?: boolean;
 }
 
 /**
@@ -178,7 +185,8 @@ export function staticLanguageSwitch(
       : bilingual
         ? "Switch to Spanish (español)"
         : "Switch to Spanish (español, home page)";
-  return { targetLocale, currentLocale: locale, href, hrefLang: targetLocale, label: locale, ariaLabel };
+  const targetLabel = targetLocale === "en" ? "English" : "Español";
+  return { targetLocale, currentLocale: locale, href, hrefLang: targetLocale, label: locale, ariaLabel, targetLabel };
 }
 
 /** Lee los hreflang de un HTML (lo usa el sitemap; mismo formato que staticHeadLinks). */

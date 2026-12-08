@@ -52,6 +52,35 @@ export function StaticLanguageToggle({
 }: Omit<StaticLanguageToggleProps, "variant">) {
   const sw = languageSwitch;
   const current = sw?.currentLocale ?? "es";
+
+  if (sw?.showTargetLabel) {
+    // «English» / «Español»: el nombre visible del idioma destino es el nombre accesible (sin aria-label
+    // en otro idioma) y va marcado con su lang; hreflang dice a qué idioma lleva el enlace.
+    return (
+      <Button
+        asChild
+        variant="ghost"
+        size="sm"
+        className={cn(
+          "relative min-h-11 px-2 text-foreground hover:text-foreground",
+          compact ? "w-auto min-w-11 text-xs font-semibold" : "text-sm font-medium",
+          compact ? className : undefined
+        )}
+      >
+        <a
+          href={sw.href}
+          hrefLang={sw.hrefLang}
+          lang={sw.targetLocale}
+          data-lang-switch={sw.targetLocale}
+          data-lang-current={current}
+          onClick={() => persistLanguage(sw.targetLocale)}
+        >
+          {!compact && <Globe className="h-4 w-4 mr-2" aria-hidden="true" />}
+          {sw.targetLabel}
+        </a>
+      </Button>
+    );
+  }
   const linkProps = {
     href: sw?.href ?? englishHref,
     hrefLang: sw?.hrefLang ?? "en",
