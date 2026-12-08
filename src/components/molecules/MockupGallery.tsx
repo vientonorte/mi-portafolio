@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Expand, Monitor } from "lucide-react";
 import { ResponsiveImage } from "../atoms/ResponsiveImage";
@@ -140,6 +140,14 @@ export function MockupGallery({
   const items = useMemo(() => normalizeMockups(mockups), [mockups]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  /** Timer del foco al cerrar el lightbox; se cancela si la galería se desmonta antes. */
+  const focusTimerRef = useRef<number | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (focusTimerRef.current !== undefined) window.clearTimeout(focusTimerRef.current);
+    },
+    []
+  );
   const [expanded, setExpanded] = useState(false);
 
   const openLightbox = useCallback((index: number, trigger: HTMLElement) => {
@@ -246,7 +254,11 @@ export function MockupGallery({
         event.preventDefault();
         const index = lightboxIndex ?? 0;
         // El foco vuelve cuando el diálogo ya soltó el resto de la página.
-        setTimeout(() => {
+        if (focusTimerRef.current !== undefined) window.clearTimeout(focusTimerRef.current);
+        focusTimerRef.current = window.setTimeout(() => {
+          focusTimerRef.current = undefined;
+          // Si el test ya desmontó (jsdom cerrado) o el componente se fue, no hay a quién devolver el foco.
+          if (typeof document === "undefined") return;
           const buttons = document.querySelectorAll<HTMLButtonElement>("[data-slide-open]");
           (buttons[index] ?? triggerRef.current)?.focus();
         }, 0);

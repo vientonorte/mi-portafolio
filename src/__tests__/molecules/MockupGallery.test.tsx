@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MockupGallery } from "@/components/molecules/MockupGallery";
 import { LanguageProvider } from "@/lib/LanguageContext";
@@ -19,6 +19,10 @@ function renderGallery(props: { maxVisible?: number }) {
 }
 
 describe("MockupGallery", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("muestra todas las capturas por defecto, sin Ver n capturas más", async () => {
     renderGallery({});
     expect(await screen.findByText("Captura A")).toBeInTheDocument();
@@ -64,6 +68,31 @@ describe("MockupGallery", () => {
       expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     } finally {
       localStorage.removeItem("language");
+    }
+  });
+
+  // El foco al cerrar el lightbox se programa con setTimeout(…, 0). Si la galería se desmonta antes de que
+  // corra (fin del test → jsdom cerrado), el timer no puede tocar `document`: se cancela al desmontar.
+  it("desmontar después de cerrar el lightbox cancela el timer del foco y no lanza", async () => {
+    const user = userEvent.setup();
+    const uncaught: unknown[] = [];
+    const onUncaught = (err: unknown) => uncaught.push(err);
+    process.on("uncaughtException", onUncaught);
+    try {
+      const { unmount } = renderGallery({});
+      await user.click(screen.getAllByRole("button", { name: "Ampliar imagen" })[0]);
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      // Desmontar en el mismo tick en que se cierra: el timer del foco todavía no corrió.
+      unmount();
+      // Simula el fin del archivo de test: el entorno jsdom ya no existe.
+      vi.stubGlobal("document", undefined);
+      await new Promise((r) => setTimeout(r, 20));
+      vi.unstubAllGlobals();
+      expect(uncaught).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      process.off("uncaughtException", onUncaught);
     }
   });
 });
