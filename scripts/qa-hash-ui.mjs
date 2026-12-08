@@ -22,7 +22,8 @@ const PATHS = [
 
 const EXPECT = {
   "/": {
-    h1Needle: "Tecnología para empresas",
+    // Home v2 (#418): H1 propio; "Tecnología para empresas" queda en /consultoria (SEM).
+    h1Needle: "Webs y productos digitales",
   },
   "/consultoria": {
     h1Needle: "Tecnología para empresas",

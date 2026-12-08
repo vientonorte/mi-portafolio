@@ -9,7 +9,6 @@ import {
   HomeMarketingHero,
   HomeMarketingSections,
 } from "../components/organisms/HomeMarketing";
-import { HomeNewsStrip } from "../components/organisms/HomeSpecialtyPaths";
 import { Contact } from "../components/organisms/Contact";
 import { ProcessNavigation } from "../components/molecules/ProcessNavigation";
 import { type ConsultingPackageId } from "../data/vientonorte-consulting";
@@ -155,8 +154,10 @@ export default function ConsultoriaVientoNorte({
 
         {isSem ? null : <HomeMarketingSections />}
 
-        {isSem ? null : <HomeNewsStrip />}
+        {/* Home v2 (PO 4-dic): seis bloques y el formulario. Paquetes y onboarding quedan solo en SEM;
+            la franja de noticias sale de la home (sigue en /noticias/). */}
 
+        {isSem ? (
         <ConsultoriaPackages
           selectedPackageId={selectedPackage}
           onSelectPackage={(id) => {
@@ -170,8 +171,9 @@ export default function ConsultoriaVientoNorte({
           }}
           showAppStrip={false}
         />
+        ) : null}
 
-        <ConsultoriaOnboarding packageId={selectedPackage} />
+        {isSem ? <ConsultoriaOnboarding packageId={selectedPackage} /> : null}
 
         <Contact
           key={selectedPackage ?? "none"}

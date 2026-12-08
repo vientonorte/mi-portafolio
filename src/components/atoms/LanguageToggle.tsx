@@ -4,6 +4,7 @@ import { Globe } from "lucide-react";
 import { useLanguage } from "../../lib/LanguageContext";
 import { persistLanguage } from "../../lib/language-storage";
 import { cn } from "../../lib/utils";
+import type { StaticLanguageSwitch } from "../../lib/static-locale";
 
 interface LanguageToggleBaseProps {
   className?: string;
@@ -23,6 +24,11 @@ interface StaticLanguageToggleProps extends LanguageToggleBaseProps {
    */
   variant: "static";
   englishHref: string;
+  /**
+   * Página bilingüe (src/lib/static-locale.ts#staticLanguageSwitch): lleva al par ES↔EN y
+   * guarda el idioma destino. Si viene, manda sobre `englishHref`.
+   */
+  languageSwitch?: StaticLanguageSwitch;
 }
 
 export type LanguageToggleProps = SpaLanguageToggleProps | StaticLanguageToggleProps;
@@ -42,14 +48,17 @@ export function StaticLanguageToggle({
   className,
   compact = false,
   englishHref,
+  languageSwitch,
 }: Omit<StaticLanguageToggleProps, "variant">) {
+  const sw = languageSwitch;
+  const current = sw?.currentLocale ?? "es";
   const linkProps = {
-    href: englishHref,
-    hrefLang: "en",
-    "data-lang-switch": "en",
-    "data-lang-current": "es",
-    onClick: () => persistLanguage("en"),
-    "aria-label": STATIC_ARIA,
+    href: sw?.href ?? englishHref,
+    hrefLang: sw?.hrefLang ?? "en",
+    "data-lang-switch": sw?.targetLocale ?? "en",
+    "data-lang-current": current,
+    onClick: () => persistLanguage(sw?.targetLocale ?? "en"),
+    "aria-label": sw?.ariaLabel ?? STATIC_ARIA,
   };
 
   if (compact) {
@@ -61,7 +70,7 @@ export function StaticLanguageToggle({
         className={cn("relative text-foreground hover:text-foreground", className)}
       >
         <a {...linkProps}>
-          <span className="text-[11px] font-semibold uppercase tracking-wide">es</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide">{current}</span>
         </a>
       </Button>
     );
@@ -72,7 +81,7 @@ export function StaticLanguageToggle({
       <Button asChild variant="ghost" size="sm" className="relative group text-foreground hover:text-foreground">
         <a {...linkProps}>
           <Globe className="h-4 w-4 mr-2 group-hover:rotate-12 transition-transform" aria-hidden="true" />
-          <span className="font-medium uppercase">es</span>
+          <span className="font-medium uppercase">{current}</span>
           <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
         </a>
       </Button>

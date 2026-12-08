@@ -5,9 +5,17 @@ import { cn } from "../../lib/utils";
 
 interface ThemeToggleProps {
   className?: string;
+  /** Páginas estáticas sin provider (p. ej. /en/servicios/). Default: español. */
+  locale?: "es" | "en";
 }
 
-export function ThemeToggle({ className }: ThemeToggleProps) {
+const THEME_LABELS = {
+  es: { dark: "Activar modo oscuro", light: "Activar modo claro" },
+  en: { dark: "Switch to dark mode", light: "Switch to light mode" },
+} as const;
+
+export function ThemeToggle({ className, locale = "es" }: ThemeToggleProps) {
+  const labels = THEME_LABELS[locale];
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -32,13 +40,13 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      aria-label={theme === "light" ? "Activar modo oscuro" : "Activar modo claro"}
+      aria-label={theme === "light" ? labels.dark : labels.light}
       className={cn("relative", className)}
     >
       <Sun className="h-5 w-5 rotate-0 scale-100 text-foreground transition-all dark:-rotate-90 dark:scale-0" />
       <Moon className="absolute h-5 w-5 rotate-90 scale-0 text-foreground transition-all dark:rotate-0 dark:scale-100" />
       <span className="sr-only">
-        {theme === "light" ? "Activar modo oscuro" : "Activar modo claro"}
+        {theme === "light" ? labels.dark : labels.light}
       </span>
     </Button>
   );

@@ -71,11 +71,30 @@ export function siteNosotrosHref(): string {
  * `contactHref` es local a cada página (#contacto en rubros, /servicios/#contacto en /servicios/ y /noticias/).
  * `contactHref` es local a cada página (#contacto en rubros, /servicios/#contacto en /servicios/).
  */
-export function minimalNavLinks({ contactHref }: { contactHref: string }): SiteNavLink[] {
+/** Etiquetas EN del nav estático (páginas bilingües, src/lib/static-locale.ts). */
+export const SITE_NAV_LABELS_EN: Record<SiteNavPrimaryId | "inicio" | "nosotros", string> = {
+  inicio: "Home",
+  servicios: "Services",
+  noticias: "News",
+  contacto: "Contact",
+  nosotros: "About",
+};
+
+export function minimalNavLinks({
+  contactHref,
+  locale = "es",
+  serviciosHref: servicios = siteServiciosHref(),
+}: {
+  contactHref: string;
+  locale?: "es" | "en";
+  /** /en/servicios/ en la versión EN. */
+  serviciosHref?: string;
+}): SiteNavLink[] {
+  const labels = locale === "en" ? SITE_NAV_LABELS_EN : SITE_NAV_LABELS;
   return [
-    { id: "servicios", label: SITE_NAV_LABELS.servicios, href: siteServiciosHref() },
-    { id: "noticias", label: SITE_NAV_LABELS.noticias, href: siteNoticiasHref() },
-    { id: "contacto", label: SITE_NAV_LABELS.contacto, href: contactHref },
+    { id: "servicios", label: labels.servicios, href: servicios },
+    { id: "noticias", label: labels.noticias, href: siteNoticiasHref() },
+    { id: "contacto", label: labels.contacto, href: contactHref },
   ];
 }
 
@@ -86,12 +105,17 @@ export function minimalNavLinks({ contactHref }: { contactHref: string }): SiteN
  */
 export function staticMobileDrawerLinks({
   contactHref,
+  locale = "es",
+  serviciosHref,
 }: {
   contactHref: string;
+  locale?: "es" | "en";
+  serviciosHref?: string;
 }): SiteNavLink[] {
+  const en = locale === "en";
   return [
-    { id: "inicio", label: "Inicio", href: homeHref() },
-    ...minimalNavLinks({ contactHref }),
-    { id: "nosotros", label: "Nosotros", href: siteNosotrosHref() },
+    { id: "inicio", label: en ? SITE_NAV_LABELS_EN.inicio : "Inicio", href: homeHref() },
+    ...minimalNavLinks({ contactHref, locale, serviciosHref }),
+    { id: "nosotros", label: en ? SITE_NAV_LABELS_EN.nosotros : "Nosotros", href: siteNosotrosHref() },
   ];
 }

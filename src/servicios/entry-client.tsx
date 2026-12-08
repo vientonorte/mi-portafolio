@@ -8,13 +8,18 @@ import { ServiciosPage } from "./ServiciosPage";
 import { analyticsConfig } from "../vn-core/analytics/config";
 import { initGTM } from "../vn-core/analytics/gtm";
 import { initTracking } from "../lib/track";
+import { isStaticLocale } from "../lib/static-locale";
 
 const rootEl = document.getElementById("servicios-root");
 if (!rootEl) throw new Error("No se encontró #servicios-root");
 
+// Mismo bundle para /servicios/ y /en/servicios/: el idioma lo fija el prerender en <html lang>.
+const htmlLang = document.documentElement.lang;
+const locale = isStaticLocale(htmlLang) ? htmlLang : "es";
+
 const app = (
   <StrictMode>
-    <ServiciosPage />
+    <ServiciosPage locale={locale} />
   </StrictMode>
 );
 

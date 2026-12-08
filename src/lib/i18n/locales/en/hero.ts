@@ -1,3 +1,5 @@
+import { CONTACT_RESPONSE_SLA_EN } from "../../../../components/molecules/PrivacyNotice";
+
 import type { HeroSearchSuggestion } from '../../../hero-search';
 export const hero = {
       label: 'UXtech · custom modules',
@@ -91,7 +93,7 @@ export const hero = {
           contacto: {
             badge: 'Recruiters',
             composerHint: 'Track record, CV, and social proof for hiring managers.',
-            description: 'UX Lead · remote or hybrid · reply within 24 h.',
+            description: `UX Lead · remote or hybrid · ${CONTACT_RESPONSE_SLA_EN}.`,
             lead: 'Experience, companies, and contact channel.',
             highlights: ['Downloadable CV', 'Remote / Hybrid', 'LinkedIn'],
             metrics: [],
