@@ -1,7 +1,13 @@
 import { json } from './lib/cors.js';
 import { persistLead } from './api/public.js';
 import { buildAdminEmail, buildVisitorConfirmation } from './lib/email-templates.js';
-import { sendGa4MpEvent, SERVER_LEAD_EVENT, SERVER_LEAD_CHANNEL_CONTACT } from './lib/ga4-mp.js';
+import {
+  queueGa4MpEvent,
+  mpLeadType,
+  mpPackageId,
+  SERVER_LEAD_EVENT,
+  SERVER_LEAD_CHANNEL_CONTACT,
+} from './lib/ga4-mp.js';
 import { checkContactRateLimit, checkFillTime } from './lib/antibot.js';
 
 const MAX_NAME = 120;
@@ -101,7 +107,7 @@ async function sendVisitorConfirmation(env, payload) {
   }
 }
 
-export async function handleContact(request, env, cors) {
+export async function handleContact(request, env, cors, ctx) {
   // H2 · rate limit por IP antes de leer el body (cuenta también honeypot e
   // inválidos). Límite/ventana: CONTACT_RATE_LIMIT / CONTACT_RATE_WINDOW_SEC.
   const rate = await checkContactRateLimit(env, request);
@@ -232,17 +238,15 @@ export async function handleContact(request, env, cors) {
   }
 
   if (stored || sent.ok) {
-    const packageId =
-      typeof body.packageId === 'string'
-        ? body.packageId.trim().slice(0, 40)
-        : '';
-    await sendGa4MpEvent(env, {
-      // Renombrado de 'generate_lead' (dedupe con el dataLayer del navegador). Mismos params, sin PII.
+    // H2 · solo con consentimiento de analítica (`consent_analytics === true`), fail-closed.
+    // H1 · lead_type y package_id por allowlist. H4 · no bloquea la respuesta.
+    queueGa4MpEvent(env, ctx, body, {
+      // Renombrado de 'generate_lead' (dedupe con el dataLayer del navegador). Sin PII.
       eventName: SERVER_LEAD_EVENT,
       params: {
-        lead_type: safeIntent || 'contact',
+        lead_type: mpLeadType(safeIntent, 'contact'),
         channel: SERVER_LEAD_CHANNEL_CONTACT,
-        package_id: packageId,
+        package_id: mpPackageId(body.packageId),
         utm_source: attribution.utm_source,
         utm_medium: attribution.utm_medium,
         utm_campaign: attribution.utm_campaign,

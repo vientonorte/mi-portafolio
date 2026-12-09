@@ -9,6 +9,7 @@ const BASE = {
   email: 'ana@empresa.cl',
   message: 'Quiero una auditoría de accesibilidad.',
   consent: true,
+  consent_analytics: true,
   intent: 'consulting',
   source: 'servicios',
   // H2: el frontend manda el epoch ms del montaje del formulario.

@@ -1,6 +1,7 @@
 /**
  * Consent Mode v2 básico (localStorage `vn-consent-v1`).
- * Sin PII y nunca se envía al worker. GTM solo carga si hay aceptación.
+ * Sin PII. Al worker solo viaja un booleano, `consent_analytics` (= isConsentGranted()), para que
+ * no mande Measurement Protocol sin aceptación (PO 9-dic). GTM solo carga si hay aceptación.
  */
 import { initGTM } from "../vn-core/analytics/gtm";
 
@@ -102,18 +103,26 @@ export function applyConsentUpdate(granted: boolean): void {
   gtag("consent", "update", granted ? { ...CONSENT_GRANTED } : { ...CONSENT_DENIED });
 }
 
-/** Borra cookies _ga* y _gcl* en este host y el dominio padre. */
+/** Cookies de Google Analytics / Ads que se borran al revocar (_ga, _ga_*, _gid, _gat*, _gcl_*, _gac_*). */
+export const GOOGLE_COOKIE_RE = /^(_ga|_gid|_gat|_gcl|_gac)/;
+
+/** Borra cookies de GA/Ads en este host y en el dominio padre (p. ej. `.vientonorte.io`). */
 export function clearGoogleCookies(): void {
   if (typeof document === "undefined" || typeof location === "undefined") return;
   const host = location.hostname;
-  const domains: Array<string | undefined> = [undefined, host];
-  if (host.startsWith("www.")) domains.push(host.slice(4), `.${host.slice(4)}`);
-  else domains.push(`.${host}`);
-  const parts = host.split(".");
-  if (parts.length >= 2) domains.push(`.${parts.slice(-2).join(".")}`);
+  const domains: Array<string | undefined> = [undefined];
+  // IP o localhost: solo host-only (no hay dominio padre).
+  const isIpOrLocal = host === "localhost" || /^[\d.]+$/.test(host) || host.includes(":");
+  if (!isIpOrLocal) {
+    domains.push(host);
+    if (host.startsWith("www.")) domains.push(host.slice(4), `.${host.slice(4)}`);
+    else domains.push(`.${host}`);
+    const parts = host.split(".");
+    if (parts.length >= 2) domains.push(`.${parts.slice(-2).join(".")}`);
+  }
   for (const cookie of document.cookie.split(";")) {
     const name = cookie.split("=")[0].trim();
-    if (!name.startsWith("_ga") && !name.startsWith("_gcl")) continue;
+    if (!GOOGLE_COOKIE_RE.test(name)) continue;
     for (const d of domains) {
       const domainAttr = d ? `; domain=${d}` : "";
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domainAttr}`;

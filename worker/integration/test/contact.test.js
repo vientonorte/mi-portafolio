@@ -6,6 +6,8 @@ const VALID = {
   email: 'Ana@Empresa.cl',
   message: 'Quiero rehacer la web de mi pyme este trimestre.',
   consent: true,
+  // Aviso de cookies aceptado (PO 9-dic): sin esto el worker no manda MP.
+  consent_analytics: true,
   // H2: sin formStartedAt el worker corta antes de validar el resto.
   formStartedAt: Date.now() - 10_000,
   intent: 'web-pymes',
@@ -192,7 +194,7 @@ describe('POST /api/leads y /api/diagnostico (KV Miniflare)', () => {
     const { calls } = mockOutbound();
     const res = await call('/api/leads', {
       method: 'POST',
-      body: { name: 'Luis', email: 'luis@empresa.cl', message: 'Necesito una revisión UX.', consent: true, intent: 'consulting' },
+      body: { name: 'Luis', email: 'luis@empresa.cl', message: 'Necesito una revisión UX.', consent: true, consent_analytics: true, intent: 'consulting' },
       envOverrides: { GA4_MP_API_SECRET: 'test-only' },
     });
     expect(res.status).toBe(201);

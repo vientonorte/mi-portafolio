@@ -174,7 +174,7 @@ async function main() {
         await page.waitForTimeout(1000);
       }
       const cookies = await context.cookies();
-      const gaCookies = cookies.filter((c) => c.name === '_ga' || c.name.startsWith('_ga_') || c.name.startsWith('_gcl'));
+      const gaCookies = cookies.filter((c) => /^(_ga|_gid|_gat|_gcl|_gac)/.test(c.name));
       const docCookie = await page.evaluate(() => document.cookie);
       const stored = await page.evaluate(() => localStorage.getItem('vn-consent-v1'));
       const google = [...new Set([...gtmRequests, ...allGoogle])];
@@ -188,7 +188,7 @@ async function main() {
       );
       record(
         'perfil nuevo: tras rechazar y recorrer 3 páginas, no hay cookie _ga/_gcl',
-        gaCookies.length === 0 && !/(^|;\s*)_ga/.test(docCookie),
+        gaCookies.length === 0 && !/(^|;\s*)(_ga|_gid)/.test(docCookie),
         `cookies=${gaCookies.map((c) => `${c.name}@${c.domain}`).join(',') || 'ninguna'}`,
       );
       record(

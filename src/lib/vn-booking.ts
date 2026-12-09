@@ -2,6 +2,7 @@ import { ADMIN_API_BASE } from "./admin-config";
 import { readContactSession } from "./contact-draft-storage";
 import { trackEvent } from "./analytics";
 import { fireAdsConversion } from "../vn-core/analytics/gtm";
+import { isConsentGranted } from "./consent";
 
 export type BookingIntent = "kickoff" | "radar-free" | "consulting";
 
@@ -37,6 +38,8 @@ export async function recordBookingIntent(params: {
         intent: params.intent ?? "kickoff",
         origin: params.origin,
         packageId: params.packageId,
+        // Aviso de cookies (PO 9-dic): el worker manda book_call por MP solo si es true.
+        consent_analytics: isConsentGranted(),
       }),
     });
 

@@ -161,15 +161,16 @@ describe("GTM y generate_lead según la elección", () => {
     expect(() => trackEvent("cta_click", { x: 1 })).not.toThrow();
   });
 
-  it("al revocar borra cookies _ga* y _gcl* y deja el consent en denied", () => {
+  it("al revocar borra cookies _ga*, _gid y _gcl* y deja el consent en denied", () => {
     document.cookie = "_ga=GA1.1.x; path=/";
+    document.cookie = "_gid=GA1.1.y; path=/";
     document.cookie = "_ga_ABC=session; path=/";
     document.cookie = "_gcl_au=1.2.3; path=/";
     document.cookie = "theme=dark; path=/";
     acceptConsent();
     rejectConsent();
     const names = document.cookie.split(";").map((c) => c.split("=")[0].trim()).filter(Boolean);
-    expect(names.some((n) => n.startsWith("_ga") || n.startsWith("_gcl"))).toBe(false);
+    expect(names.some((n) => n.startsWith("_ga") || n.startsWith("_gcl") || n === "_gid")).toBe(false);
     expect(names).toContain("theme");
     expect(isConsentGranted()).toBe(false);
   });

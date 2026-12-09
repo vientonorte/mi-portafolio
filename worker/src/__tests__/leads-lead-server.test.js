@@ -13,6 +13,7 @@ const BODY = {
   email: 'ana@empresa.cl',
   message: 'Quiero una auditoría de accesibilidad, llámame al +56 9 8765 4321.',
   consent: true,
+  consent_analytics: true,
   intent: 'consulting',
   source: 'agents',
   packageId: 'radar',
