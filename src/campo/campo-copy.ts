@@ -32,6 +32,7 @@ export interface CampoCopy {
     title: string;
     description: string;
     keywords: readonly string[];
+    ogImage: string;
     ogImageAlt: string;
   };
   hero: {
@@ -70,6 +71,8 @@ export interface CampoCopy {
     mockupCaption: string;
     mockupAlt: string;
     videoAlt: string;
+    /** Alt del póster estático (describe la imagen, sin afirmaciones). */
+    posterAlt: string;
     /** Bloque «Versión local» bajo el teléfono: etiqueta + frase. */
     localVersion: { label: string; text: string };
     /** Secciones de la app con nombre y descripción. */
@@ -82,6 +85,7 @@ const ES: CampoCopy = {
     title: CAMPO_SEO.title,
     description: CAMPO_SEO.description,
     keywords: CAMPO_SEO.keywords,
+    ogImage: CAMPO_SEO.ogImage,
     ogImageAlt: CAMPO_SEO.ogImageAlt,
   },
   hero: CAMPO_HERO,

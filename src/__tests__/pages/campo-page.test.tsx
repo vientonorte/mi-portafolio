@@ -17,7 +17,10 @@ import {
   CAMPO_SEO,
   CAMPO_URL,
   CAMPO_VIDEO,
+  CAMPO_SHOW_VIDEO,
 } from "@/campo/campo-content";
+import { campoCopy } from "@/campo/campo-copy";
+import { localizeCampoShell } from "@/campo/entry-server";
 import { buildServiciosPayload, validateServiciosContact } from "@/servicios/servicios-contact";
 import { CAMPO_INTENTS, CAMPO_SOURCE, SERVICIOS_INTENTS } from "@/servicios/servicios-content";
 import { formLeadParams } from "@/lib/form-lead";
@@ -48,12 +51,17 @@ describe("/campo/ head (campo/index.html)", () => {
 
   it("incluye las palabras clave objetivo en title, description o texto visible", () => {
     const text = `${CAMPO_SEO.title} ${CAMPO_SEO.description} ${doc.body.textContent}`.toLowerCase();
-    // «investigación en terreno» ya no está en el texto visible tras el UX writing (#427); sigue en CAMPO_SEO.keywords.
     for (const kw of ["recolección de datos de terreno", "trabajo de campo", "privacidad"]) {
       expect(text, kw).toContain(kw);
     }
     expect(CAMPO_SEO.keywords).toContain("app recolección de datos de terreno");
     expect(CAMPO_SEO.title.toLowerCase()).toContain("app de recolección de datos de terreno");
+    // «investigación en terreno» (CAMPO_SEO.keywords): la frase completa ya no aparece, pero «investigación» y
+    // «en terreno» sí están en el texto visible.
+    expect(CAMPO_SEO.keywords).toContain("investigación en terreno");
+    const visible = (doc.body.textContent ?? "").toLowerCase();
+    expect(visible).toContain("investigación");
+    expect(visible).toContain("en terreno");
   });
 
   it("un canonical propio, robots index y OG/Twitter completos", () => {
@@ -199,8 +207,11 @@ describe("/campo/ prerender (react-dom/server)", () => {
     const text = doc.body.textContent!;
     expect(text).toMatch(/a cotizar/i);
     expect(text).not.toMatch(/US\$|USD|CLP|UF\b|\$\s?\d|\d+\s?%|testimonio|clientes que confían/i);
-    // el mockup del teléfono es HTML/CSS con datos de ejemplo: no hay imágenes raster en la página
-    expect(doc.querySelectorAll("main img")).toHaveLength(0);
+    // el mockup del teléfono es HTML/CSS con datos de ejemplo: la única imagen raster es el póster estático
+    // de la sección del video (video oculto por CAMPO_SHOW_VIDEO)
+    const imgs = [...doc.querySelectorAll("main img")];
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0].hasAttribute("data-campo-poster")).toBe(true);
     expect(doc.querySelector("main [data-campo-phone][role='img']")).not.toBeNull();
   });
 
@@ -269,31 +280,34 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(doc_).toContain("Music: original Viento Norte");
   });
 
-  it("video v4.4: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
-    expect(CAMPO_VIDEO).not.toBeNull();
-    const v = doc.querySelector("#video video")!;
-    expect(v).not.toBeNull();
-    expect(v.hasAttribute("controls")).toBe(true);
-    expect(v.hasAttribute("autoplay")).toBe(false);
-    expect(v.hasAttribute("loop")).toBe(false);
-    expect(v.getAttribute("preload")).toBe("none");
-    expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.4.webp");
-    expect(v.getAttribute("aria-label")).toBe(
-      "Video de 21 segundos con música y subtítulos: defines tu protocolo, tu equipo registra igual en terreno y los datos quedan completos."
-    );
-    expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.4.mp4");
-    const tracks = [...v.querySelectorAll("track")];
-    expect(tracks.map((t) => [t.getAttribute("srclang"), t.getAttribute("kind"), t.hasAttribute("default")])).toEqual([
-      ["es", "subtitles", true],
-      ["en", "subtitles", false],
-    ]);
+  it("video oculto (CAMPO_SHOW_VIDEO = false): 0 <video>, 0 <track>, sin .mp4/.vtt ni preload; póster ES estático con alt", () => {
+    expect(CAMPO_SHOW_VIDEO).toBe(false);
+    expect(CAMPO_VIDEO).not.toBeNull(); // los archivos siguen en public/videos/
+    expect(doc.querySelectorAll("video, track, source[type^='video']")).toHaveLength(0);
+    expect(html).not.toMatch(/\.(mp4|vtt)\b/i);
+    const mediaHints = [...doc.querySelectorAll("link[rel~='preload'], link[rel~='prefetch']")].map((l) => l.getAttribute("href") ?? "");
+    expect(mediaHints.filter((h) => /\.(mp4|vtt)\b/i.test(h))).toEqual([]);
+    const poster = doc.querySelector("#video img[data-campo-poster]")!;
+    expect(poster).not.toBeNull();
+    expect(poster.getAttribute("src")).toBe("/images/campo/campo-video-poster-v4.4.webp");
+    expect(poster.getAttribute("alt")).toBe(campoCopy("es").ui.posterAlt);
+    expect(poster.getAttribute("alt")!.length).toBeGreaterThan(20);
+    expect([poster.getAttribute("width"), poster.getAttribute("height")]).toEqual(["1280", "720"]);
     expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 21 segundos");
+  });
+
+  it("JSON-LD de /campo/ y /en/campo/ sin VideoObject ni contentUrl", () => {
+    for (const shellHtml of [shell, localizeCampoShell(shell, "en")]) {
+      const ld = [...shellHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      expect(ld.length).toBeGreaterThan(0);
+      expect(ld.join(" ")).not.toMatch(/VideoObject|contentUrl/);
+    }
   });
 
   it("la transcripción del video sigue accesible, solo sin el prefijo «Resumen en texto:»", () => {
     const tr = doc.querySelector("#video figcaption [data-campo-video-transcript]")!;
     expect(visibleText(tr)).toBe("Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.");
-    expect(tr.closest("figure")!.querySelector("video")).not.toBeNull();
+    expect(tr.closest("figure")!.querySelector("img[data-campo-poster]")).not.toBeNull();
     expect(doc.querySelector("#video figcaption")!.textContent).not.toMatch(/Resumen en texto|Sin voz|Música/);
   });
 

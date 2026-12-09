@@ -17,7 +17,7 @@ import {
   CONTACT_EMAIL,
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
-import { CAMPO_EVENTS, CAMPO_VIDEO } from "./campo-content";
+import { CAMPO_EVENTS, CAMPO_POSTER, CAMPO_SHOW_VIDEO, CAMPO_VIDEO } from "./campo-content";
 import { campoCopy, type CampoCopy } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent } from "./campo-helpers";
@@ -341,12 +341,26 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 {t.videoCopy.heading}
               </h2>
               <figure className="m-0 mt-6">
-                <CampoVideoPlayer
-                  video={CAMPO_VIDEO}
-                  locale={locale}
-                  label={t.ui.videoAlt}
-                  className="h-auto w-full rounded-xl border border-border"
-                />
+                {CAMPO_SHOW_VIDEO ? (
+                  <CampoVideoPlayer
+                    video={CAMPO_VIDEO}
+                    locale={locale}
+                    label={t.ui.videoAlt}
+                    className="h-auto w-full rounded-xl border border-border"
+                  />
+                ) : (
+                  /* Video oculto (CAMPO_SHOW_VIDEO = false): póster estático del idioma, sin mp4 ni .vtt. */
+                  <img
+                    src={assetUrl(CAMPO_POSTER[locale])}
+                    alt={t.ui.posterAlt}
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-auto w-full rounded-xl border border-border"
+                    data-campo-poster
+                  />
+                )}
                 <figcaption className="mt-3 text-sm text-muted-foreground">
                   <span className="block" data-campo-video-transcript>
                     {t.videoCopy.transcript}

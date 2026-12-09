@@ -52,3 +52,19 @@ describe("subtítulos .vtt de Campo", () => {
     expect(en).toContain("Campo: request a quote.");
   });
 });
+
+describe("subtítulos .vtt como archivos (video oculto en la página, #427)", () => {
+  const read = (lang: "es" | "en") =>
+    readFileSync(resolve(process.cwd(), `public/videos/campo-20s-v4.4.${lang}.vtt`), "utf8").replace(/\r\n/g, "\n");
+  const cue = (vtt: string, id: number) => {
+    const m = vtt.match(new RegExp(`(?:^|\\n)${id}\\n(\\d\\d:\\d\\d:\\d\\d\\.\\d{3}) --> (\\d\\d:\\d\\d:\\d\\d\\.\\d{3})[^\\n]*\\n([^\\n]+)`));
+    return m ? { start: m[1], end: m[2], text: m[3] } : null;
+  };
+
+  it("cue 2: «Tu equipo define el protocolo…» / «Your team defines the protocol…», mismos tiempos (1.85 → 3.61 s)", () => {
+    expect(cue(read("es"), 2)).toEqual({ start: "00:00:01.850", end: "00:00:03.610", text: "Tu equipo define el protocolo…" });
+    expect(cue(read("en"), 2)).toEqual({ start: "00:00:01.850", end: "00:00:03.610", text: "Your team defines the protocol…" });
+    expect(read("es")).not.toMatch(/agencia/i);
+    expect(read("en")).not.toMatch(/agency/i);
+  });
+});

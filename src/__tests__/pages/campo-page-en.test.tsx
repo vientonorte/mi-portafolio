@@ -11,7 +11,7 @@ import { render, localizeCampoShell } from "@/campo/entry-server";
 import { CampoPage } from "@/campo/CampoPage";
 import { campoCopy, type CampoCopy } from "@/campo/campo-copy";
 import { CAMPO_EN_URL } from "@/campo/campo-content.en";
-import { CAMPO_URL } from "@/campo/campo-content";
+import { CAMPO_URL, CAMPO_SHOW_VIDEO } from "@/campo/campo-content";
 import { CAMPO_INTENTS } from "@/servicios/servicios-content";
 import { CONTACT_SUCCESS_MESSAGE, CONTACT_SUCCESS_MESSAGE_EN, PRIVACY_NOTICE_LINK } from "@/components/molecules/PrivacyNotice";
 import { SERVICIOS_FORM_EN } from "@/servicios/servicios-content.en";
@@ -155,26 +155,23 @@ describe("/en/campo/ content", () => {
 });
 
 describe("/en/campo/ video", () => {
-  it("same video, English subtitles by default, English alt and music credit next to it", () => {
-    const v = doc.querySelector("#video video")!;
-    expect(v).not.toBeNull();
-    expect(v.hasAttribute("autoplay")).toBe(false);
-    expect(v.getAttribute("preload")).toBe("none");
-    expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
-    expect(v.getAttribute("aria-label")).toBe(
-      "21-second video with music and English subtitles: you define your protocol, your team records the same way in the field and the data ends up complete."
-    );
-    expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
-      ["es", false],
-      ["en", true],
-    ]);
-    // sin notas de producción: ni «No voiceover» ni crédito de la música; la transcripción sigue, sin prefijo
+  it("video oculto: 0 <video>, sin .mp4/.vtt; póster EN estático (-en) con alt; la transcripción sigue debajo", () => {
+    expect(CAMPO_SHOW_VIDEO).toBe(false);
+    expect(doc.querySelectorAll("video, track, source[type^='video']")).toHaveLength(0);
+    expect(html).not.toMatch(/\.(mp4|vtt)\b/i);
+    const poster = doc.querySelector("#video img[data-campo-poster]")!;
+    expect(poster).not.toBeNull();
+    expect(poster.getAttribute("src")).toBe("/images/campo/campo-video-poster-v4.4-en.webp");
+    expect(poster.getAttribute("alt")).toBe(en.ui.posterAlt);
+    expect(poster.getAttribute("alt")).toMatch(/Your team.*Your researchers.*People/);
+    // sin notas de producción; la transcripción sigue, sin prefijo
     const figcaption = doc.querySelector("#video figcaption")!;
     expect(figcaption.textContent).not.toMatch(/No voiceover|Music:|Text summary/);
     expect(doc.querySelector("[data-campo-video-credit]")).toBeNull();
     expect(visibleText(figcaption.querySelector("[data-campo-video-transcript]")!)).toBe(
       "You define your protocol in Google Docs or Sheets, and your team records the data the same way in the field."
     );
+    expect(poster.compareDocumentPosition(figcaption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(html).not.toMatch(new RegExp(["pi" + "per", "shar" + "vard", "voice" + ": "].join("|"), "i"));
   });
 });

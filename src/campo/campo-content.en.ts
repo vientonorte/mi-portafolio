@@ -23,6 +23,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
     description:
       "Web app for fieldwork: your team follows the same protocol and the data ends up complete. Your data stays on your device or infrastructure.",
     keywords: ["field data collection app", "fieldwork", "field research", "privacy"],
+    ogImage: "https://vientonorte.io/images/campo/og-campo-1200-en.png",
     ogImageAlt: "Campo, a web app for collecting field data: your team follows the same protocol and the data ends up complete.",
   },
   hero: {
@@ -138,5 +139,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
     ],
     videoAlt:
       "21-second video with music and English subtitles: you define your protocol, your team records the same way in the field and the data ends up complete.",
+    posterAlt:
+      "Illustration: three icons labeled “Your team”, “Your researchers” and “People” above a data table with a check mark.",
   },
 };

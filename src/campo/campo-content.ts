@@ -189,12 +189,24 @@ export interface CampoVideo {
   height: number;
   captions: { es: string; en: string };
 }
+/**
+ * Flag del video en /campo/ y /en/campo/ (TL, 9-dic-2026). false = no se monta <video>: en su lugar va el póster
+ * estático del idioma y debajo la transcripción. Los archivos (mp4 y .vtt) siguen en public/videos/.
+ */
+export const CAMPO_SHOW_VIDEO = false;
+
 export const CAMPO_VIDEO: CampoVideo | null = {
   src: "videos/campo-20s-horizontal-v4.4.mp4",
   poster: "images/campo/campo-video-poster-v4.4.webp",
   width: 1920,
   height: 1080,
   captions: { es: "videos/campo-20s-v4.4.es.vtt", en: "videos/campo-20s-v4.4.en.vtt" },
+};
+
+/** Póster por idioma (Prospecto, 9-dic-2026). Con el video oculto es la imagen estática de la sección. */
+export const CAMPO_POSTER: Readonly<Record<"es" | "en", string>> = {
+  es: "images/campo/campo-video-poster-v4.4.webp",
+  en: "images/campo/campo-video-poster-v4.4-en.webp",
 };
 
 export const CAMPO_VIDEO_COPY = {
@@ -232,6 +244,8 @@ export const CAMPO_UI = {
     { name: "Guía", description: "Tu perfil, la introducción y las preguntas frecuentes." },
   ],
   videoAlt: "Video de 21 segundos con música y subtítulos: defines tu protocolo, tu equipo registra igual en terreno y los datos quedan completos.",
+  posterAlt:
+    "Ilustración: tres íconos con las etiquetas «Tu equipo», «Tus investigadores» y «Las personas», sobre una tabla de datos con una marca de verificación.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */
