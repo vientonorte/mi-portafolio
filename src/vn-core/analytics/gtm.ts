@@ -3,6 +3,8 @@
  * Helpers para inicializar Google Tag Manager y manipular el dataLayer.
  */
 
+import { isAnalyticsHost } from './host-guard';
+
 declare global {
   interface Window {
     dataLayer: unknown[];
@@ -24,7 +26,7 @@ declare global {
  * Inyecta gtag.js para GA4. Los page_view se envían manualmente (HashRouter).
  */
 export function initGA4(ga4Id: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
   if (document.querySelector(`script[data-ga4-id="${ga4Id}"]`)) return;
 
   window.dataLayer = window.dataLayer ?? [];
@@ -54,7 +56,7 @@ export function initGA4(ga4Id: string): void {
  *                       o solo el account ID `AW-XXXXXXXXXX`.
  */
 export function initGoogleAdsTag(conversionId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
   // Extraer solo la parte AW-XXXXXXXXXX (sin el sufijo /label)
   const accountId = conversionId.split('/')[0];
   if (!accountId.startsWith('AW-')) return;
@@ -113,7 +115,8 @@ export function fireAdsConversion(
 }
 
 export function initGTM(gtmId: string): void {
-  if (typeof window === 'undefined') return;
+  // Solo en vientonorte.io, www y ro (allowlist). localhost, dev y vite preview no cargan GTM.
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
   if (document.querySelector(`script[data-gtm-id="${gtmId}"]`)) return; // ya inicializado
 
   // Inicializar dataLayer
