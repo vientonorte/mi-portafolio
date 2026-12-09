@@ -47,7 +47,7 @@ export const CAMPO_HERO = {
   eyebrow: "Viento Norte · Campo",
   h1: "App de recolección de datos de terreno",
   lead: "El protocolo se aplica parejo en terreno. Los datos quedan estandarizados y completos.",
-  sub: "Campo es una app web que homogeniza cómo tu equipo recoge datos en terreno.",
+  sub: "Campo es la app web con la que todo tu equipo recoge los datos de terreno del mismo modo.",
   custody: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
   audience: "Para periodismo, agencias y auditorías.",
   ctaPrimary: "Hablemos de tu terreno",
@@ -219,9 +219,10 @@ export const CAMPO_UI = {
   mailPrompt: "¿Prefieres el correo? Escríbenos a",
   mailSubject: "Campo · app de terreno",
   mockupHeading: "Así se ve Campo",
-  mockupCaption: "Pantalla «Mis estudios» de la app, con datos de ejemplo.",
+  mockupCaption:
+    "En el teléfono hay cinco partes: estudios, el trabajo en terreno, el registro, las evidencias y una guía. Esa versión corre en el aparato, con pocas opciones para cambiarla, sin conexiones extra y sin cobro por usarla ahí. La instalación en tu dominio se cotiza. Los datos de la pantalla son de ejemplo.",
   mockupAlt:
-    "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio.",
+    "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio. Abajo se ven las partes: Estudios, Campo, Registro, Evidencias y Guía.",
   videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, y los datos quedan estandarizados y completos.",
   videoNote: "Sin voz: música y subtítulos en español.",
 } as const;

@@ -30,7 +30,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
     eyebrow: "Viento Norte · Campo",
     h1: "Field data collection app",
     lead: "The protocol is applied evenly in the field. Data ends up standardized and complete.",
-    sub: "Campo is a web app that standardizes how your team collects data in the field.",
+    sub: "Campo is the web app your whole team uses to collect field data the same way.",
     custody: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
     audience: "For journalism, agencies and audits.",
     ctaPrimary: "Let's talk about your fieldwork",
@@ -122,9 +122,10 @@ export const CAMPO_COPY_EN: CampoCopy = {
     mailPrompt: "Prefer email? Write to us at",
     mailSubject: "Campo · field app",
     mockupHeading: "This is what Campo looks like",
-    mockupCaption: "The app's «My studies» screen with sample data, translated for this page. The app interface is currently in Spanish.",
+    mockupCaption:
+      "On the phone there are five parts: studies, fieldwork, the daily log, evidence and a short guide. That version runs on the device, with few ways to change it, without extra connections and with no charge for using it there. Installation on your domain is quoted. The screen uses sample data. The app interface is currently in Spanish.",
     mockupAlt:
-      "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study.",
+      "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study. The bar shows Studies, Field, Log, Evidence and Guide.",
     videoAlt:
       "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, and data ends up standardized and complete.",
     videoNote: "No voiceover: music, with English subtitles.",

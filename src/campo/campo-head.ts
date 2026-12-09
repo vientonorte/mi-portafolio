@@ -18,7 +18,7 @@ function setMeta(html: string, attr: "name" | "property", key: string, value: st
 }
 
 const JSON_LD_DESCRIPTION_EN =
-  "Web app that standardizes field data collection for journalism, agencies and audits. It is configured with Google Docs or Sheets. Your data stays on the device or on your infrastructure. It is installed on your infrastructure and with your domain; installation is quoted separately.";
+  "Web app a team uses to collect field data the same way, for journalism, agencies and audits. It is set up with Google Docs or Sheets. Your data stays on the device or on your infrastructure. It is installed on your infrastructure and with your domain; installation is quoted separately.";
 
 export function campoJsonLdEn(): string {
   const app = {
