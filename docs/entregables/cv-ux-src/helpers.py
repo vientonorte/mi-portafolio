@@ -30,7 +30,7 @@ def new_doc():
     d = Document()
     s = d.sections[0]
     s.page_height = Cm(27.94); s.page_width = Cm(21.59)
-    s.top_margin = s.bottom_margin = Cm(1.6); s.left_margin = s.right_margin = Cm(1.9)
+    s.top_margin = s.bottom_margin = Cm(1.3); s.left_margin = s.right_margin = Cm(1.9)
     st = d.styles['Normal']; st.font.name = FONT; st.font.size = Pt(10)
     st.element.rPr.rFonts.set(qn('w:eastAsia'), FONT)
     for name in ('Heading 1', 'Heading 2'):

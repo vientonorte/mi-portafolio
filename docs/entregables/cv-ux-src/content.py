@@ -17,7 +17,7 @@ ES = dict(
                      "(wealth management, 7 mercados), UX/UI en Transvip y Karri y docente de UX/UI en Desafío Latam."),
             ("results", [
                 ("SURA Investments: ", "onboarding de clientes rediseñado, de 15+ a 7–11 minutos."),
-                ("Transvip: ", "flujo de reservas con 40% menos de tiempo de reserva y design system de 130+ componentes propios sobre Material UI."),
+                ("Transvip: ", "flujo de reservas con 40% menos tiempo de reserva y design system de 130+ componentes propios sobre Material UI."),
                 ("Karri: ", "priorización con research que llevó a +35% de activación y −42% de abandono del onboarding."),
             ]),
         ]),
@@ -30,11 +30,14 @@ ES = dict(
             ]),
         ]),
         ("Experiencia", [
-            ("entry", "micro1", "AI Trainer", "jul 2026 – actualidad", []),
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "jul 2026 – actualidad", [
+                "Capturo de forma remota datos de gameplay, con atención a la exactitud y el detalle, y organizo y anoto las sesiones.",
+                "Hago QA de las grabaciones: valido integridad, sincronización y handoff antes de la transferencia, con storage y handoff seguros.",
+            ]),
             ("entry", "Viento Norte", "UX Manager", "mar 2019 – actualidad", [
                 "Publico UX Tools (vientonorte.github.io/uxtools), una suite de herramientas propias en el repositorio de Viento Norte: "
                 "UX Benchmark (evaluación comparativa), UXFLOW (documentación de flujos y criterios de aceptación) y Operating Model DX. "
-                "La suite se presenta como UX en producción para SURA Investments.",
+                "La suite se presenta como suite UX en producción para SURA Investments.",
                 "Otras herramientas de la suite: Mapa Vocacional (test de 8 preguntas con inferencia semántica local) y RF Recon Console (blueprint UX con datos simulados).",
                 "Mido las demos con reglas de minutos controlados, mapas de calor y Google Analytics. Publico el portafolio y los casos de estudio en ro.vientonorte.io.",
             ]),
@@ -49,6 +52,7 @@ ES = dict(
                 "Realicé 2 rondas de pruebas de usabilidad moderadas con 13–15 participantes, research contextual con asesores, entrevistas con stakeholders regionales y journey mapping.",
                 "Trabajé en «Mis Beneficios», la app de beneficios de SURA Investments México (~600.000 usuarios): levantamiento de dolores, journey map de RR.HH. y prototipo MVP de activación de cuenta (abr 2025 – oct 2025).",
                 "Participé en el design system regional de 17 sitios públicos en 6 países: 150+ componentes, 1.600+ variantes, 900+ íconos y 1.400+ tokens.",
+                "Lideré el UX/UI del agente con inteligencia artificial para asesores, premiado por Microsoft y hoy en producción.",
                 "Analicé datos para la estrategia digital: UX analytics del chatbot para asesores y métricas de uso del portal de asesores.",
                 "Propuse una estrategia de experiencia regulatoria con metas de −95% en errores normativos y NPS > 80 para 2026.",
                 "Trabajé en más de 30 iniciativas digitales (10 documentadas con fecha, jul 2024 – nov 2025) con células ágiles y equipos de hasta 15+ personas.",
@@ -64,7 +68,7 @@ ES = dict(
                 "Docencia en UX/UI y Design Thinking, incluida la clase «Métodos de Investigación / Investigación de Usuarios».",
                 "Informe de acompañamiento docente (mayo 2023): 90% en la dimensión pedagógica y 100% en la interpersonal. Destaca que «activa la participación desde la pregunta, utiliza mentimeter».",
             ]),
-            ("entry", "Maraña Agencia Digital", None, "2020 – 2021", [
+            ("entry", "Maraña Agencia Digital", "Diseñador UX UI", "feb 2020 – may 2021", [
                 "Talleres con clientes, de la propuesta de valor a UX/UI.",
             ]),
             ("entry", "Asesorías", "UX y diseño de servicios", None, [
@@ -76,6 +80,18 @@ ES = dict(
                 "Diseñador multimedia, fotorreportero y editor de contenidos. Manual de marca y foto-reportaje.",
             ]),
         ]),
+        ("Proyectos", [
+            ("line", "Ecosistema de sitios públicos · SURA Investments", None, None),
+            ("line", "Advisory Chat · SURA Investments", "experiencia de los asesores al interactuar con una IA desarrollada internamente, de la implementación a la producción, con criterios de accesibilidad", None),
+        ]),
+        ("Experiencia anterior", [
+            ("line", "Walmart Chile (Data Conversion Service)", "Diseñador web", "may 2022 – jun 2022"),
+            ("line", "Havas Group Chile · Claro Chile", "Desarrollador web", "nov 2021 – abr 2022"),
+            ("line", "Valuesite Ltda", "Líder de diseño", "jun 2021 – nov 2021"),
+            ("line", "Empresas Pareti", "Community Manager", "oct 2019 – feb 2020"),
+            ("line", "Nano Tech", "Diseñador", "abr 2019 – jul 2019"),
+            ("line", "Monday.com", "Partner", "ene 2019 – may 2019"),
+        ]),
         ("Formación", [
             ("line", "Diseñador UX/UI (carrera)", "Desafío Latam", "2020 – 2021"),
             ("line", "Diplomado en Gestión de Operaciones y Transformación Digital", "PUC Escuela de Negocios", "2019"),
@@ -85,6 +101,9 @@ ES = dict(
         ("Cursos y certificaciones", [
             ("line", "«Especialización en Análisis de Datos Cualitativos»", "Academia Etnográfica (Etnográfica) y Docta", "2022 · 8 h"),
             ("line", "«New Municipalism: The Local as a Place for Social Change»", "Universidad Abierta de Recoleta y Municipalidad de Recoleta, con Transnational Institute", "2022 · 30 h"),
+            ("line", "«Usability Testing with Hotjar»", "Coursera", None),
+            ("line", "Diseño accesible e inclusivo", "Desafío Latam", "2025"),
+            ("line", "Innovación centrada en las personas", "Laboratorio de Gobierno", "2026"),
             ("line", "Primer Seminario «Antropología y Comunidades» (aprobado)", "UACh, Escuela de Antropología y Centro de Estudios Comunitarios (CEC)", "2017 · 20 h"),
         ]),
     ],
@@ -104,7 +123,7 @@ EN = dict(
                      "(wealth management, 7 markets), UX/UI designer at Transvip and Karri, and UX/UI instructor at Desafío Latam."),
             ("results", [
                 ("SURA Investments: ", "redesigned client onboarding, from 15+ to 7–11 minutes."),
-                ("Transvip: ", "booking flow with 40% less booking time, plus a design system of 130+ custom components on Material UI."),
+                ("Transvip: ", "40% less time in the booking flow, plus a design system of 130+ custom components on Material UI."),
                 ("Karri: ", "research-driven prioritization that led to +35% activation and −42% onboarding drop-off."),
             ]),
         ]),
@@ -117,7 +136,10 @@ EN = dict(
             ]),
         ]),
         ("Experience", [
-            ("entry", "micro1", "AI Trainer", "Jul 2026 – Present", []),
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "Jul 2026 – Present", [
+                "Remotely capture gameplay data with attention to accuracy and detail, and organize and annotate sessions.",
+                "Run recording QA: validate integrity, sync and handoff before transfer, with secure storage and handoff.",
+            ]),
             ("entry", "Viento Norte", "UX Manager", "Mar 2019 – Present", [
                 "Publish UX Tools (vientonorte.github.io/uxtools), a suite of in-house tools in the Viento Norte repository: "
                 "UX Benchmark (comparative evaluation), UXFLOW (flow documentation and acceptance criteria) and Operating Model DX. "
@@ -136,6 +158,7 @@ EN = dict(
                 "Ran 2 rounds of moderated usability tests with 13–15 participants, contextual research with advisors, regional stakeholder interviews and journey mapping.",
                 "Worked on “Mis Beneficios”, the benefits app of SURA Investments Mexico (~600,000 users): pain-point discovery, an HR journey map and an MVP prototype for account activation (Apr 2025 – Oct 2025).",
                 "Contributed to the regional design system for 17 public sites in 6 countries: 150+ components, 1,600+ variants, 900+ icons and 1,400+ tokens.",
+                "Led the UX/UI of the AI agent for advisors, awarded by Microsoft and now in production.",
                 "Analyzed data for digital strategy: UX analytics for the advisor chatbot and usage metrics for the advisor portal.",
                 "Proposed a regulatory-experience strategy with targets of −95% regulatory errors and NPS > 80 for 2026.",
                 "Worked on 30+ digital initiatives (10 documented with dates, Jul 2024 – Nov 2025) with agile squads and teams of up to 15+ people.",
@@ -151,7 +174,7 @@ EN = dict(
                 "Taught UX/UI and Design Thinking, including the class “Research Methods / User Research”.",
                 "Teaching observation report (May 2023): 90% in the pedagogical dimension and 100% in the interpersonal one. It highlights that the instructor “activates participation from the question, uses Mentimeter” (translated from Spanish).",
             ]),
-            ("entry", "Maraña Agencia Digital", None, "2020 – 2021", [
+            ("entry", "Maraña Agencia Digital", "UX UI Designer", "Feb 2020 – May 2021", [
                 "Client workshops, from value proposition to UX/UI.",
             ]),
             ("entry", "Advisory work", "UX and service design", None, [
@@ -163,6 +186,18 @@ EN = dict(
                 "Multimedia designer, photojournalist and content editor. Brand manual and photo report.",
             ]),
         ]),
+        ("Projects", [
+            ("line", "Public websites ecosystem · SURA Investments", None, None),
+            ("line", "Advisory Chat · SURA Investments", "advisor experience when interacting with an internally developed AI, from implementation to production, with accessibility criteria", None),
+        ]),
+        ("Earlier experience", [
+            ("line", "Walmart Chile (Data Conversion Service)", "Web Designer", "May 2022 – Jun 2022"),
+            ("line", "Havas Group Chile · Claro Chile", "Web Developer", "Nov 2021 – Apr 2022"),
+            ("line", "Valuesite Ltda", "Design Lead", "Jun 2021 – Nov 2021"),
+            ("line", "Empresas Pareti", "Community Manager", "Oct 2019 – Feb 2020"),
+            ("line", "Nano Tech", "Designer", "Apr 2019 – Jul 2019"),
+            ("line", "Monday.com", "Partner", "Jan 2019 – May 2019"),
+        ]),
         ("Education", [
             ("line", "UX/UI Designer (program)", "Desafío Latam", "2020 – 2021"),
             ("line", "Diploma in Operations Management and Digital Transformation", "PUC Escuela de Negocios", "2019"),
@@ -172,6 +207,9 @@ EN = dict(
         ("Courses and certifications", [
             ("line", "“Especialización en Análisis de Datos Cualitativos” (Qualitative Data Analysis)", "Academia Etnográfica (Etnográfica) and Docta", "2022 · 8 h"),
             ("line", "“New Municipalism: The Local as a Place for Social Change”", "Universidad Abierta de Recoleta and Municipalidad de Recoleta, with Transnational Institute", "2022 · 30 h"),
+            ("line", "“Usability Testing with Hotjar”", "Coursera", None),
+            ("line", "Accessible and inclusive design", "Desafío Latam", "2025"),
+            ("line", "Human-centred innovation", "Laboratorio de Gobierno", "2026"),
             ("line", "First Seminar “Antropología y Comunidades” (Anthropology and Communities; passed)", "UACh, School of Anthropology and Community Studies Center (CEC)", "2017 · 20 h"),
         ]),
     ],

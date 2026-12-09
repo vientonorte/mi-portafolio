@@ -36,7 +36,7 @@ def build(c, ats=False):
     link(p, "ro.vientonorte.io", "https://ro.vientonorte.io/")
     p = d.add_paragraph(); H.fmt(p, 0, 6); H.run(p, c['current'], 9.5, True); H.border(p, H.ORANGE, 12, 4)
     for name, items in c['sections']:
-        p = d.add_paragraph(style='Heading 2'); H.fmt(p, 7, 3)
+        p = d.add_paragraph(style='Heading 2'); H.fmt(p, 6, 2)
         r = H.run(p, name, 10.5, True); r.font.all_caps = True
         H.border(p, "BBBBBB", 4, 1)
         for it in items:
@@ -60,7 +60,9 @@ def build(c, ats=False):
             elif k == 'line':
                 _, title, det, dates = it
                 p = d.add_paragraph(); H.fmt(p, 0, 2, 1.05)
-                H.run(p, title, 9.8, True); H.run(p, " · " + det, 9.8); H.run(p, "  |  " + dates, 9.5, color=H.GREY)
+                H.run(p, title, 9.8, True)
+                if det: H.run(p, " · " + det, 9.8)
+                if dates: H.run(p, "  |  " + dates, 9.5, color=H.GREY)
     set_lang(d, c['lang'])
     return d
 
