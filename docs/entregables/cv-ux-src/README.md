@@ -6,3 +6,4 @@
 - `run.sh`: genera los `.docx` y los PDF etiquetados con LibreOffice (ES = es-CL, EN = en-US).
 - `CV_UX_Product_ES.docx` / `CV_UX_Product_EN.docx`: fuentes de `public/cv-rodrigo-gaete-ux.pdf` y `public/cv-rodrigo-gaete-ux-en.pdf`.
 - Las variantes ATS (`public/Rodrigo-Gaete-CV-{ES,EN}-ATS.docx`) tienen el mismo contenido, una sola columna, sin tablas ni imágenes, y el cargo antes de la organización.
+- **micro1 (Rö 2026-12-09 15:29 CL: «No, sigo en micro1»):** vigente. En el CV: «jul 2026 – actualidad» (EN «Jul 2026 – Present»), viñetas en presente y en la cabecera «Actualmente»/«Currently» junto a Viento Norte. Coincide con el portafolio («Actualidad»).
