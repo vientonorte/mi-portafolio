@@ -29,6 +29,7 @@ function check(label, ok, detail = '') {
   console.log(`${ok ? '✅' : '❌'} ${label}${detail ? ` — ${detail}` : ''}`);
 }
 const SEND_TO = 'G-G7JXJKGCDV';
+const EXPECTED_PROTOS = ['sura-ria', 'claro-tienda', 'claro-portal', 'valuesite-avem'];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function fileFor(pathname) {
@@ -177,9 +178,13 @@ async function main() {
       } else {
         check('B. «Abrir agenda online» visible en la ficha', false, 'no se encontró el botón');
       }
-      // Pestañas Figma: la lista está vacía en este build (#402)
+      // Prototipos Figma de ro (restaurados; el apex los mantiene vacíos). Se clican los reales, con consentimiento.
       const protos = await page.$$('a[data-prototype-id]');
-      console.log(`ℹ️  pestañas Figma en este build: ${protos.length} (NAVIGABLE_PROTOTYPES vacío en main desde #402; cubierto por test unitario con 4 slugs)`);
+      const slugs = await Promise.all(protos.map((p) => p.getAttribute('data-prototype-id')));
+      check('B. ro lista los 4 prototipos de Rö (no vacío)', same(slugs, EXPECTED_PROTOS), `slugs=${JSON.stringify(slugs)}`);
+      const hrefs = await Promise.all(protos.map((p) => p.getAttribute('href')));
+      check('B. prototipos: solo figma.com, sin token (t=) ni bypass, target=_blank con noopener', hrefs.every((h) => /^https:\/\/www\.figma\.com\/(proto|design)\//.test(h || '') && !/[?&](t|share|bypass)=/i.test(h || '')) && (await Promise.all(protos.map((p) => p.evaluate((a) => a.target === '_blank' && /noopener/.test(a.rel))))).every(Boolean));
+      check('B. prototipos: sin <iframe> ni embed de Figma (nada carga antes del clic)', (await page.$$('#prototipos iframe, iframe[src*="figma.com"]')).length === 0);
       for (const p of protos) {
         const slug = await p.getAttribute('data-prototype-id');
         d = await clickAndDiff(page, () => p.click({ noWaitAfter: true }));
@@ -204,6 +209,7 @@ async function main() {
       await page.getByRole('button', { name: /^PDF$/ }).first().click();
       const agenda = page.getByRole('button', { name: /abrir agenda online/i }).first();
       if (await agenda.count()) await agenda.click();
+      await page.locator('a[data-prototype-id]').first().click({ noWaitAfter: true });
       await page.waitForTimeout(400);
       let layer = await readLayer(page);
       check('C. sin consentimiento: 0 eventos gtag(event) tras todos los clics', eventsOf(layer).length === 0, `eventos=${JSON.stringify(eventsOf(layer).map((e) => e[0]))}`);

@@ -48,6 +48,7 @@ function sourceHaystack(): string {
   for (const file of SCAN_FILES) files.push(join(ROOT, file));
   return files
     .filter((file) => !file.endsWith("figma-client-urls.test.ts"))
+    .filter((file) => relative(ROOT, file) !== join("src", "ro", "navigable-prototypes.ro.ts"))
     .map((file) => `@@${relative(ROOT, file)}\n${readFileSync(file, "utf8")}`)
     .join("\n");
 }

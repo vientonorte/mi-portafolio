@@ -27,8 +27,8 @@ export function NavigablePrototypes() {
         title={es ? "Prototipos navegables" : "Navigable prototypes"}
         description={
           es
-            ? "Prototipos y archivos Figma de proyectos reales. Se abren en una pestaña nueva; no requieren cuenta."
-            : "Prototypes and Figma files from real projects. They open in a new tab; no account needed."
+            ? "Experiencia de Rö antes de Viento Norte: no son proyectos de clientes de VN. Prototipos y archivos Figma que se abren en una pestaña nueva; no requieren cuenta."
+            : "Rö's experience before Viento Norte, not VN client projects. Figma prototypes and files that open in a new tab; no account needed."
         }
       />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">

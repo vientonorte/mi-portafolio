@@ -215,6 +215,8 @@ jobs:
         run: npm run qa:no-indexable-todo
       - name: Trayectoria — dist sin afirmaciones retiradas (SURA −40 %, 5+ países, 17 participantes, NPS 72, etnógrafo certificado)
         run: npm run qa:no-removed-claims
+      - name: Apex sin keys Figma de clientes (los prototipos de Rö solo van en dist-ro)
+        run: npm run qa:apex-no-client-figma
       - name: Bundle size check
         run: |
           BUNDLE=$(du -k dist/assets/*.js | sort -n | tail -1 | cut -f1)
