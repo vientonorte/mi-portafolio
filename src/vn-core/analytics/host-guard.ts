@@ -1,6 +1,8 @@
 /**
  * @module host-guard
  * GTM y gtag solo cargan (y solo emiten eventos) en los hosts públicos del sitio.
+ * En #432 solo están guardadas las init* (initGTM, initGA4, initGoogleAdsTag); los envíos de eventos
+ * quedan guardados desde #430.
  * Allowlist por hostname: nada sale desde localhost, 127.0.0.1, `vite dev` ni `vite preview`.
  * /qa/ vive en vientonorte.io, así que sí está dentro.
  */
