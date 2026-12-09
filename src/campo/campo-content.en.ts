@@ -50,7 +50,7 @@ export const CAMPO_COPY_EN: CampoCopy = {
   audience: {
     heading: "For teams that research in the field",
     items: [
-      { title: "Journalism", body: "Every reporter fills in the same sheets in each investigation." },
+      { title: "Journalism", body: "Every reporter fills in the same sheets in each field investigation." },
       { title: "Agencies", body: "All your projects use the same fieldwork format." },
       { title: "Audits", body: "Organize each visit's data so you can compare visits." },
     ],

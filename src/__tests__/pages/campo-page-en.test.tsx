@@ -154,6 +154,14 @@ describe("/en/campo/ content", () => {
   });
 });
 
+describe("/en/campo/ audience", () => {
+  it("Journalism card has the exact phrase «field investigation» (PO)", () => {
+    expect(doc.querySelector('[data-audience="Journalism"]')!.textContent).toContain(
+      "Every reporter fills in the same sheets in each field investigation."
+    );
+  });
+});
+
 describe("/en/campo/ video", () => {
   it("video oculto: 0 <video>, sin .mp4/.vtt; póster EN estático (-en) con alt; la transcripción sigue debajo", () => {
     expect(CAMPO_SHOW_VIDEO).toBe(false);
