@@ -13,7 +13,6 @@ import {
   CAMPO_TERMS,
   CAMPO_UI,
   CAMPO_VIDEO_COPY,
-  CAMPO_MUSIC_CREDIT,
   CAMPO_INTENT_LABELS,
   CAMPO_DETAIL_HINT,
   type CampoIconId,
@@ -54,7 +53,6 @@ export interface CampoCopy {
   terms: { heading: string; items: readonly { title: string; body: string }[] };
   contact: { heading: string; intro: string };
   videoCopy: { heading: string; transcript: string };
-  musicCredit: string;
   /** Etiquetas visibles de las opciones del formulario; el valor que viaja al worker sigue en español. */
   intentLabels: Readonly<Record<string, string>>;
   /** Ayuda del campo «detalle» del formulario, propia de Campo. */
@@ -63,7 +61,6 @@ export interface CampoCopy {
     skipLink: string;
     breadcrumbHome: string;
     breadcrumbCurrent: string;
-    privacyEyebrow: string;
     stepPrefix: string;
     newTab: string;
     announcement: (intentLabel: string) => string;
@@ -73,7 +70,10 @@ export interface CampoCopy {
     mockupCaption: string;
     mockupAlt: string;
     videoAlt: string;
-    videoNote: string;
+    /** Bloque «Versión local» bajo el teléfono: etiqueta + frase. */
+    localVersion: { label: string; text: string };
+    /** Secciones de la app con nombre y descripción. */
+    sections: readonly { name: string; description: string }[];
   };
 }
 
@@ -92,7 +92,6 @@ const ES: CampoCopy = {
   terms: CAMPO_TERMS,
   contact: CAMPO_CONTACT,
   videoCopy: CAMPO_VIDEO_COPY,
-  musicCredit: CAMPO_MUSIC_CREDIT,
   intentLabels: CAMPO_INTENT_LABELS,
   detailHint: CAMPO_DETAIL_HINT,
   ui: CAMPO_UI,

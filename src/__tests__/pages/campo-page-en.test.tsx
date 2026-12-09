@@ -88,12 +88,14 @@ describe("/en/campo/ content", () => {
     const text = doc.body.textContent ?? "";
     const soon = doc.getElementById("proximamente")!;
     expect(soon.querySelector("h2")!.textContent).toBe("Coming soon");
-    expect(soon.textContent).toMatch(/Figma \(SVG or PNG\), Miro \(table or stickies\) and Google Docs \(\.docx\)/);
-    expect(soon.textContent).toContain("Not available yet.");
+    expect(soon.textContent).toMatch(/Figma \(SVG or PNG\), Miro \(table or sticky notes\) and Google Docs \(\.docx file\)/);
+    expect(soon.textContent).toContain("These features are not available yet.");
     expect(text).not.toMatch(/in development/i);
     expect(text).not.toMatch(/\.fig\b/i);
     expect(text).not.toMatch(/Miro \(cards\)|tarjetas/i);
-    expect(text.match(/cloud/gi) ?? []).toHaveLength(1);
+    // título y frase, los dos dentro del bloque «Coming soon»
+    expect(text.match(/cloud/gi) ?? []).toHaveLength(2);
+    expect(soon.textContent!.match(/cloud/gi) ?? []).toHaveLength(2);
     expect(soon.textContent).toMatch(/cloud/i);
     expect(text).not.toMatch(/[$€]\s?\d|USD|CLP|\bUF\b/);
     expect(text).not.toMatch(/\d+\s?%|\b\d{2,}\+? (clients|teams|users)/i);
@@ -102,11 +104,38 @@ describe("/en/campo/ content", () => {
 
   it("keeps the decided copy: custody line, quote on request, installation quoted, 2 business days", () => {
     const text = doc.body.textContent ?? "";
-    expect(text).toContain("Your data stays on the device or on your infrastructure. VN doesn't store it.");
+    expect(text).toContain("Your data stays on your device or on your infrastructure. Viento Norte doesn't store it.");
     expect(text).toContain("Price: quote on request");
-    expect(text).toContain("Installation is on your infrastructure and with your domain.");
-    expect(text).toContain("The deliverable and timelines are agreed in writing at the start.");
-    expect(text).toContain("Reply within 2 business days.");
+    expect(text).toContain("We install Campo on your infrastructure and with your domain.");
+    expect(text).toContain("Before we start, we agree in writing on what we deliver and when.");
+    expect(text).toContain("We reply within 2 business days.");
+    expect(text).toContain("Your team follows the same protocol in the field. The data ends up complete and comparable.");
+    expect(text).not.toMatch(/standardized|\bVN\b|evenly/i);
+    const buttons = [...doc.querySelectorAll("[data-section='hero'] a, [data-section='hero'] button")].map((b) => b.textContent!.trim());
+    expect(buttons).toContain("Request a quote");
+    expect(buttons).toContain("See how we protect your data");
+  });
+
+  it("«How the app looks»: short caption, 5 sections with a description, and a «Local version» block without «free» or «no charge»", () => {
+    const sec = doc.getElementById("asi-se-ve")!;
+    expect(sec.querySelector("h2 + p")!.textContent).toBe(
+      "«My studies» screen, with sample data. The app has five sections: Studies, Field, Log, Evidence and Guide. The app is in Spanish for now; this screen is shown in English."
+    );
+    const items = [...sec.querySelectorAll("[data-campo-sections] li")].map((li) => [
+      li.querySelector("strong")!.textContent,
+      li.querySelector("span:last-child")!.textContent,
+    ]);
+    expect(items).toEqual([
+      ["Studies", "Your study history and templates to get started."],
+      ["Field", "Choose the tool you'll use in the field."],
+      ["Log", "Turn on the mic and recording, start tasks and take field notes."],
+      ["Evidence", "The data you collect in the field, in one place."],
+      ["Guide", "Your profile, onboarding and FAQ."],
+    ]);
+    expect(sec.querySelector("[data-campo-local-version]")!.textContent).toBe(
+      "Local version: runs only on your device, without personalization, with default privacy settings."
+    );
+    expect(sec.textContent).not.toMatch(/\bfree\b|gratis|no charge|sin cobro/i);
   });
 
   it("one H1 in English, breadcrumbs and skip link in English", () => {
@@ -132,14 +161,19 @@ describe("/en/campo/ video", () => {
     expect(v.hasAttribute("autoplay")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
     expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
-    expect(v.getAttribute("aria-label")).toMatch(/music, in Spanish, with English subtitles/);
+    expect(v.getAttribute("aria-label")).toBe(
+      "21-second video with music and English subtitles: you define your protocol, your team records the same way in the field and the data ends up complete."
+    );
     expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
       ["es", false],
       ["en", true],
     ]);
-    expect(doc.querySelector("#video figcaption")!.textContent).toContain("No voiceover: music, with English subtitles.");
-    expect(visibleText(doc.querySelector("#video [data-campo-video-credit]")!)).toBe(
-      "Music: original Viento Norte"
+    // sin notas de producción: ni «No voiceover» ni crédito de la música; la transcripción sigue, sin prefijo
+    const figcaption = doc.querySelector("#video figcaption")!;
+    expect(figcaption.textContent).not.toMatch(/No voiceover|Music:|Text summary/);
+    expect(doc.querySelector("[data-campo-video-credit]")).toBeNull();
+    expect(visibleText(figcaption.querySelector("[data-campo-video-transcript]")!)).toBe(
+      "You define your protocol in Google Docs or Sheets, and your team records the data the same way in the field."
     );
     expect(html).not.toMatch(new RegExp(["pi" + "per", "shar" + "vard", "voice" + ": "].join("|"), "i"));
   });

@@ -17,7 +17,6 @@ import {
   CAMPO_SEO,
   CAMPO_URL,
   CAMPO_VIDEO,
-  CAMPO_MUSIC_CREDIT,
 } from "@/campo/campo-content";
 import { buildServiciosPayload, validateServiciosContact } from "@/servicios/servicios-contact";
 import { CAMPO_INTENTS, CAMPO_SOURCE, SERVICIOS_INTENTS } from "@/servicios/servicios-content";
@@ -49,7 +48,8 @@ describe("/campo/ head (campo/index.html)", () => {
 
   it("incluye las palabras clave objetivo en title, description o texto visible", () => {
     const text = `${CAMPO_SEO.title} ${CAMPO_SEO.description} ${doc.body.textContent}`.toLowerCase();
-    for (const kw of ["recolección de datos de terreno", "trabajo de campo", "investigación en terreno", "privacidad"]) {
+    // «investigación en terreno» ya no está en el texto visible tras el UX writing (#427); sigue en CAMPO_SEO.keywords.
+    for (const kw of ["recolección de datos de terreno", "trabajo de campo", "privacidad"]) {
       expect(text, kw).toContain(kw);
     }
     expect(CAMPO_SEO.keywords).toContain("app recolección de datos de terreno");
@@ -112,9 +112,15 @@ describe("/campo/ prerender (react-dom/server)", () => {
   it("el hero se alinea a la calidad de la data y no promete export ni nube", () => {
     const hero = doc.querySelector('[data-section="hero"]')!;
     const t = hero.textContent!;
-    expect(t).toContain("El protocolo se aplica parejo en terreno");
-    expect(t).toContain("Los datos quedan estandarizados y completos");
-    expect(t).toContain("Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.");
+    expect(t).toContain("Tu equipo sigue el mismo protocolo en terreno.");
+    expect(t).toContain("Los datos quedan completos y comparables.");
+    expect(t).toContain("Campo es una app web para registrar entrevistas y evidencias en terreno, con el protocolo que tú defines.");
+    expect(t).toContain("Para equipos de periodismo, agencias y auditorías.");
+    expect(t).toContain("Tus datos quedan en tu dispositivo o en tu infraestructura. Viento Norte no los guarda.");
+    expect(t).not.toMatch(/estandarizad|parejo|\bVN\b/i);
+    const buttons = [...hero.querySelectorAll("a, button")].map((b) => b.textContent!.trim());
+    expect(buttons).toContain("Pide una cotización");
+    expect(buttons).toContain("Ver cómo cuidamos tus datos");
     expect(t).toMatch(/a cotizar/i);
     expect(t).not.toMatch(/nube|Figma|Miro|\.docx|export/i);
     expect(t).not.toContain("adónde va la data");
@@ -129,13 +135,13 @@ describe("/campo/ prerender (react-dom/server)", () => {
   it("arriba «Cómo funciona» en 3 pasos: tu equipo define, cada investigador captura, los datos se quedan contigo", () => {
     const steps = [...doc.querySelectorAll("#como-funciona [data-step] h3")].map((h) => visibleText(h));
     expect(steps).toEqual([
-      "Tu equipo define el protocolo",
-      "Cada investigador captura en terreno",
+      "Define tu protocolo",
+      "Captura igual en terreno",
       "Los datos se quedan contigo",
     ]);
     const sec = doc.getElementById("como-funciona")!.textContent!;
-    expect(sec).toContain("En Google Docs o Sheets.");
-    expect(sec).toContain("Con el mismo formato.");
+    expect(sec).toContain("Lo armas en Google Docs o Sheets.");
+    expect(sec).toContain("Cada investigador registra los datos con el mismo formato.");
     expect(sec).toContain("Se quedan en el dispositivo o en tu infraestructura.");
     expect(CAMPO_STEPS.items).toHaveLength(3);
     // «Quién hace qué» se fusionó con «Cómo funciona»: una sola sección, justo después del hero
@@ -152,7 +158,10 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(sec.querySelector("h2")!.textContent).toBe("Privacidad desde el diseño");
     const t = sec.textContent!;
     expect(t).toContain("Viento Norte no guarda tus datos de terreno");
-    expect(t).toContain("Queda en el dispositivo o en tu infraestructura");
+    expect(t).toContain("Se quedan en tu dispositivo o en tu infraestructura");
+    // sin la etiqueta editorial «Lo central de Campo»: el H2 es lo primero de la sección
+    expect(t.startsWith("Privacidad desde el diseño")).toBe(true);
+    expect(t).not.toContain("Lo central de Campo");
     expect(t).not.toMatch(/Figma|Miro|invitación|nube/);
     expect(sec.querySelectorAll("[data-privacidad]")).toHaveLength(CAMPO_PRIVACY.items.length);
   });
@@ -163,15 +172,17 @@ describe("/campo/ prerender (react-dom/server)", () => {
     const sec = doc.getElementById("proximamente")!;
     expect(sec.querySelector("h2")!.textContent).toBe("Próximamente");
     const t = sec.textContent!;
-    expect(t).toContain("Todavía no están disponibles.");
+    expect(t).toContain("Estas funciones todavía no están disponibles.");
     expect(t).toContain("Figma (SVG o PNG)");
-    expect(t).toContain("Miro (tabla o stickies)");
-    expect(t).toContain("Google Docs (.docx)");
+    expect(t).toContain("Miro (tabla o notas adhesivas)");
+    expect(t).toContain("Google Docs (archivo .docx)");
+    expect(t).not.toMatch(/stickies/);
     expect(t).not.toMatch(/\.fig\b/);
     expect(t).toContain("Acceso solo por invitación");
-    expect(t).toContain("invitará a sus investigadores");
+    expect(t).toContain("invitará a cada investigador");
+    expect(t).toContain("No habrá registro abierto.");
     expect(t).toContain("Conexión a la nube de tu empresa");
-    expect(t).toContain("autorización de cada investigador");
+    expect(t).toContain("Se conectará a la nube de tu empresa solo con la autorización de cada investigador.");
     expect(sec.querySelectorAll("[data-soon]")).toHaveLength(3);
     expect(CAMPO_SOON.items).toHaveLength(3);
     // fuera del bloque no se nombran Figma, Miro, Docs (.docx) ni la nube
@@ -212,15 +223,19 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(doc.querySelector("[data-campo-status]")).toBeNull();
     const terms = [...doc.querySelectorAll("#como-trabajamos li p")].map((p) => p.textContent);
     expect(terms).toEqual([
-      "El precio se cotiza según tu equipo y la instalación.",
-      "El entregable y los plazos se acuerdan por escrito al inicio.",
-      "La instalación es en tu infraestructura y con tu dominio.",
+      "Lo cotizamos según el tamaño de tu equipo y la instalación.",
+      "Antes de empezar, acordamos por escrito qué entregamos y cuándo.",
+      "Instalamos Campo en tu infraestructura y con tu dominio.",
     ]);
+    const titles = [...doc.querySelectorAll("#como-trabajamos li h3")].map((h) => h.textContent);
+    expect(titles).toEqual(["Cómo se define el precio", "Alcance y plazos por escrito", "Instalación en tu infraestructura"]);
     expect(text).toContain("Quiero Campo para mi equipo");
     expect(text).toContain("Quiero saber de las próximas funciones");
     expect(text).toContain("Otra consulta");
     expect(text).toContain("Qué investiga tu equipo, cuántas personas van a terreno y qué datos recogen (mínimo 10 caracteres).");
-    expect(text).toContain("Respuesta en 2 días hábiles");
+    expect(text).toContain("Te respondemos en 2 días hábiles");
+    expect(text).toContain("Cuéntanos de tu equipo");
+    expect(text).toContain("Dinos con qué equipo trabajas y qué datos recoges.");
     expect(text).not.toContain("equipos B2B");
     expect(text).not.toMatch(/\.fig\b/);
     expect(doc.querySelectorAll("[data-audience]")).toHaveLength(3);
@@ -245,10 +260,13 @@ describe("/campo/ prerender (react-dom/server)", () => {
     ]);
   });
 
-  it("el pie no lleva el crédito de la música (va solo junto al video)", () => {
-    expect(doc.querySelector("footer [data-campo-music-credit]")).toBeNull();
-    expect(doc.querySelector("footer")!.textContent).not.toContain(CAMPO_MUSIC_CREDIT);
-    expect(doc.body.textContent!.split(CAMPO_MUSIC_CREDIT)).toHaveLength(2);
+  it("el crédito de la música ya no está en la interfaz (vive en docs/campo/VIDEO-MUSICA.md)", () => {
+    expect(doc.body.textContent).not.toMatch(/Música:|original Viento Norte/);
+    expect(html).not.toMatch(/Música:|data-campo-video-credit|data-campo-music-credit/);
+    expect(doc.querySelector("[data-campo-video-credit]")).toBeNull();
+    const doc_ = readFileSync(resolve(root, "docs/campo/VIDEO-MUSICA.md"), "utf8");
+    expect(doc_).toContain("Música: original Viento Norte");
+    expect(doc_).toContain("Music: original Viento Norte");
   });
 
   it("video v4.4: sin autoplay, con controles, poster, preload none y subtítulos es/en (es por defecto)", () => {
@@ -260,7 +278,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(v.hasAttribute("loop")).toBe(false);
     expect(v.getAttribute("preload")).toBe("none");
     expect(v.getAttribute("poster")).toBe("/images/campo/campo-video-poster-v4.4.webp");
-    expect(v.getAttribute("aria-label")).toMatch(/21 segundos/);
+    expect(v.getAttribute("aria-label")).toBe(
+      "Video de 21 segundos con música y subtítulos: defines tu protocolo, tu equipo registra igual en terreno y los datos quedan completos."
+    );
     expect(v.querySelector("source")!.getAttribute("src")).toBe("/videos/campo-20s-horizontal-v4.4.mp4");
     const tracks = [...v.querySelectorAll("track")];
     expect(tracks.map((t) => [t.getAttribute("srclang"), t.getAttribute("kind"), t.hasAttribute("default")])).toEqual([
@@ -270,11 +290,35 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 21 segundos");
   });
 
-  it("crédito de la música visible solo junto al video", () => {
-    const near = doc.querySelector("#video [data-campo-video-credit]")!;
-    expect(visibleText(near)).toBe(CAMPO_MUSIC_CREDIT);
-    expect(near.closest("figure")).not.toBeNull();
-    expect(near.closest("figure")!.querySelector("video")).not.toBeNull();
+  it("la transcripción del video sigue accesible, solo sin el prefijo «Resumen en texto:»", () => {
+    const tr = doc.querySelector("#video figcaption [data-campo-video-transcript]")!;
+    expect(visibleText(tr)).toBe("Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.");
+    expect(tr.closest("figure")!.querySelector("video")).not.toBeNull();
+    expect(doc.querySelector("#video figcaption")!.textContent).not.toMatch(/Resumen en texto|Sin voz|Música/);
+  });
+
+  it("«Así se ve Campo»: pie corto, 5 secciones con su descripción y bloque «Versión local» sin «gratis» ni «sin cobro»", () => {
+    const sec = doc.getElementById("asi-se-ve")!;
+    expect(sec.querySelector("h2 + p")!.textContent).toBe(
+      "Pantalla «Mis estudios», con datos de ejemplo. La app tiene cinco secciones: Estudios, Campo, Registro, Evidencias y Guía."
+    );
+    const items = [...sec.querySelectorAll("[data-campo-sections] li")].map((li) => [
+      li.querySelector("strong")!.textContent,
+      li.querySelector("span:last-child")!.textContent,
+    ]);
+    expect(items).toEqual([
+      ["Estudios", "Tu historial de estudios y plantillas para partir."],
+      ["Campo", "Elige la herramienta que vas a usar en terreno."],
+      ["Registro", "Activa micrófono y grabación, inicia tareas y toma notas de campo."],
+      ["Evidencias", "Los datos que reúnes en terreno, en un solo lugar."],
+      ["Guía", "Tu perfil, la introducción y las preguntas frecuentes."],
+    ]);
+    const local = sec.querySelector("[data-campo-local-version]")!;
+    expect(local.textContent).toBe(
+      "Versión local: funciona solo en tu dispositivo, sin personalización y con la privacidad configurada por defecto."
+    );
+    expect(sec.textContent).not.toMatch(/gratis|\bfree\b|sin cobro|sin costo/i);
+    expect(sec.textContent).not.toMatch(/aparato|esa versión|conexiones extra/i);
   });
 
   it("sin rastro de la voz sintética en la página ni en los textos del video", () => {
@@ -303,7 +347,9 @@ describe("/campo/ prerender (react-dom/server)", () => {
     };
     const es = cues("es");
     const en = cues("en");
-    expect(es).toHaveLength(8);
+    expect(es).toHaveLength(7);
+    // la nota de estado «Y el envío, cifrado, desde el celular. En desarrollo.» se eliminó (M8)
+    expect(es[5].end).toBe(18.13);
     expect(en.map((c) => [c.start, c.end])).toEqual(es.map((c) => [c.start, c.end]));
     es.forEach((c, i) => {
       expect(c.end).toBeGreaterThan(c.start);
@@ -311,10 +357,13 @@ describe("/campo/ prerender (react-dom/server)", () => {
       if (i) expect(c.start).toBeGreaterThanOrEqual(es[i - 1].end);
     });
     const esText = es.map((c) => c.text).join(" ");
-    expect(esText).toContain("Exportas a Figma, Miro o Docs");
-    expect(esText).toContain("En desarrollo");
+    expect(esText).toContain("Pronto: exportar a Figma, Miro y Docs.");
+    expect(esText).not.toMatch(/cifrad|en desarrollo|estandarizad|data\b|hablemos/i);
     expect(esText).not.toMatch(/DOX/i);
-    expect(en.map((c) => c.text).join(" ")).not.toMatch(/[áéíóúñ¿¡]|DOX/i);
+    const enText = en.map((c) => c.text).join(" ");
+    expect(enText).not.toMatch(/[áéíóúñ¿¡]|DOX/i);
+    expect(enText).toContain("Coming soon: export to Figma, Miro and Docs.");
+    expect(enText).not.toMatch(/encrypted|in development|standardized|let's talk/i);
   });
 
   it("respeta base /qa/ en el nav", () => {

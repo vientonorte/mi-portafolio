@@ -14,7 +14,7 @@ const VIEWPORTS = [
   { width: 320, height: 640 },
   { width: 1440, height: 900 },
 ];
-const ES_CUE = /¿Qué tan buena es tu data|Tu agencia define|Datos estandarizados/;
+const ES_CUE = /¿Qué tan buenos son tus datos|Tu agencia define|Datos completos y comparables/;
 const failures = [];
 const fail = (m) => {
   failures.push(m);

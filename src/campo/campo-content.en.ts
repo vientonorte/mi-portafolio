@@ -10,7 +10,6 @@
  * - No Spanish text on the English page, except proper nouns (Viento Norte, Campo, Rodrigo Gaete, names of the
  *   product screens that are in Spanish inside the app mockup).
  */
-import { CAMPO_MUSIC_CREDIT } from "./campo-content";
 import type { CampoCopy } from "./campo-copy";
 
 export const CAMPO_EN_PATH = "/en/campo/";
@@ -22,36 +21,36 @@ export const CAMPO_COPY_EN: CampoCopy = {
     title: "Campo: field data collection app · Viento Norte",
     /** ≤ 160 characters. */
     description:
-      "Web app for fieldwork: the protocol is applied evenly in the field and data ends up standardized and complete. Privacy by design.",
+      "Web app for fieldwork: your team follows the same protocol and the data ends up complete. Your data stays on your device or infrastructure.",
     keywords: ["field data collection app", "fieldwork", "field research", "privacy"],
-    ogImageAlt: "Campo, a web app for field data collection: the protocol is applied evenly and the data ends up complete.",
+    ogImageAlt: "Campo, a web app for collecting field data: your team follows the same protocol and the data ends up complete.",
   },
   hero: {
     eyebrow: "Viento Norte · Campo",
     h1: "Field data collection app",
-    lead: "The protocol is applied evenly in the field. Data ends up standardized and complete.",
-    sub: "Campo is the web app your whole team uses to collect field data the same way.",
-    custody: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
-    audience: "For journalism, agencies and audits.",
-    ctaPrimary: "Let's talk about your fieldwork",
-    ctaSecondary: "How we protect your data",
+    lead: "Your team follows the same protocol in the field. The data ends up complete and comparable.",
+    sub: "Campo is a web app for recording interviews and evidence in the field, using the protocol you define.",
+    custody: "Your data stays on your device or on your infrastructure. Viento Norte doesn't store it.",
+    audience: "For journalism teams, agencies and audit teams.",
+    ctaPrimary: "Request a quote",
+    ctaSecondary: "See how we protect your data",
     priceChip: "Price: quote on request",
   },
   steps: {
     heading: "How it works",
     intro: "Three steps, the same flow for your whole team.",
     items: [
-      { icon: "agencia", title: "Your team defines the protocol", body: "In Google Docs or Sheets." },
-      { icon: "investigador", title: "Each researcher captures in the field", body: "Using the same format." },
+      { icon: "agencia", title: "Define your protocol", body: "You build it in Google Docs or Sheets." },
+      { icon: "investigador", title: "Capture the same way in the field", body: "Each researcher records the data in the same format." },
       { icon: "escudo", title: "The data stays with you", body: "It stays on the device or on your infrastructure." },
     ],
   },
   audience: {
     heading: "For teams that research in the field",
     items: [
-      { title: "Journalism", body: "The same field sheets across reporters in every field investigation." },
-      { title: "Agencies", body: "The same fieldwork format in every project." },
-      { title: "Audits", body: "Field surveys that are ordered and comparable across visits." },
+      { title: "Journalism", body: "Every reporter fills in the same sheets in each investigation." },
+      { title: "Agencies", body: "All your projects use the same fieldwork format." },
+      { title: "Audits", body: "Organize each visit's data so you can compare visits." },
     ],
   },
   privacy: {
@@ -61,50 +60,49 @@ export const CAMPO_COPY_EN: CampoCopy = {
     items: [
       {
         icon: "escudo",
-        title: "It stays on the device or on your infrastructure",
+        title: "It stays on your device or on your infrastructure",
         body: "Neither in a database nor in Viento Norte storage.",
       },
     ],
   },
   soon: {
     heading: "Coming soon",
-    intro: "Not available yet.",
+    intro: "These features are not available yet.",
     items: [
       {
         icon: "archivo",
         title: "Export to Figma, Miro and Google Docs",
-        body: "Figma (SVG or PNG), Miro (table or stickies) and Google Docs (.docx).",
+        body: "Figma (SVG or PNG), Miro (table or sticky notes) and Google Docs (.docx file).",
       },
       {
         icon: "llave",
         title: "Invitation-only access",
-        body: "Your company's administrator will invite their researchers. There will be no public sign-up.",
+        body: "Your company's administrator will invite each researcher. There will be no open sign-up.",
       },
       {
         icon: "nube",
         title: "Connection to your company's cloud",
-        body: "With each researcher's authorization.",
+        body: "It will connect to your company's cloud only with each researcher's authorization.",
       },
     ],
   },
   terms: {
     heading: "How we work together",
     items: [
-      { title: "Price: quote on request", body: "The price is quoted based on your team and the installation." },
-      { title: "Deliverable and timelines in writing", body: "The deliverable and timelines are agreed in writing at the start." },
-      { title: "On your infrastructure", body: "Installation is on your infrastructure and with your domain." },
+      { title: "How pricing works", body: "We quote it based on your team size and the installation." },
+      { title: "Scope and timelines in writing", body: "Before we start, we agree in writing on what we deliver and when." },
+      { title: "Installation on your infrastructure", body: "We install Campo on your infrastructure and with your domain." },
     ],
   },
   contact: {
-    heading: "Let's talk about your fieldwork",
-    intro: "Tell us which team you have and what data you collect. Reply within 2 business days.",
+    heading: "Tell us about your team",
+    intro: "Tell us which team you work with and what data you collect. We reply within 2 business days.",
   },
   videoCopy: {
     heading: "Campo in 21 seconds",
     transcript:
-      "Text summary: you define your protocol with Google Docs or Sheets, and your team captures the same way in the field.",
+      "You define your protocol in Google Docs or Sheets, and your team records the data the same way in the field.",
   },
-  musicCredit: "Music: original Viento Norte",
   intentLabels: {
     "App Campo para mi equipo": "I want Campo for my team",
     "Próximas funciones de Campo": "Tell me about upcoming features",
@@ -115,7 +113,6 @@ export const CAMPO_COPY_EN: CampoCopy = {
     skipLink: "Skip to main content",
     breadcrumbHome: "Home",
     breadcrumbCurrent: "Campo",
-    privacyEyebrow: "What Campo is about",
     stepPrefix: "Step",
     newTab: " (opens in a new tab)",
     announcement: (intentLabel) => `Option selected in the form: ${intentLabel}.`,
@@ -123,11 +120,23 @@ export const CAMPO_COPY_EN: CampoCopy = {
     mailSubject: "Campo · field app",
     mockupHeading: "This is what Campo looks like",
     mockupCaption:
-      "On the phone there are five parts: studies, fieldwork, the daily log, evidence and a short guide. That version runs on the device, with few ways to change it, without extra connections and with no charge for using it there. Installation on your domain is quoted. The screen uses sample data. The app interface is currently in Spanish.",
+      "«My studies» screen, with sample data. The app has five sections: Studies, Field, Log, Evidence and Guide. The app is in Spanish for now; this screen is shown in English.",
     mockupAlt:
-      "The «My studies» screen of the Campo app on a phone, with sample data. It says the data stays only on that phone, protected with a key, and shows three sample studies with their progress and a button to create a study. The bar shows Studies, Field, Log, Evidence and Guide.",
+      "The «My studies» screen of Campo on a phone, with sample data. It shows three studies with their progress and a «Create study» button. At the top it says the data stays only on that phone, protected with a key. At the bottom: Studies, Field, Log, Evidence and Guide.",
+    /** Exact text approved by Rö via PO/TL (Dec 9). No «free» and no «no charge». */
+    localVersion: {
+      label: "Local version:",
+      text: "runs only on your device, without personalization, with default privacy settings.",
+    },
+    /** What each app section does (approved Dec 9). All 5 sections have a name and a description. */
+    sections: [
+      { name: "Studies", description: "Your study history and templates to get started." },
+      { name: "Field", description: "Choose the tool you'll use in the field." },
+      { name: "Log", description: "Turn on the mic and recording, start tasks and take field notes." },
+      { name: "Evidence", description: "The data you collect in the field, in one place." },
+      { name: "Guide", description: "Your profile, onboarding and FAQ." },
+    ],
     videoAlt:
-      "21-second video with music, in Spanish, with English subtitles: the protocol is applied the same way in the field, and data ends up standardized and complete.",
-    videoNote: "No voiceover: music, with English subtitles.",
+      "21-second video with music and English subtitles: you define your protocol, your team records the same way in the field and the data ends up complete.",
   },
 };
