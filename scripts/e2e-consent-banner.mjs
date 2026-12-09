@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, document, window, getComputedStyle */
+/* global process, console, document, window, localStorage, fetch, Buffer, URL */
 /**
  * E2E Consent Mode v2 + banner (TL 4-dic). Sobre el build local. Nunca contra producción.
  *   node scripts/e2e-consent-banner.mjs [baseUrl]
@@ -119,7 +119,7 @@ async function main() {
         };
         const updates = dl.map(asArgs).filter((e) => e && e[0] === 'consent' && e[1] === 'update');
         let stored = null;
-        try { stored = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null'); } catch {}
+        try { stored = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null'); } catch { /* JSON inválido: se trata como sin elección */ }
         return { updates, stored, gtmStub: Boolean(window.__gtmStub) || Boolean(document.querySelector('script[data-gtm-id], script[src*="gtm.js"]')) };
       });
       const gtmJs = gtmRequests.filter((u) => /gtm\.js|gtag\/js/.test(u));
@@ -144,6 +144,73 @@ async function main() {
         const c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
         return !document.querySelector('[data-consent-banner]') && c && c.analytics === false && c.ads === false;
       }));
+      await context.close();
+    }
+
+    // Perfil nuevo: rechazar y recorrer 3 páginas distintas y volver → 0 requests a Google, sin cookie _ga
+    {
+      const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
+      const allGoogle = [];
+      context.on('request', (req) => {
+        const u = req.url();
+        if (/googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|\/collect(\?|$)/.test(u) && !u.startsWith(BASE)) {
+          allGoogle.push(u);
+        }
+      });
+      // dist/casos/index.html no existe (el build lo borra): /casos/ cae en la shell SPA sin footer.
+      // Se usa una ficha de caso real, que sí monta el footer y el aviso.
+      const route = ['/casos/mobiliario-edu/', '/servicios/', '/privacidad/', '/casos/mobiliario-edu/'];
+      await page.goto(`${BASE}${route[0]}`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]', { timeout: 15000 });
+      await page.getByRole('button', { name: 'Rechazar' }).click();
+      await page.waitForTimeout(500);
+      for (const path of route.slice(1)) {
+        await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForTimeout(1200);
+      }
+      // Volver atrás con el historial: /privacidad/ → /servicios/ → /casos/ (la página del rechazo)
+      for (let i = 0; i < 3; i++) {
+        await page.goBack({ waitUntil: 'load' });
+        await page.waitForTimeout(1000);
+      }
+      const cookies = await context.cookies();
+      const gaCookies = cookies.filter((c) => c.name === '_ga' || c.name.startsWith('_ga_') || c.name.startsWith('_gcl'));
+      const docCookie = await page.evaluate(() => document.cookie);
+      const stored = await page.evaluate(() => localStorage.getItem('vn-consent-v1'));
+      const google = [...new Set([...gtmRequests, ...allGoogle])];
+      const backPath = new URL(page.url()).pathname;
+      let choice = null;
+      try { choice = JSON.parse(stored || 'null'); } catch { /* JSON inválido: se trata como sin elección */ }
+      record(
+        'perfil nuevo: rechazar en /casos/mobiliario-edu/ → /servicios/ → /privacidad/ → /casos/ → volver atrás: 0 requests a googletagmanager/google-analytics/collect',
+        google.length === 0,
+        `n=${google.length} ${google.slice(0, 3).join(' ')} vueltaEn=${backPath}`,
+      );
+      record(
+        'perfil nuevo: tras rechazar y recorrer 3 páginas, no hay cookie _ga/_gcl',
+        gaCookies.length === 0 && !/(^|;\s*)_ga/.test(docCookie),
+        `cookies=${gaCookies.map((c) => `${c.name}@${c.domain}`).join(',') || 'ninguna'}`,
+      );
+      record(
+        'la elección «rechazado» se mantiene al navegar y el aviso no reaparece',
+        Boolean(choice && choice.analytics === false && choice.ads === false) && (await page.locator('[data-consent-banner]').count()) === 0,
+        stored || 'null',
+      );
+      await context.close();
+    }
+
+    // Perfil nuevo sin elección: /campo/ (vino de main) tampoco carga GTM
+    {
+      const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
+      const res = await page.goto(`${BASE}/campo/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForTimeout(1200);
+      const banner = await page.locator('[data-consent-banner]').count();
+      const defAt = (await res.text()).indexOf("gtag('consent','default'");
+      record(
+        'perfil nuevo en /campo/: default denied en el HTML, aviso visible y 0 requests a Google',
+        res.status() === 200 && defAt >= 0 && banner === 1 && gtmRequests.length === 0,
+        `status=${res.status()} defaultAt=${defAt} banner=${banner} google=${gtmRequests.length}`,
+      );
       await context.close();
     }
 

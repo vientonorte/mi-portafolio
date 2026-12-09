@@ -31,7 +31,7 @@ export function initGA4(ga4Id: string): void {
   // Conserva el gtag del Consent Mode (index.html). No lo pises.
   if (typeof window.gtag !== 'function') {
     window.gtag = function gtag(...args: unknown[]) {
-      window.dataLayer.push(arguments);
+      window.dataLayer.push(args);
     };
   }
   window.gtag('js', new Date());

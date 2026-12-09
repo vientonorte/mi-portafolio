@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -32,6 +32,7 @@ const HTML_ENTRIES = [
   "contacto/index.html",
   "rubros/index.html",
   "casos/index.html",
+  "campo/index.html",
 ];
 
 function clearChoice() {
@@ -213,5 +214,47 @@ describe("banner de cookies", () => {
     render(<ContactOnlyFooter />);
     fireEvent.click(screen.getByRole("button", { name: "Preferencias de cookies" }));
     expect(await screen.findByRole("region", { name: "Cookies de medición" })).toBeInTheDocument();
+  });
+});
+
+describe("gate de consentimiento en todo el sitio (Hackdr, revisión #430)", () => {
+  function walk(dir: string, out: string[] = []): string[] {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) {
+        if (name === "__tests__" || name === "node_modules") continue;
+        walk(full, out);
+      } else if (/\.(ts|tsx|js|jsx)$/.test(name)) {
+        out.push(full);
+      }
+    }
+    return out;
+  }
+
+  it("ningún archivo de src llama initGTM salvo su definición y bootGtmIfGranted (consent.ts)", () => {
+    const allowed = new Set([
+      join(process.cwd(), "src/vn-core/analytics/gtm.ts"),
+      join(process.cwd(), "src/lib/consent.ts"),
+    ]);
+    const offenders: string[] = [];
+    for (const file of walk(join(process.cwd(), "src"))) {
+      if (allowed.has(file)) continue;
+      const lines = readFileSync(file, "utf8").split("\n");
+      lines.forEach((line, i) => {
+        if (/\binitGTM\s*\(/.test(line)) offenders.push(`${file.replace(process.cwd() + "/", "")}:${i + 1}`);
+      });
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("el provider de analytics carga GA4 directo y Ads solo después de comprobar isConsentGranted", () => {
+    const src = readFileSync(join(process.cwd(), "src/vn-core/analytics/react.tsx"), "utf8");
+    expect(src).toContain("bootGtmIfGranted(config.gtmId)");
+    const guard = src.indexOf("if (!isConsentGranted()) return;");
+    expect(guard).toBeGreaterThanOrEqual(0);
+    for (const call of ["initGA4(", "initGoogleAdsTag("]) {
+      const at = src.indexOf(call);
+      expect(at, call).toBeGreaterThan(guard);
+    }
   });
 });

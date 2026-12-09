@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { sitePrivacyHref } from "../../lib/site-nav";
 import {
   CONSENT_OPEN_EVENT,
   acceptConsent,
   hasConsentChoice,
+  onConsentChange,
   openConsentPreferences,
   rejectConsent,
 } from "../../lib/consent";
@@ -26,14 +27,22 @@ function getConsentMount(): HTMLElement | null {
  * Es un `region` nombrado, no un `dialog`: el aviso no es modal y no debe
  * chocar con lightboxes u otros `role="dialog"` (p. ej. QA rutas /casos/).
  */
+function subscribeChoice(cb: () => void): () => void {
+  return onConsentChange(cb);
+}
+
 export function CookieConsentBanner() {
   const titleId = useId();
   const descId = useId();
-  const [open, setOpen] = useState(false);
+  // Sin elección guardada el aviso se muestra. En el HTML prerenderizado no hay
+  // localStorage: el snapshot de servidor es «cerrado» y el cliente lo corrige al hidratar.
+  const noChoice = useSyncExternalStore(subscribeChoice, () => !hasConsentChoice(), () => false);
+  // «Preferencias de cookies» reabre el aviso aunque ya haya elección.
+  const [reopened, setReopened] = useState(false);
+  const open = noChoice || reopened;
 
   useEffect(() => {
-    setOpen(!hasConsentChoice());
-    const onOpen = () => setOpen(true);
+    const onOpen = () => setReopened(true);
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, onOpen);
   }, []);
@@ -96,7 +105,7 @@ export function CookieConsentBanner() {
             className={CONSENT_BUTTON_CLASS}
             onClick={() => {
               rejectConsent();
-              setOpen(false);
+              setReopened(false);
             }}
           >
             Rechazar
@@ -106,7 +115,7 @@ export function CookieConsentBanner() {
             className={CONSENT_BUTTON_CLASS}
             onClick={() => {
               acceptConsent();
-              setOpen(false);
+              setReopened(false);
             }}
           >
             Aceptar

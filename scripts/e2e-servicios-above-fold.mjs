@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, URL, document, getComputedStyle, window */
+/* global process, console, document, getComputedStyle, window */
 /**
  * E2E /servicios/ · primer pantallazo móvil (TL 4-dic, medición de conversiones Ads).
  * Sobre el build local (vite preview / serve). Nunca contra producción.
