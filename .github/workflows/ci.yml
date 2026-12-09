@@ -215,6 +215,8 @@ jobs:
         run: npm run qa:no-indexable-todo
       - name: Trayectoria — dist sin afirmaciones retiradas (SURA −40 %, 5+ países, 17 participantes, NPS 72, etnógrafo certificado)
         run: npm run qa:no-removed-claims
+      - name: Apex sin keys Figma de clientes (los prototipos de Rö solo van en dist-ro)
+        run: npm run qa:apex-no-client-figma
       - name: Bundle size check
         run: |
           BUNDLE=$(du -k dist/assets/*.js | sort -n | tail -1 | cut -f1)
@@ -374,3 +376,55 @@ jobs:
             --reporter cli \
             --threshold 0 \
             --config .pa11yrc.json
+
+  e2e-ro-tracking:
+    name: E2E medición ro (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://npm.pkg.github.com
+          scope: '@vientonorte'
+          cache: npm
+
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.VN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build de la ficha de ro (dist-ro)
+        run: npm run build:ro
+
+      - name: Versión de Playwright (lockfile)
+        id: pw
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Caché navegadores Playwright
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}-chromium-v2
+      - name: Instalar Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        run: npx playwright install --with-deps chromium
+      - name: Deps del sistema de Chromium (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
+        run: npx playwright install-deps chromium
+
+      - name: E2E medición de clics de ro (GTM/GA interceptados, sin tráfico real a Google)
+        env:
+          E2E_SHOTS_DIR: e2e-ro-tracking
+        run: node scripts/e2e-ro-tracking.mjs dist-ro
+
+      - name: Evidencia e2e
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ro-tracking
+          path: e2e-ro-tracking/
+          if-no-files-found: ignore

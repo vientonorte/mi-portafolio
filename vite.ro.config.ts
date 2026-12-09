@@ -19,6 +19,25 @@ const plugins = (base.plugins ?? []).flat().filter(
 const appModule = path.resolve(__dirname, 'src/App.tsx');
 const canonicalSobreMi = path.resolve(__dirname, 'src/sobre-mi/CanonicalSobreMi.tsx');
 const appShim = path.resolve(__dirname, 'src/ro/app-shim.ts');
+const navigablePrototypes = path.resolve(__dirname, 'src/data/navigable-prototypes.ts');
+const roNavigablePrototypes = path.resolve(__dirname, 'src/ro/navigable-prototypes.ro.ts');
+
+/**
+ * Prototipos navegables solo en ro: `data/navigable-prototypes` (vacío en el apex desde #402)
+ * se resuelve a src/ro/navigable-prototypes.ro.ts. Ningún build del apex importa ese archivo.
+ */
+function vnRoPrototypes(): Plugin {
+  return {
+    name: 'vn-ro-prototypes',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!importer || !source.includes('navigable-prototypes')) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (resolved && resolved.id.split('?')[0] === navigablePrototypes) return roNavigablePrototypes;
+      return resolved;
+    },
+  };
+}
 
 /** `../App` desde CanonicalSobreMi → src/ro/app-shim.ts. Cualquier otra llegada a src/App.tsx = error. */
 function vnRoNoApp(): Plugin {
@@ -40,7 +59,7 @@ function vnRoNoApp(): Plugin {
 
 export default defineConfig({
   ...base,
-  plugins: [vnRoNoApp(), ...plugins],
+  plugins: [vnRoNoApp(), vnRoPrototypes(), ...plugins],
   // Los assets de public/ se copian por referencia en scripts/build-ro.mjs (sin CV, sin sw.js, sin el sitio entero).
   publicDir: false,
   build: {

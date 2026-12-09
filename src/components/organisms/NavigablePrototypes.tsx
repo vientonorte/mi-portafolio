@@ -3,6 +3,7 @@ import { Badge } from "../ui/badge";
 import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
+import { analytics } from "../../lib/analytics";
 import { NAVIGABLE_PROTOTYPES } from "../../data/navigable-prototypes";
 
 const KIND_LABEL = {
@@ -26,8 +27,8 @@ export function NavigablePrototypes() {
         title={es ? "Prototipos navegables" : "Navigable prototypes"}
         description={
           es
-            ? "Prototipos y archivos Figma de proyectos reales. Se abren en una pestaña nueva; no requieren cuenta."
-            : "Prototypes and Figma files from real projects. They open in a new tab; no account needed."
+            ? "Experiencia de Rö antes de Viento Norte: no son proyectos de clientes de VN. Prototipos y archivos Figma que se abren en una pestaña nueva; no requieren cuenta."
+            : "Rö's experience before Viento Norte, not VN client projects. Figma prototypes and files that open in a new tab; no account needed."
         }
       />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
@@ -38,6 +39,7 @@ export function NavigablePrototypes() {
               target="_blank"
               rel="noopener noreferrer"
               data-prototype-id={p.id}
+              onClick={() => analytics.selectPrototype(p.id)}
               className="flex h-full flex-col gap-1 rounded-lg border border-[color:var(--logo-surface-border)] bg-surface-matte-elevated p-4 transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2"
             >
               <span className="flex flex-wrap items-center gap-2">
