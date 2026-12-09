@@ -5,7 +5,8 @@ import { Button } from '../ui/button';
 import { Cookie, Menu, X } from "lucide-react";
 import { MobileMenu, MobileMenuPanel, consentFooterItems } from "../molecules/MobileMenu";
 import { COOKIE_PREFERENCES_LABEL } from "../molecules/CookieConsentBanner";
-import { hasConsentSurface, openConsentPreferences } from "../../lib/consent";
+import { openConsentPreferences } from "../../lib/consent";
+import { useConsentSurface } from "../../lib/use-consent-surface";
 import { NavMoreMenu } from "../molecules/NavMoreMenu";
 import { ThemeToggle } from "../atoms/ThemeToggle";
 import { LanguageToggle } from "../atoms/LanguageToggle";
@@ -182,6 +183,8 @@ function NavShell({
   consentLocale,
 }: NavShellProps) {
   const shell = SHELL_LABELS[locale];
+  // Tras hidratar (snapshot de servidor = false): sin lectura del DOM en el render del prerender.
+  const consentAvailable = useConsentSurface();
   return (
     <motion.header
       variants={{
@@ -217,7 +220,7 @@ function NavShell({
             <ThemeToggle locale={locale} />
           </div>
 
-          {consentEntry && hasConsentSurface() ? (
+          {consentEntry && consentAvailable ? (
             <div className="flex items-center">
               <Button
                 type="button"
@@ -282,6 +285,7 @@ function StaticNavigation({
   languageSwitch?: StaticLanguageSwitch;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const consentAvailable = useConsentSurface();
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -379,7 +383,7 @@ function StaticNavigation({
           { id: "linkedin", label: footerLabels.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
           { id: "privacy", label: footerLabels.privacy, href: sitePrivacyHref(), kind: "href" },
           { id: "uxtools", label: footerLabels.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
-          ...consentFooterItems(locale),
+          ...consentFooterItems(locale, consentAvailable),
         ]}
         onSpa={() => {
           setIsMenuOpen(false);

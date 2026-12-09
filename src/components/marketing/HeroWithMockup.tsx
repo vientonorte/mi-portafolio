@@ -107,7 +107,7 @@ export function HeroWithMockup({
         Mobile: copy, then the frame, then the CTAs (the frame sits above the buttons).
         lg: copy + CTAs in column 1, frame in column 2 spanning both rows.
       */}
-      <div data-hero-grid className="container mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 md:gap-6 md:py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-x-10 lg:gap-y-5 lg:py-16">
+      <div className="container mx-auto grid max-w-6xl items-center gap-4 px-4 py-6 md:gap-6 md:py-12 lg:grid-cols-[1fr_1.1fr] lg:gap-x-10 lg:gap-y-5 lg:py-16">
         <div className="space-y-3 lg:col-start-1 lg:row-start-1 lg:space-y-5">
           {offer ? (
             <p

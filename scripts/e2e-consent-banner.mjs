@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, document, window, localStorage, fetch, Buffer, URL */
+/* global process, console, document, window, localStorage, fetch, Buffer, URL, PerformanceObserver */
 /**
  * E2E Consent Mode v2 + banner (TL 4-dic). Sobre el build local. Nunca contra producción.
  *   node scripts/e2e-consent-banner.mjs [baseUrl]
@@ -16,18 +16,21 @@ const SHOTS = process.env.E2E_SHOTS_DIR || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const results = [];
+/** Errores de consola de todas las páginas abiertas (se revisan al final). */
+const allConsoleErrors = [];
 function record(label, ok, detail = '') {
   results.push({ label, ok, detail });
   console.log(`${ok ? '✅' : '❌'} ${label}${detail ? ` — ${detail}` : ''}`);
 }
 
-async function launch() {
+async function launch(extraArgs = []) {
   const channel = process.env.PW_CHANNEL;
-  if (channel) return chromium.launch({ channel });
+  const args = extraArgs;
+  if (channel) return chromium.launch({ channel, args });
   try {
-    return await chromium.launch();
+    return await chromium.launch({ args });
   } catch {
-    return chromium.launch({ channel: 'chrome' });
+    return chromium.launch({ channel: 'chrome', args });
   }
 }
 
@@ -63,7 +66,14 @@ async function openPage(browser, { width, height, extra = {} }) {
   });
   const page = await context.newPage();
   page._gtmRequests = gtmRequests;
-  return { context, page, gtmRequests };
+  // TL B5: cualquier error de consola (p. ej. React #418 de hidratación) hace fallar el e2e.
+  const consoleErrors = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 200));
+  });
+  page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${String(err?.message || err).slice(0, 200)}`));
+  allConsoleErrors.push({ consoleErrors, page });
+  return { context, page, gtmRequests, consoleErrors };
 }
 
 function overlap(a, b) {
@@ -78,6 +88,18 @@ async function main() {
   console.log(`\n🔍 E2E Consent Mode + banner — ${BASE}\n`);
   const axePath = await ensureAxe();
   const browser = await launch();
+  const base = new URL(BASE);
+  const isLocal = ['127.0.0.1', 'localhost'].includes(base.hostname);
+  const ALLOWED_BASE = isLocal ? 'http://vientonorte.io' : BASE;
+  /** En local, http://vientonorte.io/* se sirve desde el build (route.fetch a BASE): nunca sale a internet. */
+  const serveAllowedHostFromBuild = async (context) => {
+    if (!isLocal) return;
+    await context.route(/^http:\/\/vientonorte\.io\//, async (route) => {
+      const url = route.request().url().replace(ALLOWED_BASE, BASE);
+      const response = await route.fetch({ url });
+      await route.fulfill({ response });
+    });
+  };
   try {
     // HTML: default before any gtm.js in the document
     {
@@ -102,10 +124,13 @@ async function main() {
       await context.close();
     }
 
-    // Accept: update + GTM load
+    // Accept: update + GTM load. Host-aware (#432): GTM solo carga en hosts permitidos, así que en
+    // un build local la página se abre como http://vientonorte.io/ y Playwright la sirve desde el
+    // build local (route). Nada sale a internet: Google también está interceptado.
     {
       const { context, page, gtmRequests } = await openPage(browser, { width: 1280, height: 800 });
-      await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
+      await serveAllowedHostFromBuild(context);
+      await page.goto(`${ALLOWED_BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
       await page.waitForSelector('[data-consent-banner]');
       await page.getByRole('button', { name: 'Aceptar' }).click();
       await page.waitForTimeout(1000);
@@ -127,7 +152,7 @@ async function main() {
       const granted = Boolean(lastUpdate && lastUpdate[2] && lastUpdate[2].analytics_storage === 'granted');
       record('aceptar guarda vn-consent-v1 {analytics,ads,true}', Boolean(state.stored && state.stored.analytics === true && state.stored.ads === true && state.stored.version === 1 && !/@/.test(JSON.stringify(state.stored))));
       record('aceptar hace gtag consent update granted', granted, JSON.stringify(lastUpdate));
-      record('aceptar carga GTM (petición o script)', gtmJs.length > 0 || state.gtmStub, `gtmReqs=${gtmJs.length} stubOrScript=${state.gtmStub}`);
+      record(`aceptar carga GTM en un host permitido (${new URL(ALLOWED_BASE).host})`, gtmJs.length > 0 || state.gtmStub, `gtmReqs=${gtmJs.length} stubOrScript=${state.gtmStub}`);
       await context.close();
     }
 
@@ -260,10 +285,11 @@ async function main() {
       await page.waitForSelector('[data-consent-banner]');
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => {
-        const h = document.querySelector('header');
         const b = document.querySelector('[data-consent-banner]');
-        return h && b && Math.abs(h.getBoundingClientRect().top - b.getBoundingClientRect().bottom) < 2;
+        return b && Math.abs(b.getBoundingClientRect().bottom - window.innerHeight) < 2;
       }, { timeout: 5000 });
+      const headerTop = await page.evaluate(() => document.querySelector('header')?.getBoundingClientRect().top ?? -1);
+      record('desktop: el aviso es un overlay abajo y el header no se desplaza (top = 0)', Math.abs(headerTop) < 1, `headerTop=${headerTop}`);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, 'consent-desktop.png'), fullPage: false });
       record('captura desktop del banner', true, SHOTS || 'sin E2E_SHOTS_DIR');
       await context.close();
@@ -355,9 +381,111 @@ async function main() {
       }
       await context.close();
     }
+
+    // TL B5: sin errores de consola (React #418) en las páginas hidratadas, con y sin elección.
+    for (const path of ['/', '/sobre-mi/', '/contacto/', '/servicios/', '/privacidad/']) {
+      for (const prior of [false, true]) {
+        const { context, page, consoleErrors } = await openPage(browser, { width: 1280, height: 800 });
+        if (prior) {
+          await context.addInitScript(() => {
+            try { localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 })); } catch { /* sin storage */ }
+          });
+        }
+        await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForTimeout(1200);
+        record(`${path} ${prior ? 'con elección' : 'sin elección'}: 0 errores de consola (hidratación)`, consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
+        await context.close();
+      }
+    }
+
+    // TL B4: CLS con throttling (CPU 4× + slow 4G), presupuesto < 0.05 en la home desktop y mobile,
+    // con el aviso abierto (perfil nuevo). También /servicios/ y /sobre-mi/ como referencia.
+    const CLS_CASES = [
+      { path: '/', width: 1440, height: 900, budget: true },
+      { path: '/', width: 390, height: 844, budget: true },
+      { path: '/', width: 360, height: 640, budget: true },
+      { path: '/servicios/', width: 1440, height: 900 },
+      { path: '/servicios/', width: 390, height: 844 },
+      { path: '/sobre-mi/', width: 390, height: 844 },
+    ];
+    const clsRows = [];
+    for (const c of CLS_CASES) {
+      const { context, page } = await openPage(browser, { width: c.width, height: c.height });
+      await context.addInitScript(() => {
+        window.__cls = 0;
+        try {
+          new PerformanceObserver((list) => {
+            for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
+          }).observe({ type: 'layout-shift', buffered: true });
+        } catch { /* sin API */ }
+      });
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 150,
+        downloadThroughput: (1.6 * 1024 * 1024) / 8,
+        uploadThroughput: (750 * 1024) / 8,
+      });
+      await page.goto(`${BASE}${c.path}`, { waitUntil: 'load', timeout: 90000 });
+      await page.waitForSelector('[data-consent-banner]', { timeout: 30000 }).catch(() => {});
+      await page.waitForTimeout(3000);
+      const cls = await page.evaluate(() => window.__cls);
+      const bannerH = await page.evaluate(() => document.querySelector('[data-consent-banner]')?.getBoundingClientRect().height ?? 0);
+      clsRows.push({ ...c, cls: Number(cls.toFixed(4)), bannerH });
+      if (c.budget) record(`CLS ${c.path} ${c.width}×${c.height} (CPU 4× + slow 4G, aviso abierto) < 0.05`, cls < 0.05, `CLS=${cls.toFixed(4)} banner=${bannerH}px`);
+      else console.log(`   CLS ${c.path} ${c.width}×${c.height}: ${cls.toFixed(4)} (referencia)`);
+      await context.close();
+    }
+    if (process.env.E2E_CLS_JSON) writeFileSync(process.env.E2E_CLS_JSON, JSON.stringify(clsRows, null, 2));
+
+    // TL B4: alto del aviso ≤ 140 px en móvil y CTA «Pide tu diagnóstico» de la home sin tapar
+    // (ni por el dock ni por el aviso) a 360×640, 360×740 y 390×844.
+    for (const vp of [{ width: 360, height: 640 }, { width: 360, height: 740 }, { width: 390, height: 844 }]) {
+      const { context, page } = await openPage(browser, vp);
+      await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForSelector('[data-consent-banner]', { timeout: 15000 });
+      await page.waitForTimeout(800);
+      const r = await page.evaluate(() => {
+        const box = (el) => {
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10, height: Math.round(b.height * 10) / 10 };
+        };
+        const cta = [...document.querySelectorAll('main a, main button')].find(
+          (el) => el.textContent.trim() === 'Pide tu diagnóstico' && el.getBoundingClientRect().height > 0
+        );
+        return {
+          cta: box(cta),
+          banner: box(document.querySelector('[data-consent-banner]')),
+          dock: box(document.querySelector('.bottom-nav-mobile')),
+          vh: window.innerHeight,
+        };
+      });
+      const tag = `${vp.width}×${vp.height}`;
+      record(`${tag}: el aviso mide ≤ 140 px`, r.banner && r.banner.height <= 140, `alto=${r.banner?.height}`);
+      const limit = Math.min(r.banner?.top ?? r.vh, r.dock && r.dock.height > 0 ? r.dock.top : r.vh);
+      const clear = Boolean(r.cta) && r.cta.bottom <= limit;
+      if (vp.width === 360 && vp.height === 640) {
+        // Criterio TL (bloqueante): a 360×640 el CTA no queda bajo el dock ni bajo el aviso.
+        record(`${tag}: CTA «Pide tu diagnóstico» no queda bajo el dock ni bajo el aviso`, clear, JSON.stringify(r));
+      } else {
+        // 360×740 / 390×844: el CTA va debajo del mockup (baseline home v2). Se informa, no bloquea.
+        console.log(`   ${clear ? 'ℹ️ ' : '⚠️ '} ${tag}: CTA ${clear ? 'libre' : 'tapado'} — ${JSON.stringify(r)}`);
+      }
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `consent-home-${vp.width}x${vp.height}.png`) });
+      await context.close();
+    }
   } finally {
     await browser.close();
   }
+  const pagesWithErrors = allConsoleErrors.filter((e) => e.consoleErrors.length > 0);
+  record(
+    'ninguna página del e2e tuvo errores de consola',
+    pagesWithErrors.length === 0,
+    pagesWithErrors.slice(0, 3).map((e) => e.consoleErrors[0]).join(' | ')
+  );
   const failed = results.filter((r) => !r.ok);
   console.log(`\n---\nTotal: ${results.length} | OK: ${results.length - failed.length} | FAIL: ${failed.length}\n`);
   process.exit(failed.length ? 1 : 0);

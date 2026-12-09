@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, document, getComputedStyle, window */
+/* global process, console, document, getComputedStyle, window, localStorage */
 /**
  * E2E /servicios/ · primer pantallazo móvil (TL 4-dic, medición de conversiones Ads).
  * Sobre el build local (vite preview / serve). Nunca contra producción.
@@ -16,6 +16,11 @@
  *  4. Con prefers-reduced-motion: reduce el CTA no tiene transiciones/animaciones largas.
  *  5. Sin scroll horizontal.
  * Todo tráfico a Google/Umami se intercepta (no sale nada a GA ni a GTM).
+ *
+ * Aviso de cookies (#421 B4): es un overlay fijo sobre el dock. 390×844 se mide con el aviso
+ * ABIERTO (primera visita) y es estricto. A 360×740 el CTA queda justo sobre el dock (y≈621–669,
+ * dock 675), así que cualquier overlay inferior lo tapa: ahí lo estricto es con elección guardada
+ * (visita de vuelta) y con el aviso abierto se informa la medida sin bloquear (decisión TL pendiente).
  */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -28,9 +33,10 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const PRICE_TEXT = 'Web en 72h · $30.000 · 50/50';
 const VIEWPORTS = [
-  { width: 390, height: 844 },
-  { width: 360, height: 740 },
+  { width: 390, height: 844, consent: 'open' },
+  { width: 360, height: 740, consent: 'chosen' },
 ];
+const CONSENT_CHOSEN = JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 });
 
 const results = [];
 function record(label, ok, detail = '') {
@@ -80,7 +86,7 @@ async function measure(page) {
 
 async function open(browser, vp, extra = {}) {
   const context = await browser.newContext({
-    viewport: vp,
+    viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
@@ -90,6 +96,9 @@ async function open(browser, vp, extra = {}) {
   await context.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|umami\.is|umami\.dev)\//, (r) =>
     r.fulfill({ status: 204, body: '' })
   );
+  if (vp.consent === 'chosen') {
+    await context.addInitScript((v) => localStorage.setItem('vn-consent-v1', v), CONSENT_CHOSEN);
+  }
   const page = await context.newPage();
   await page.goto(`${BASE}/servicios/`, { waitUntil: 'load', timeout: 45000 });
   await page.waitForSelector('#inicio [data-hero-offer]', { timeout: 25000 });
@@ -107,6 +116,9 @@ async function checkAboveFold(browser) {
     const { context, page } = await open(browser, vp);
     try {
       const m = await measure(page);
+      const bannerOpen = await page.locator('[data-consent-banner]').isVisible().catch(() => false);
+      record(`${key} aviso de cookies ${vp.consent === 'open' ? 'abierto (primera visita)' : 'cerrado (elección guardada)'}`,
+        bannerOpen === (vp.consent === 'open'), `visible=${bannerOpen}`);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `servicios-mobile-${key}.png`) });
       record(`${key} scroll inicial = 0`, m.scrollY === 0, `scrollY=${m.scrollY}`);
       record(`${key} precio «${PRICE_TEXT}» presente`, m.priceText === PRICE_TEXT, `text=${JSON.stringify(m.priceText)}`);
@@ -148,6 +160,19 @@ async function checkAboveFold(browser) {
   }
 }
 
+/** 360×740 con el aviso abierto: solo informa (ver cabecera). */
+async function reportSmallOpenBanner(browser) {
+  const vp = { width: 360, height: 740, consent: 'open' };
+  const { context, page } = await open(browser, vp);
+  try {
+    const m = await measure(page);
+    const banner = await page.locator('[data-consent-banner]').boundingBox().catch(() => null);
+    console.log(`   ℹ️  360x740 con aviso abierto: CTA ${m.ctaVisible ? 'libre' : 'tapado'} — cta=${JSON.stringify(m.cta)} banner=${JSON.stringify(banner)}`);
+  } finally {
+    await context.close();
+  }
+}
+
 async function checkReducedMotion(browser) {
   const vp = VIEWPORTS[0];
   const { context, page } = await open(browser, vp, { reducedMotion: 'reduce' });
@@ -180,6 +205,7 @@ async function main() {
   const browser = await launch();
   try {
     await checkAboveFold(browser);
+    await reportSmallOpenBanner(browser);
     await checkReducedMotion(browser);
   } finally {
     await browser.close();

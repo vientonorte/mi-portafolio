@@ -17,7 +17,7 @@ export type ConsentLocale = "es" | "en";
 
 /** Mismo peso visual y el mismo tamaño para Aceptar y Rechazar. */
 export const CONSENT_BUTTON_CLASS =
-  "inline-flex min-h-12 min-w-[8.5rem] items-center justify-center rounded-md border-2 border-foreground bg-background px-6 text-base font-semibold text-foreground transition-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none";
+  "inline-flex min-h-11 flex-1 items-center justify-center rounded-md border-2 border-foreground bg-background px-4 text-[0.9375rem] font-semibold sm:min-h-12 sm:min-w-[8.5rem] sm:flex-none sm:px-6 sm:text-base text-foreground transition-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none";
 
 export const COOKIE_PREFERENCES_LABEL: Record<ConsentLocale, string> = {
   es: "Preferencias de cookies",
@@ -26,11 +26,12 @@ export const COOKIE_PREFERENCES_LABEL: Record<ConsentLocale, string> = {
 
 const BANNER_COPY: Record<
   ConsentLocale,
-  { title: string; body: string; privacy: string; reject: string; accept: string }
+  { title: string; body: string; bodyShort: string; privacy: string; reject: string; accept: string }
 > = {
   es: {
     title: "Cookies de medición",
     body: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de forma agregada. Puedes aceptar o rechazar. Más detalles en nuestra",
+    bodyShort: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones. Puedes aceptar o rechazar. Ver",
     privacy: "Política de privacidad",
     reject: "Rechazar",
     accept: "Aceptar",
@@ -38,6 +39,7 @@ const BANNER_COPY: Record<
   en: {
     title: "Measurement cookies",
     body: "We use Google Analytics and Google Ads cookies to measure visits and conversions in aggregate. You can accept or reject. More details in our",
+    bodyShort: "We use Google Analytics and Google Ads cookies to measure visits and conversions. You can accept or reject. See our",
     privacy: "Privacy policy",
     reject: "Reject",
     accept: "Accept",
@@ -104,25 +106,35 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
     }
   }, [open]);
 
+  // Overlay fijo abajo (TL B4): no empuja nada (CLS ≈ 0). Encima del dock móvil si está visible;
+  // mientras está abierto, un espaciador al final del body (global.css) reserva su alto.
   useLayoutEffect(() => {
     if (!open) return;
+    const root = document.documentElement;
     const el = document.getElementById("vn-consent-banner");
     const apply = () => {
-      const h = el?.offsetHeight ?? 0;
-      document.documentElement.style.setProperty("--consent-banner-height", `${h}px`);
-      document.documentElement.setAttribute("data-consent-open", "");
+      const dock = document.querySelector<HTMLElement>(".bottom-nav-mobile");
+      let offset = 0;
+      if (dock) {
+        const r = dock.getBoundingClientRect();
+        if (r.height > 0 && getComputedStyle(dock).display !== "none") {
+          offset = Math.max(0, Math.round(window.innerHeight - r.top));
+        }
+      }
+      root.style.setProperty("--consent-bottom-offset", `${offset}px`);
+      root.style.setProperty("--consent-banner-height", `${el?.offsetHeight ?? 0}px`);
+      root.setAttribute("data-consent-open", "");
     };
     apply();
-    if (!el || typeof ResizeObserver === "undefined") return () => {
-      document.documentElement.style.removeProperty("--consent-banner-height");
-      document.documentElement.removeAttribute("data-consent-open");
-    };
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
+    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(apply) : null;
+    if (ro && el) ro.observe(el);
+    window.addEventListener("resize", apply);
     return () => {
-      ro.disconnect();
-      document.documentElement.style.removeProperty("--consent-banner-height");
-      document.documentElement.removeAttribute("data-consent-open");
+      ro?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--consent-banner-height");
+      root.style.removeProperty("--consent-bottom-offset");
+      root.removeAttribute("data-consent-open");
     };
   }, [open]);
 
@@ -146,15 +158,16 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
       aria-labelledby={titleId}
       aria-describedby={descId}
       data-consent-banner
-      className="relative z-[100] border-b border-border bg-background text-foreground focus:outline-none"
+      className="fixed inset-x-0 bottom-[var(--consent-bottom-offset,0px)] z-[100] border-t border-border bg-background pb-[env(safe-area-inset-bottom)] text-foreground shadow-[0_-4px_16px_rgba(0,0,0,0.12)] focus:outline-none"
     >
-      <div className="container mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-4">
-        <div className="min-w-0 space-y-1">
-          <h2 id={titleId} className="text-sm font-semibold sm:text-base">
+      <div className="container mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-4">
+        <div className="min-w-0 sm:space-y-1">
+          <h2 id={titleId} className="sr-only sm:not-sr-only sm:text-base sm:font-semibold">
             {copy.title}
           </h2>
-          <p id={descId} className="text-sm leading-snug text-muted-foreground sm:leading-relaxed">
-            {copy.body}{" "}
+          <p id={descId} className="text-[0.8125rem] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">
+            <span className="sm:hidden">{copy.bodyShort}</span>
+            <span className="hidden sm:inline">{copy.body}</span>{" "}
             <a
               href={sitePrivacyHref()}
               className="font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -164,7 +177,7 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
             .
           </p>
         </div>
-        <div className="flex flex-row gap-3 sm:shrink-0">
+        <div className="flex flex-row gap-2 sm:shrink-0 sm:gap-3">
           <button type="button" className={CONSENT_BUTTON_CLASS} onClick={() => choose(false)}>
             {copy.reject}
           </button>

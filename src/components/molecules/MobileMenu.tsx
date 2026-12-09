@@ -6,7 +6,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NavItem } from "../../lib/nav-types";
 import { ROUTES } from "../../lib/routes";
 import { sitePrivacyHref } from "../../lib/site-nav";
-import { hasConsentSurface, openConsentPreferences } from "../../lib/consent";
+import { openConsentPreferences } from "../../lib/consent";
+import { useConsentSurface } from "../../lib/use-consent-surface";
 import { COOKIE_PREFERENCES_LABEL } from "./CookieConsentBanner";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { useLanguage } from "../../lib/LanguageContext";
@@ -42,8 +43,8 @@ export interface MobileMenuSection {
  * «Preferencias de cookies» del menú: solo en superficies con el aviso montado
  * (#vn-consent-mount). Sin aviso el botón no haría nada, así que no se muestra.
  */
-export function consentFooterItems(locale: "es" | "en"): MobileMenuFooterItem[] {
-  return hasConsentSurface()
+export function consentFooterItems(locale: "es" | "en", available: boolean): MobileMenuFooterItem[] {
+  return available
     ? [{ id: "cookies", label: COOKIE_PREFERENCES_LABEL[locale], kind: "consent" }]
     : [];
 }
@@ -290,6 +291,7 @@ export function MobileMenu({
   moreStartIndex,
   onNavigate,
 }: MobileMenuProps) {
+  const consentAvailable = useConsentSurface();
   const navigate = useNavigate();
   const location = useLocation();
   const { language } = useLanguage();
@@ -376,7 +378,7 @@ export function MobileMenu({
         { id: "linkedin", label: footer.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
         { id: "privacy", label: footer.privacy, href: sitePrivacyHref(), kind: "href" },
         { id: "uxtools", label: footer.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
-        ...consentFooterItems(language === "en" ? "en" : "es"),
+        ...consentFooterItems(language === "en" ? "en" : "es", consentAvailable),
       ]}
       onSpa={(href) => {
         onClose();
