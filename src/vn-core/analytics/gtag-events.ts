@@ -7,11 +7,20 @@
  *  1. Solo en hosts de la allowlist (host-guard): localhost / dev / preview no emiten.
  *  2. Solo con consentimiento aceptado (lib/consent). Sin aceptar no se encola nada,
  *     para que no salga después, cuando GTM cargue.
- *  3. Sin PII: se descartan `link_url`/`url`/`email`… y cualquier valor con forma de correo,
+ *  3. `send_to` = G-G7JXJKGCDV (ver GA4_DESTINATION): sin él el Google tag de GTM no envía el evento.
+ *  4. Sin PII: se descartan `link_url`/`url`/`email`… y cualquier valor con forma de correo,
  *     `mailto:` o teléfono. `page_path` no se toca: va tal cual (así /qa/ se distingue).
  */
 import { isConsentGranted } from "../../lib/consent";
 import { isAnalyticsHost } from "./host-guard";
+
+/**
+ * Destino GA4 del Google tag del contenedor GTM-PM5LBQRP. Es público (va en cada hit `tid=`).
+ * Verificado en vivo (/qa/): en este contenedor un `gtag('event', …)` SIN `send_to` llega al
+ * dataLayer pero el Google tag no lo envía a GA4 (no hay `config` por dataLayer que registre el destino);
+ * con `send_to` sí sale `collect` con en=<evento>. No es un parámetro del evento: GA4 no lo guarda.
+ */
+export const GA4_DESTINATION = "G-G7JXJKGCDV";
 
 let consentRequired = false;
 
@@ -78,7 +87,7 @@ export function sendGtagEvent(eventName: string, params: GtagEventParams = {}): 
   if (!isConsentGranted()) return false;
   try {
     ensureGtag();
-    window.gtag!("event", eventName, sanitizeGtagParams(params));
+    window.gtag!("event", eventName, { ...sanitizeGtagParams(params), send_to: GA4_DESTINATION });
     return true;
   } catch {
     /* la medición nunca rompe la página */

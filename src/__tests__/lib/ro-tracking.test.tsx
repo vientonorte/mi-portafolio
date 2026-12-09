@@ -42,6 +42,7 @@ import { Testimonials } from "@/components/organisms/Testimonials";
 import { NavigablePrototypes } from "@/components/organisms/NavigablePrototypes";
 import { FreeA11yScheduleCta } from "@/components/molecules/FreeA11yScheduleCta";
 
+const SEND_TO = "G-G7JXJKGCDV";
 type GtagCall = [string, string, Record<string, unknown>];
 
 /** Comandos gtag('event', …) que el Google tag del contenedor procesaría (objetos `arguments`). */
@@ -123,7 +124,7 @@ describe("sendGtagEvent", () => {
   });
   it("con aceptación empuja un único gtag('event') como objeto arguments, nunca {event}", () => {
     expect(sendGtagEvent("click_contact", { method: "linkedin" })).toBe(true);
-    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin" }]]);
+    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin", send_to: SEND_TO }]]);
     expect(window.dataLayer).toHaveLength(1);
     expect(objectEventPushes()).toHaveLength(0);
   });
@@ -145,7 +146,7 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
   it("correo → click_contact {method:'email'} sin dirección ni link_url", async () => {
     wrap(<Contact />);
     await userEvent.click(screen.getByRole("link", { name: /contacto@vientonorte\.io/i }));
-    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "email" }]]);
+    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "email", send_to: SEND_TO }]]);
     expect(JSON.stringify(window.dataLayer)).not.toMatch(/@|mailto/);
     expect(objectEventPushes()).toHaveLength(0);
   });
@@ -153,7 +154,7 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
   it("LinkedIn (tarjeta de contacto) → click_contact {method:'linkedin'}", async () => {
     wrap(<Contact />);
     await userEvent.click(screen.getByRole("link", { name: "LinkedIn" }));
-    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin" }]]);
+    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin", send_to: SEND_TO }]]);
   });
 
   it("LinkedIn (Voces) → click_contact {method:'linkedin'}", async () => {
@@ -161,13 +162,13 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
     const link = document.querySelector('a[href*="linkedin.com"]') as HTMLAnchorElement;
     expect(link).toBeTruthy();
     await userEvent.click(link);
-    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin" }]]);
+    expect(gtagEvents()).toEqual([["event", "click_contact", { method: "linkedin", send_to: SEND_TO }]]);
   });
 
   it("«Abrir agenda online» → book_call_click {method:'agenda'} (no book_call)", async () => {
     wrap(<FreeA11yScheduleCta origin="contact" layout="card" />);
     await userEvent.click(screen.getByRole("button", { name: /abrir agenda online/i }));
-    expect(gtagEvents()).toEqual([["event", "book_call_click", { method: "agenda" }]]);
+    expect(gtagEvents()).toEqual([["event", "book_call_click", { method: "agenda", send_to: SEND_TO }]]);
     expect(JSON.stringify(window.dataLayer)).not.toMatch(/"book_call"/);
   });
 
@@ -178,7 +179,7 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
       const link = document.querySelector(`a[data-prototype-id="${slug}"]`) as HTMLAnchorElement;
       await userEvent.click(link);
       expect(gtagEvents()).toHaveLength(i + 1);
-      expect(gtagEvents()[i]).toEqual(["event", "select_content", { content_type: "prototype", item_id: slug }]);
+      expect(gtagEvents()[i]).toEqual(["event", "select_content", { content_type: "prototype", item_id: slug, send_to: SEND_TO }]);
     }
   });
 
@@ -189,7 +190,7 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
     wrap(<About />);
     await userEvent.click(screen.getByRole("button", { name: new RegExp(button.replace(/[()]/g, "\\$&")) }));
     expect(gtagEvents()).toEqual([
-      ["event", "download_cv", { language: "es", file_type: fileType, label: "CV Download" }],
+      ["event", "download_cv", { language: "es", file_type: fileType, label: "CV Download", send_to: SEND_TO }],
     ]);
     expect(window.open).toHaveBeenCalledTimes(1);
   });
