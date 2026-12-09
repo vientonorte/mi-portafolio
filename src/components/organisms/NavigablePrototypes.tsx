@@ -3,6 +3,7 @@ import { Badge } from "../ui/badge";
 import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
+import { analytics } from "../../lib/analytics";
 import { NAVIGABLE_PROTOTYPES } from "../../data/navigable-prototypes";
 
 const KIND_LABEL = {
@@ -38,6 +39,7 @@ export function NavigablePrototypes() {
               target="_blank"
               rel="noopener noreferrer"
               data-prototype-id={p.id}
+              onClick={() => analytics.selectPrototype(p.id)}
               className="flex h-full flex-col gap-1 rounded-lg border border-[color:var(--logo-surface-border)] bg-surface-matte-elevated p-4 transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2"
             >
               <span className="flex flex-wrap items-center gap-2">
