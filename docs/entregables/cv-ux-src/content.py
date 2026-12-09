@@ -10,7 +10,7 @@ ES = dict(
     keywords="UX, UI, diseño de producto, design systems, user research, Rodrigo Gaete",
     headline="Diseñador UX/UI y de producto · Design Systems · User Research",
     place="Santiago, Chile",
-    current="Actualmente: UX Manager en Viento Norte (desde mar 2019) · AI Trainer en micro1 (desde jul 2026)",
+    current="Actualmente: UX Manager en Viento Norte (desde mar 2019)",
     sections=[
         ("Perfil", [
             ("para", "Diseñador UX/UI y de producto con base en investigación. UX Manager en Viento Norte; antes, UX Lead en SURA Investments "
@@ -30,9 +30,9 @@ ES = dict(
             ]),
         ]),
         ("Experiencia", [
-            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "jul 2026 – actualidad", [
-                "Capturo de forma remota datos de gameplay, con atención a la exactitud y el detalle, y organizo y anoto las sesiones.",
-                "Hago QA de las grabaciones: valido integridad, sincronización y handoff antes de la transferencia, con storage y handoff seguros.",
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "jul 2026 – nov 2026", [
+                "Capturé de forma remota datos de gameplay, con atención a la exactitud y el detalle, y organicé y anoté las sesiones.",
+                "Hice QA de las grabaciones: validé integridad y sincronización antes de la transferencia, con storage y handoff seguros.",
             ]),
             ("entry", "Viento Norte", "UX Manager", "mar 2019 – actualidad", [
                 "Publico UX Tools (vientonorte.github.io/uxtools), una suite de herramientas propias en el repositorio de Viento Norte: "
@@ -52,8 +52,8 @@ ES = dict(
                 "Realicé 2 rondas de pruebas de usabilidad moderadas con 13–15 participantes, research contextual con asesores, entrevistas con stakeholders regionales y journey mapping.",
                 "Trabajé en «Mis Beneficios», la app de beneficios de SURA Investments México (~600.000 usuarios): levantamiento de dolores, journey map de RR.HH. y prototipo MVP de activación de cuenta (abr 2025 – oct 2025).",
                 "Participé en el design system regional de 17 sitios públicos en 6 países: 150+ componentes, 1.600+ variantes, 900+ íconos y 1.400+ tokens.",
-                "Lideré el UX/UI del agente con inteligencia artificial para asesores, premiado por Microsoft y hoy en producción.",
-                "Analicé datos para la estrategia digital: UX analytics del chatbot para asesores y métricas de uso del portal de asesores.",
+                "Hice analítica UX y QA UX/UI del chatbot para asesores (mar–jul 2025).",
+                "Analicé datos para la estrategia digital: métricas de uso del portal de asesores.",
                 "Propuse una estrategia de experiencia regulatoria con metas de −95% en errores normativos y NPS > 80 para 2026.",
                 "Trabajé en más de 30 iniciativas digitales (10 documentadas con fecha, jul 2024 – nov 2025) con células ágiles y equipos de hasta 15+ personas.",
             ]),
@@ -82,7 +82,7 @@ ES = dict(
         ]),
         ("Proyectos", [
             ("line", "Ecosistema de sitios públicos · SURA Investments", None, None),
-            ("line", "Advisory Chat · SURA Investments", "experiencia de los asesores al interactuar con una IA desarrollada internamente, de la implementación a la producción, con criterios de accesibilidad", None),
+            ("line", "Advisory Chat · SURA Investments", None, None),
         ]),
         ("Experiencia anterior", [
             ("line", "Walmart Chile (Data Conversion Service)", "Diseñador web", "may 2022 – jun 2022"),
@@ -116,7 +116,7 @@ EN = dict(
     keywords="UX, UI, product design, design systems, user research, Rodrigo Gaete",
     headline="UX/UI and Product Designer · Design Systems · User Research",
     place="Santiago, Chile",
-    current="Currently: UX Manager at Viento Norte (since Mar 2019) · AI Trainer at micro1 (since Jul 2026)",
+    current="Currently: UX Manager at Viento Norte (since Mar 2019)",
     sections=[
         ("Profile", [
             ("para", "UX/UI and product designer with a research background. UX Manager at Viento Norte; previously UX Lead at SURA Investments "
@@ -136,9 +136,9 @@ EN = dict(
             ]),
         ]),
         ("Experience", [
-            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "Jul 2026 – Present", [
-                "Remotely capture gameplay data with attention to accuracy and detail, and organize and annotate sessions.",
-                "Run recording QA: validate integrity, sync and handoff before transfer, with secure storage and handoff.",
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "Jul 2026 – Nov 2026", [
+                "Remotely captured gameplay data with attention to accuracy and detail, and organized and annotated sessions.",
+                "Ran recording QA: validated integrity and sync before transfer, with secure storage and handoff.",
             ]),
             ("entry", "Viento Norte", "UX Manager", "Mar 2019 – Present", [
                 "Publish UX Tools (vientonorte.github.io/uxtools), a suite of in-house tools in the Viento Norte repository: "
@@ -158,8 +158,8 @@ EN = dict(
                 "Ran 2 rounds of moderated usability tests with 13–15 participants, contextual research with advisors, regional stakeholder interviews and journey mapping.",
                 "Worked on “Mis Beneficios”, the benefits app of SURA Investments Mexico (~600,000 users): pain-point discovery, an HR journey map and an MVP prototype for account activation (Apr 2025 – Oct 2025).",
                 "Contributed to the regional design system for 17 public sites in 6 countries: 150+ components, 1,600+ variants, 900+ icons and 1,400+ tokens.",
-                "Led the UX/UI of the AI agent for advisors, awarded by Microsoft and now in production.",
-                "Analyzed data for digital strategy: UX analytics for the advisor chatbot and usage metrics for the advisor portal.",
+                "Performed UX analytics and UX/UI QA for the advisor chatbot (Mar–Jul 2025).",
+                "Analyzed data for digital strategy: usage metrics for the advisor portal.",
                 "Proposed a regulatory-experience strategy with targets of −95% regulatory errors and NPS > 80 for 2026.",
                 "Worked on 30+ digital initiatives (10 documented with dates, Jul 2024 – Nov 2025) with agile squads and teams of up to 15+ people.",
             ]),
@@ -188,7 +188,7 @@ EN = dict(
         ]),
         ("Projects", [
             ("line", "Public websites ecosystem · SURA Investments", None, None),
-            ("line", "Advisory Chat · SURA Investments", "advisor experience when interacting with an internally developed AI, from implementation to production, with accessibility criteria", None),
+            ("line", "Advisory Chat · SURA Investments", None, None),
         ]),
         ("Earlier experience", [
             ("line", "Walmart Chile (Data Conversion Service)", "Web Designer", "May 2022 – Jun 2022"),
@@ -209,7 +209,7 @@ EN = dict(
             ("line", "“New Municipalism: The Local as a Place for Social Change”", "Universidad Abierta de Recoleta and Municipalidad de Recoleta, with Transnational Institute", "2022 · 30 h"),
             ("line", "“Usability Testing with Hotjar”", "Coursera", None),
             ("line", "Accessible and inclusive design", "Desafío Latam", "2025"),
-            ("line", "Human-centred innovation", "Laboratorio de Gobierno", "2026"),
+            ("line", "Human-centered innovation", "Laboratorio de Gobierno", "2026"),
             ("line", "First Seminar “Antropología y Comunidades” (Anthropology and Communities; passed)", "UACh, School of Anthropology and Community Studies Center (CEC)", "2017 · 20 h"),
         ]),
     ],

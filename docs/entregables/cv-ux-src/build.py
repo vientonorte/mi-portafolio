@@ -63,6 +63,9 @@ def build(c, ats=False):
                 H.run(p, title, 9.8, True)
                 if det: H.run(p, " · " + det, 9.8)
                 if dates: H.run(p, "  |  " + dates, 9.5, color=H.GREY)
+    import datetime as _dt
+    _fixed = _dt.datetime(2026, 12, 9, 12, 0, 0)
+    d.core_properties.created = _fixed; d.core_properties.modified = _fixed
     set_lang(d, c['lang'])
     return d
 
