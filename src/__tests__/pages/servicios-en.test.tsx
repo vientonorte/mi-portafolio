@@ -54,7 +54,7 @@ describe("/en/servicios/ contenido", () => {
     expect(doc.querySelector("#contacto")?.textContent).toContain("Reply within 2 business days");
   });
 
-  it("toggle al par ES, logos sin traducir el alt, sin «Experiencias» (fichas solo en ES)", () => {
+  it("toggle al par ES, logos con alt vacío, sin «Experiencias» (fichas solo en ES)", () => {
     const switches = [...doc.querySelectorAll('a[data-lang-switch="es"]')];
     expect(switches).toHaveLength(2);
     for (const a of switches) {
@@ -62,10 +62,8 @@ describe("/en/servicios/ contenido", () => {
       expect(a.getAttribute("hreflang")).toBe("es");
       expect(a.getAttribute("data-lang-current")).toBe("en");
     }
-    expect([...doc.querySelectorAll("#servicios-logos img")].map((i) => i.getAttribute("alt"))).toEqual([
-      "Transvip",
-      "Karri",
-    ]);
+    // TL 9-dic: el nombre va en texto visible bajo el logo; el alt queda vacío para no leerlo dos veces.
+    expect([...doc.querySelectorAll("#servicios-logos img")].map((i) => i.getAttribute("alt"))).toEqual(["", ""]);
     expect(doc.getElementById("experiencias")).toBeNull();
     const navHrefs = [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href"));
     expect(navHrefs).toContain("/en/servicios/");

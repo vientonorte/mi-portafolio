@@ -11,6 +11,8 @@
  * 3. Toggle ES→EN y EN→ES: click en [data-lang-switch] navega a la otra URL (200).
  * 4. El texto visible de /en/servicios/ (incluye aria-label y alt) no tiene marcadores ES.
  * 5. Sin scroll horizontal a 320 px en ambas URLs.
+ * 6. LogoWall «Experiencia de Rö» (TL 9-dic): orden Transvip, Karri, Claro; cada li[data-logo] con
+ *    texto visible = nombre; cada img con alt="".
  */
 import { chromium } from 'playwright';
 
@@ -74,6 +76,37 @@ try {
   const hits = text.replace(PROPER, '').split('\n').filter((l) => ES_MARKERS.test(l)).map((l) => l.trim().slice(0, 100));
   if (hits.length) fail(`/en/servicios/ con texto ES: ${JSON.stringify(hits.slice(0, 8))}`);
 
+  // 6. TL 9-dic · «Experiencia de Rö» en /servicios/ (ES y EN), a 320 y 1440 px:
+  //    orden exacto Transvip, Karri, Claro; cada li[data-logo] con texto visible no vacío;
+  //    cada img con alt="" (el nombre no se lee dos veces); sin li vacíos.
+  for (const width of [320, 1440]) {
+    const c = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await c.newPage();
+    for (const path of ['servicios/', 'en/servicios/']) {
+      await p.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });
+      const lis = await p.$$eval('[data-logo-wall="servicios-logos"] > li', (els) =>
+        els.map((li) => ({
+          logo: li.getAttribute('data-logo'),
+          text: (li.textContent ?? '').trim(),
+          visibleText: (li.innerText ?? '').trim(),
+          alts: [...li.querySelectorAll('img')].map((i) => i.getAttribute('alt')),
+        })),
+      );
+      const allLi = await p.$$eval('[data-logo-wall="servicios-logos"] > *', (els) => els.length);
+      const where = `/${path} @${width}px`;
+      if (allLi !== lis.length) fail(`${where} hay elementos sin data-logo en el LogoWall`);
+      const order = lis.map((l) => l.logo);
+      if (JSON.stringify(order) !== JSON.stringify(['Transvip', 'Karri', 'Claro']))
+        fail(`${where} orden de logos = ${JSON.stringify(order)}`);
+      for (const l of lis) {
+        if (!l.text) fail(`${where} li[data-logo="${l.logo}"] sin texto`);
+        if (l.visibleText !== l.logo) fail(`${where} li[data-logo="${l.logo}"] texto visible "${l.visibleText}"`);
+        for (const alt of l.alts) if (alt !== '') fail(`${where} img de ${l.logo} con alt="${alt}" (esperado "")`);
+      }
+    }
+    await c.close();
+  }
+
   // Sin scroll horizontal a 320 px.
   const narrow = await browser.newContext({ viewport: { width: 320, height: 800 } });
   const np = await narrow.newPage();
@@ -89,4 +122,4 @@ if (failures.length) {
   console.error(`\n${failures.length} fallo(s) en e2e /servicios/ ↔ /en/servicios/`);
   process.exit(1);
 }
-console.log('✓ e2e /servicios/ ↔ /en/servicios/: 200, hreflang 200, toggle ES↔EN, sin ES en EN, sin scroll a 320 px');
+console.log('✓ e2e /servicios/ ↔ /en/servicios/: 200, hreflang 200, toggle ES↔EN, sin ES en EN, sin scroll a 320 px, LogoWall con nombres visibles y alt vacío');
