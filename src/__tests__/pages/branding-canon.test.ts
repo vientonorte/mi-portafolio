@@ -260,16 +260,85 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     }
   });
 
-  it("sin cifras de resultado; la única cifra es el diagnóstico de partida, rotulado", () => {
+  it("sin cifras de resultado; la única cifra es el diagnóstico de partida, rotulado", async () => {
     for (const c of vnCases) {
       const text = [c.name, c.summary, ...c.findings, c.tags.rubro, c.tags.servicio].join(" ");
       expect(text, c.id).not.toMatch(RESULT_FIGURE);
     }
+    // Detalles lazy (TL 9-dic): el contenido del detalle, incluido «Punto de partida», se monta solo
+    // abierto. Se abre cada detalle desde el cliente para revisar ese texto.
+    const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { ServiciosPage } = await import("@/servicios/ServiciosPage");
+    const { container } = render(createElement(ServiciosPage));
+    for (const d of container.querySelectorAll<HTMLDetailsElement>("#casos-vn details[data-case-detail]")) {
+      fireEvent.click(d.querySelector("summary")!);
+    }
+    await waitFor(() =>
+      expect(container.querySelectorAll("#casos-vn [data-starting-point]").length).toBe(
+        vnCases.filter((c) => c.startingPoint).length,
+      ),
+    );
+    const casos = container.querySelector<HTMLElement>("#casos-vn")!;
     const starts = [...casos.querySelectorAll("[data-starting-point]")];
     expect(starts.length).toBe(vnCases.filter((c) => c.startingPoint).length);
     for (const p of starts) expect(p.textContent).toMatch(/^Punto de partida, no resultado:/);
     const rest = casos.cloneNode(true) as HTMLElement;
     rest.querySelectorAll("[data-starting-point]").forEach((n) => n.remove());
     expect(rest.textContent ?? "").not.toMatch(RESULT_FIGURE);
+    cleanup();
   });
+});
+
+/**
+ * Detalles lazy (TL 9-dic, revisión de #429): con el contenido de los details montado solo al abrir,
+ * el prerender ya no incluye ese cuerpo, así que las aserciones negativas de canon que leen el
+ * prerender (:111-112, :196-197, :205, :211, :220) no lo verían. Aquí se abre cada
+ * details[data-detail] y details[data-case-detail] en cliente (ES y EN) y se repiten esas
+ * aserciones sobre container.innerHTML.
+ */
+describe("/servicios/ canon con todos los detalles abiertos (detalles lazy)", () => {
+  const DETAIL_SEL = "details[data-detail], details[data-case-detail]";
+
+  for (const [locale, expected] of [
+    ["es", 12],
+    ["en", 3],
+  ] as const) {
+    it(`${locale.toUpperCase()}: abre los ${expected} details y el canon se cumple en el DOM con el contenido visible`, async () => {
+      const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+      const { createElement } = await import("react");
+      const { ServiciosPage } = await import("@/servicios/ServiciosPage");
+      const { container } = render(createElement(ServiciosPage, { locale }));
+      try {
+        const details = [...container.querySelectorAll<HTMLDetailsElement>(DETAIL_SEL)];
+        expect(details).toHaveLength(expected);
+        for (const d of details) {
+          expect(d.open).toBe(false);
+          fireEvent.click(d.querySelector(":scope > summary")!);
+        }
+        const hasBody = (d: HTMLDetailsElement) => [...d.children].some((c) => c.tagName !== "SUMMARY");
+        await waitFor(() => expect(details.filter((d) => d.open && hasBody(d))).toHaveLength(expected));
+
+        const html = container.innerHTML;
+        // :111-112 · destinos de la denylist en la página.
+        for (const re of FORBIDDEN.slice(-2)) expect(html, `${re}`).not.toMatch(re);
+        // :196-197 · nombres de marcas de experiencia dentro de #casos-vn (solo ES: Experiencias no está en EN).
+        const casos = container.querySelector<HTMLElement>("#casos-vn");
+        if (locale === "es") expect(casos).not.toBeNull();
+        for (const name of ["Transvip", "SURA", "Karri", "Pareti", "Coworking"]) {
+          expect(casos?.innerHTML ?? "", name).not.toContain(name);
+        }
+        // :205 · el resto de la página, sin el LogoWall «Experiencia de Rö» ni Conceptos.
+        const rest = container.cloneNode(true) as HTMLElement;
+        rest.querySelectorAll("#servicios-logos, #conceptos").forEach((n) => n.remove());
+        expect(rest.innerHTML).not.toMatch(/Transvip|SURA Investments|Karri|Pareti/);
+        // :211 · sin GEES, nombres ni montos.
+        expect(html).not.toMatch(/GEES|\$\s?40\.000\.000|CLP \$/i);
+        // :220 · sin Marca Consciente, Algorithmics ni Sortify.
+        expect(html).not.toMatch(/marca consciente|algorithmics|sortify/i);
+      } finally {
+        cleanup();
+      }
+    });
+  }
 });
