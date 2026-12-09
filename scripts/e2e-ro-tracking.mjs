@@ -230,6 +230,88 @@ async function main() {
       check('C. tras Aceptar: el clic en el correo empuja 1 click_contact {"method":"email"}', dd.events.length === 1 && same(dd.events[0], ['click_contact', { method: 'email', send_to: SEND_TO }]), JSON.stringify(dd.events));
       await second.ctx.close();
     }
+
+    // ── D. Cambiar o retirar el consentimiento; orden de foco; EN; enlaces del menú ──
+    {
+      // D1. Skip-link primero en el orden de tabulación, antes del aviso
+      const { ctx } = await newCtx(browser, { mapRo: true });
+      const page = await ctx.newPage();
+      await openRo(page);
+      check('D. el aviso de cookies está abierto (sin elección previa)', (await page.$('#vn-consent-banner')) !== null);
+      await page.keyboard.press('Tab');
+      const first = await page.evaluate(() => ({ cls: document.activeElement.className, text: document.activeElement.textContent.trim() }));
+      check('D. Tab 1 → skip-link «Ir al contenido principal» (antes del aviso)', /sobre-mi-skip-link/.test(first.cls) && /Ir al contenido principal/.test(first.text), JSON.stringify(first));
+      const visibleSkips = await page.$$eval('.skip-link', (es) => es.filter((e) => getComputedStyle(e).display !== 'none').length);
+      check('D. un solo skip-link visible (el del marco React queda oculto en la ficha)', visibleSkips === 1, `visibles=${visibleSkips}`);
+      await ctx.close();
+    }
+    {
+      // D2. Retirar el consentimiento desde el menú (móvil 390: ahí vive el menú)
+      const { ctx, google } = await newCtx(browser, { mapRo: true });
+      const page = await ctx.newPage();
+      await page.setViewportSize({ width: 390, height: 850 });
+      await openRo(page);
+      await page.getByRole('button', { name: 'Aceptar' }).click();
+      await page.waitForTimeout(1500);
+      check('D. tras Aceptar: GTM cargó', google.some((u) => u.includes('gtm.js?id=GTM-PM5LBQRP')), `google=${google.length}`);
+      await page.getByRole('button', { name: 'Abrir menú de navegación' }).click();
+      await page.waitForTimeout(600);
+      const prefs = page.locator('[data-consent-preferences]').first();
+      check('D. el menú ofrece «Preferencias de cookies»', (await prefs.count()) === 1 && /Preferencias de cookies/.test(await prefs.textContent()));
+      await prefs.click();
+      await page.waitForTimeout(600);
+      const banner = page.locator('#vn-consent-banner');
+      check('D. «Preferencias de cookies» reabre el aviso', (await banner.count()) === 1);
+      const focused = await page.evaluate(() => document.activeElement && document.activeElement.id === 'vn-consent-banner');
+      check('D. al reabrir, el foco va al aviso', focused);
+      await banner.getByRole('button', { name: 'Rechazar' }).click();
+      await page.waitForTimeout(600);
+      const stored = await page.evaluate(() => localStorage.getItem('vn-consent-v1'));
+      check('D. tras Rechazar: la elección guardada es rechazo', /"analytics":false/.test(stored || ''), stored || 'null');
+      const n0 = google.length;
+      // clics medibles después de retirar
+      await page.locator('a[href^="mailto:"]').filter({ hasText: /@/ }).first().click();
+      await page.locator('a[aria-label="LinkedIn"]').first().click({ noWaitAfter: true });
+      await page.getByRole('button', { name: /^PDF$/ }).first().click();
+      await page.waitForTimeout(800);
+      const layer = await readLayer(page);
+      const mine = eventsOf(layer).filter(([n]) => /^(click_contact|book_call_click|select_content|download_cv)$/.test(n));
+      check('D. tras retirar el consentimiento: 0 requests nuevas a GTM/GA', google.length === n0, `antes=${n0} después=${google.length}`);
+      check('D. tras retirar el consentimiento: los clics no empujan eventos de la ficha', mine.length === 0, JSON.stringify(mine));
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, 'e2e-d-retirar-consentimiento.png') });
+      await ctx.close();
+    }
+    {
+      // D3. Enlaces de contacto del menú (móvil): correo y LinkedIn
+      const { ctx } = await newCtx(browser, { mapRo: true, consent: true });
+      const page = await ctx.newPage();
+      await page.setViewportSize({ width: 390, height: 850 });
+      await openRo(page);
+      const openMenu = async () => {
+        await page.getByRole('button', { name: 'Abrir menú de navegación' }).click();
+        await page.waitForTimeout(600);
+      };
+      await openMenu();
+      let d = await clickAndDiff(page, () => page.locator('a[href^="mailto:"]').filter({ hasText: /^Contacto$/ }).first().click());
+      let mine = d.events.filter(([n]) => n === 'click_contact');
+      check('D. menú → Contacto (correo): 1 click_contact {"method":"email"}', mine.length === 1 && same(mine[0][1], { method: 'email', send_to: SEND_TO }), JSON.stringify(d.events));
+      await openMenu();
+      d = await clickAndDiff(page, () => page.locator('a[href*="linkedin.com"]').filter({ hasText: /^LinkedIn$/ }).first().click({ noWaitAfter: true }));
+      mine = d.events.filter(([n]) => n === 'click_contact');
+      check('D. menú → LinkedIn: 1 click_contact {"method":"linkedin"}', mine.length === 1 && same(mine[0][1], { method: 'linkedin', send_to: SEND_TO }), JSON.stringify(d.events));
+      await ctx.close();
+    }
+    {
+      // D4. Aviso en inglés cuando la ficha está en inglés
+      const { ctx } = await newCtx(browser, { mapRo: true });
+      await ctx.addInitScript(() => { try { localStorage.setItem('language', 'en'); } catch { /* sin storage */ } });
+      const page = await ctx.newPage();
+      await openRo(page);
+      const banner = page.locator('#vn-consent-banner');
+      const txt = (await banner.count()) ? await banner.innerText() : '';
+      check('D. ficha en EN: el aviso está en inglés (Measurement cookies · Reject · Accept)', /Measurement cookies/.test(txt) && /Reject/.test(txt) && /Accept/.test(txt), txt.replace(/\n/g, ' | ').slice(0, 160));
+      await ctx.close();
+    }
   } finally {
     await browser.close();
     server.close();

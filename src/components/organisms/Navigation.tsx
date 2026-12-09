@@ -4,6 +4,7 @@ import { motion, useScroll, useMotionValueEvent } from "motion/react";
 import { Button } from '../ui/button';
 import { Menu, X } from "lucide-react";
 import { MobileMenu, MobileMenuPanel } from "../molecules/MobileMenu";
+import { COOKIE_PREFERENCES_LABEL } from "../molecules/CookieConsentBanner";
 import { NavMoreMenu } from "../molecules/NavMoreMenu";
 import { ThemeToggle } from "../atoms/ThemeToggle";
 import { LanguageToggle } from "../atoms/LanguageToggle";
@@ -351,6 +352,7 @@ function StaticNavigation({
           { id: "linkedin", label: footerLabels.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
           { id: "privacy", label: footerLabels.privacy, href: sitePrivacyHref(), kind: "href" },
           { id: "uxtools", label: footerLabels.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
+          { id: "cookies", label: COOKIE_PREFERENCES_LABEL[locale === "en" ? "en" : "es"], kind: "consent" },
         ]}
         onSpa={() => {
           setIsMenuOpen(false);

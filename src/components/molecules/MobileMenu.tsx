@@ -6,6 +6,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NavItem } from "../../lib/nav-types";
 import { ROUTES } from "../../lib/routes";
 import { sitePrivacyHref } from "../../lib/site-nav";
+import { openConsentPreferences } from "../../lib/consent";
+import { COOKIE_PREFERENCES_LABEL } from "./CookieConsentBanner";
 import { analytics } from "../../lib/analytics";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { useLanguage } from "../../lib/LanguageContext";
@@ -41,7 +43,7 @@ export interface MobileMenuFooterItem {
   id: string;
   label: string;
   href?: string;
-  kind: "href" | "external" | "spa";
+  kind: "href" | "external" | "spa" | "consent";
 }
 
 /**
@@ -222,7 +224,20 @@ export function MobileMenuPanel({
               <ul className="flex flex-wrap gap-2 px-4" role="list">
                 {footerItems.map((item) => (
                   <li key={item.id}>
-                    {item.kind === "spa" ? (
+                    {item.kind === "consent" ? (
+                      <Button
+                        variant="outline"
+                        type="button"
+                        data-consent-preferences
+                        onClick={() => {
+                          // Reabre el aviso de cookies para cambiar o retirar el consentimiento (TL #430).
+                          onClose();
+                          window.setTimeout(() => openConsentPreferences(), 0);
+                        }}
+                      >
+                        {item.label}
+                      </Button>
+                    ) : item.kind === "spa" ? (
                       <Button
                         variant="outline"
                         type="button"
@@ -354,6 +369,7 @@ export function MobileMenu({
         { id: "linkedin", label: footer.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
         { id: "privacy", label: footer.privacy, href: sitePrivacyHref(), kind: "href" },
         { id: "uxtools", label: footer.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
+        { id: "cookies", label: COOKIE_PREFERENCES_LABEL[language], kind: "consent" },
       ]}
       onSpa={(href) => {
         onClose();

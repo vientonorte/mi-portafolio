@@ -45,8 +45,14 @@ export function readConsent(): ConsentChoice | null {
   }
 }
 
+/**
+ * Hay una elección completa (aceptar todo o rechazar todo). Un guardado parcial
+ * (analytics=true + ads=false, o al revés) no cuenta como elección: el aviso vuelve a mostrarse
+ * para que la persona pueda aceptar o rechazar (Hackdr #430, punto 5).
+ */
 export function hasConsentChoice(): boolean {
-  return readConsent() !== null;
+  const c = readConsent();
+  return c !== null && c.analytics === c.ads;
 }
 
 /** En el modo básico, aceptar otorga analytics y ads juntos. */

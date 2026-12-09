@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sitePrivacyHref } from "../../lib/site-nav";
 import {
@@ -9,6 +9,8 @@ import {
   rejectConsent,
 } from "../../lib/consent";
 import { cn } from "../../lib/utils";
+import { useLanguage } from "../../lib/LanguageContext";
+import type { Language } from "../../lib/i18n/types";
 
 /** Mismo peso visual y el mismo tamaño para Aceptar y Rechazar. */
 export const CONSENT_BUTTON_CLASS =
@@ -26,17 +28,55 @@ function getConsentMount(): HTMLElement | null {
  * Es un `region` nombrado, no un `dialog`: el aviso no es modal y no debe
  * chocar con lightboxes u otros `role="dialog"` (p. ej. QA rutas /casos/).
  */
+export const COOKIE_PREFERENCES_LABEL: Record<Language, string> = {
+  es: "Preferencias de cookies",
+  en: "Cookie preferences",
+};
+
+const BANNER_COPY: Record<Language, {
+  title: string; body: string; privacy: string; reject: string; accept: string;
+}> = {
+  es: {
+    title: "Cookies de medición",
+    body: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de forma agregada. Puedes aceptar o rechazar. Más detalles en nuestra",
+    privacy: "Política de privacidad",
+    reject: "Rechazar",
+    accept: "Aceptar",
+  },
+  en: {
+    title: "Measurement cookies",
+    body: "We use Google Analytics and Google Ads cookies to measure visits and conversions in aggregate. You can accept or reject. More details in our",
+    privacy: "Privacy policy",
+    reject: "Reject",
+    accept: "Accept",
+  },
+};
+
 export function CookieConsentBanner() {
   const titleId = useId();
   const descId = useId();
   const [open, setOpen] = useState(false);
+  const { language } = useLanguage();
+  const copy = BANNER_COPY[language === "en" ? "en" : "es"];
+  const bannerRef = useRef<HTMLDivElement>(null);
+  /** true si el aviso se reabrió desde «Preferencias de cookies»: ahí el foco va al aviso. */
+  const focusOnOpen = useRef(false);
 
   useEffect(() => {
     setOpen(!hasConsentChoice());
-    const onOpen = () => setOpen(true);
+    const onOpen = () => {
+      focusOnOpen.current = true;
+      setOpen(true);
+    };
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!open || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    bannerRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -67,6 +107,8 @@ export function CookieConsentBanner() {
   return createPortal(
     <div
       id="vn-consent-banner"
+      ref={bannerRef}
+      tabIndex={-1}
       role="region"
       aria-labelledby={titleId}
       aria-describedby={descId}
@@ -76,16 +118,15 @@ export function CookieConsentBanner() {
       <div className="container mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-4">
         <div className="min-w-0 space-y-1">
           <h2 id={titleId} className="text-sm font-semibold sm:text-base">
-            Cookies de medición
+            {copy.title}
           </h2>
           <p id={descId} className="text-sm leading-snug text-muted-foreground sm:leading-relaxed">
-            Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de
-            forma agregada. Puedes aceptar o rechazar. Más detalles en nuestra{" "}
+            {copy.body}{" "}
             <a
               href={sitePrivacyHref()}
               className="font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              Política de privacidad
+              {copy.privacy}
             </a>
             .
           </p>
@@ -99,7 +140,7 @@ export function CookieConsentBanner() {
               setOpen(false);
             }}
           >
-            Rechazar
+            {copy.reject}
           </button>
           <button
             type="button"
@@ -109,7 +150,7 @@ export function CookieConsentBanner() {
               setOpen(false);
             }}
           >
-            Aceptar
+            {copy.accept}
           </button>
         </div>
       </div>

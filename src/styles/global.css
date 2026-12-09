@@ -727,3 +727,10 @@ html[data-consent-open] {
     order: 2;
   }
 }
+
+/* Ficha /sobre-mi/ (y ro): el skip-link vive en el HTML estático, antes del aviso de cookies,
+   para que sea lo primero que recibe el foco. El del marco React (mismo componente que el apex)
+   queda oculto solo en esta página; no se toca RoPortfolioFrame (test anti-drift con App). */
+body:has(> .sobre-mi-skip-link) #sobre-mi-root .skip-link {
+  display: none;
+}

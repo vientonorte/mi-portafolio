@@ -77,6 +77,10 @@
     </script>
   </head>
   <body>
+    <!-- Skip-link primero en el orden de tabulación, antes del aviso de cookies (TL #430).
+         Es el único skip-link visible de la ficha: el de RoPortfolioFrame se oculta con CSS en esta página. -->
+    <a href="#main" class="skip-link sobre-mi-skip-link">Ir al contenido principal</a>
+
     <div id="vn-consent-mount" data-consent-mount></div>
 
     <div id="sobre-mi-root"><!--ssr-outlet--></div>
