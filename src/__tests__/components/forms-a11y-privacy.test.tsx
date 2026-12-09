@@ -16,7 +16,7 @@ import { CONTACT_SUCCESS_MESSAGE } from "@/components/molecules/PrivacyNotice";
 import type { ContactSubmitResult } from "@/lib/submit-contact";
 
 const NOTICE =
-  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra Política de privacidad Ley 19.628 (y Ley 21.719 desde octubre de 2027).";
+  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra Política de privacidad · Ley 19.628 (y Ley 21.719 desde octubre de 2027).";
 
 const submitMock = vi.hoisted(() =>
   vi.fn(async (): Promise<ContactSubmitResult> => ({ ok: true, channel: "worker", workerConfirmed: true }))

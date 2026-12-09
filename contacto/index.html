@@ -15,7 +15,11 @@
         if (c && c.version === 1 && c.analytics === true && c.ads === true) {
           gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
         }
-      } catch (e) {}
+      } catch (e) {
+        // #421 D2 · vn-consent-v1 corrupto (o storage bloqueado): la app lo trata como «sin elección»
+        // y muestra el aviso, así que aquí también se marca pendiente (el hero sube el CTA).
+        document.documentElement.setAttribute('data-consent-pending', '');
+      }
     </script>
 
     <meta charset="UTF-8" />

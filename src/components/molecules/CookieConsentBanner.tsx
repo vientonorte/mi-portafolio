@@ -4,6 +4,7 @@ import { sitePrivacyHref } from "../../lib/site-nav";
 import {
   CONSENT_MOUNT_ID,
   CONSENT_OPEN_EVENT,
+  CONSENT_PENDING_ATTR,
   acceptConsent,
   hasConsentChoice,
   onConsentChange,
@@ -112,6 +113,8 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
   useEffect(() => {
     const onOpen = () => {
       focusOnOpen.current = true;
+      // #421 D3 · reabierto: vuelve el reorden del hero en teléfonos angostos hasta que se elige de nuevo.
+      document.documentElement.setAttribute(CONSENT_PENDING_ATTR, "");
       setReopened(true);
     };
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);

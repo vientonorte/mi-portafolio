@@ -93,22 +93,32 @@ async function main() {
     process.exit(2);
   }
   console.log(`\n🔍 E2E Consent Mode + banner — ${BASE}\n`);
-  // N6 · el check «aceptar carga GTM» necesita un build con VITE_GTM_ID (el id queda en los JS del build,
-  // no en el HTML). Sin él saldría 91/92 sin causa clara: mejor fallar aquí con un mensaje.
-  const assetHasGtm = async (url, seen) => {
-    if (seen.has(url) || seen.size > 80) return false;
+  // N6 · el check «aceptar carga GTM» necesita un build con VITE_GTM_ID. Se busca la variable real del
+  // build (`VITE_GTM_ID:\`GTM-…\``), no cualquier texto «GTM-» (el copy de /privacidad/ nombra el contenedor).
+  // Un servidor que no responde tiene su propio error.
+  let homeHtml;
+  try {
+    const res = await fetch(`${BASE}/`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    homeHtml = await res.text();
+  } catch (err) {
+    console.error(`❌ No pude conectar con ${BASE} (${err?.cause?.code || err?.message || err}). ¿Está levantado el preview?`);
+    process.exit(2);
+  }
+  const GTM_ENV_RE = /VITE_GTM_ID:\s*[`'"]GTM-[A-Z0-9]+[`'"]/;
+  const assetHasGtmEnv = async (url, seen) => {
+    if (seen.has(url) || seen.size > 120) return false;
     seen.add(url);
     const text = await fetch(url).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-    if (/GTM-[A-Z0-9]{4,}/.test(text)) return true;
+    if (GTM_ENV_RE.test(text)) return true;
     const deps = [...text.matchAll(/["'`](?:\.\/|\/assets\/)([A-Za-z0-9_.-]+\.js)["'`]/g)].map((m) => `${BASE}/assets/${m[1]}`);
-    for (const d of deps) if (await assetHasGtm(d, seen)) return true;
+    for (const d of deps) if (await assetHasGtmEnv(d, seen)) return true;
     return false;
   };
-  const homeHtml = await fetch(`${BASE}/`).then((r) => r.text()).catch(() => '');
-  const entryAssets = [...homeHtml.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map((m) => `${BASE}${m[1]}`);
-  let hasGtmId = /GTM-[A-Z0-9]{4,}/.test(homeHtml);
   const seen = new Set();
-  for (const u of entryAssets) if (!hasGtmId && (await assetHasGtm(u, seen))) hasGtmId = true;
+  let hasGtmId = GTM_ENV_RE.test(homeHtml);
+  const entryAssets = [...homeHtml.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((m) => `${BASE}${m[1]}`);
+  for (const u of entryAssets) if (!hasGtmId && (await assetHasGtmEnv(u, seen))) hasGtmId = true;
   if (!hasGtmId) {
     console.error(
       `❌ El build servido en ${BASE} no tiene VITE_GTM_ID: el check «aceptar carga GTM» fallaría. ` +
@@ -546,6 +556,72 @@ async function main() {
         console.log(`   ℹ️  ${tag}: sin E2E_MAIN_BASE; geometría tras elegir = ${JSON.stringify(after)}`);
       }
       await context.close();
+    }
+    // #421 D2 / D3 · casos borde a 360×740: vn-consent-v1 corrupto y aviso reabierto desde «Preferencias».
+    {
+      const vp = { width: 360, height: 740 };
+      const measureCta = (page) =>
+        page.evaluate(() => {
+          const box = (el) => {
+            if (!el) return null;
+            const b = el.getBoundingClientRect();
+            const f = (v) => Math.round(v * 10) / 10;
+            return { top: f(b.top), bottom: f(b.bottom) };
+          };
+          const cta = [...document.querySelectorAll('main a, main button')].find(
+            (el) => el.textContent.trim() === 'Pide tu diagnóstico' && el.getBoundingClientRect().height > 0
+          );
+          return {
+            pending: document.documentElement.hasAttribute('data-consent-pending'),
+            cta: box(cta),
+            banner: box(document.querySelector('[data-consent-banner]')),
+            dock: box(document.querySelector('.bottom-nav-mobile')),
+            vh: window.innerHeight,
+          };
+        });
+      const isClear = (r) => {
+        const limit = Math.min(r.banner?.top ?? r.vh, r.dock && r.dock.bottom > r.dock.top ? r.dock.top : r.vh);
+        return Boolean(r.cta) && r.cta.bottom <= limit;
+      };
+
+      // D2 · valor corrupto: la app lo trata como «sin elección» (aviso visible) y el script inline marca pendiente.
+      {
+        const { context, page } = await openPage(browser, vp);
+        await context.addInitScript(() => localStorage.setItem('vn-consent-v1', '{not json'));
+        await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForSelector('[data-consent-banner]', { timeout: 15000 });
+        await page.waitForTimeout(800);
+        const r = await measureCta(page);
+        record('360×740 vn-consent-v1 corrupto: data-consent-pending puesto y CTA «Pide tu diagnóstico» sin tapar', r.pending && isClear(r), JSON.stringify(r));
+        await context.close();
+      }
+
+      // D3 · elección previa (rechazado) → reabrir desde el menú «Preferencias de cookies» → pendiente otra vez;
+      // al elegir de nuevo se quita.
+      {
+        const { context, page } = await openPage(browser, vp);
+        await context.addInitScript(() =>
+          localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 }))
+        );
+        await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForTimeout(1200);
+        const before = await page.evaluate(() => document.documentElement.hasAttribute('data-consent-pending'));
+        record('360×740 con elección previa: sin data-consent-pending y sin aviso', !before && !(await page.locator('[data-consent-banner]').isVisible().catch(() => false)));
+        const menuButton = page.locator('button[aria-label*="menú" i], button[aria-label*="menu" i]').first();
+        await menuButton.click();
+        await page.waitForTimeout(400);
+        const pref = page.getByRole('button', { name: 'Preferencias de cookies' }).filter({ visible: true }).first();
+        await pref.click();
+        await page.waitForSelector('[data-consent-banner]', { timeout: 10000 });
+        await page.waitForTimeout(600);
+        const r = await measureCta(page);
+        record('360×740 aviso reabierto desde «Preferencias»: data-consent-pending vuelve y CTA sin tapar', r.pending && isClear(r), JSON.stringify(r));
+        await page.locator('[data-consent-banner]').getByRole('button', { name: 'Rechazar' }).click();
+        await page.waitForTimeout(500);
+        const afterPending = await page.evaluate(() => document.documentElement.hasAttribute('data-consent-pending'));
+        record('360×740 tras elegir de nuevo: se quita data-consent-pending', !afterPending);
+        await context.close();
+      }
     }
   } finally {
     await browser.close();

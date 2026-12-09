@@ -263,6 +263,19 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit == 'true'
         timeout-minutes: 10
         run: npx playwright install-deps chromium webkit
+      - name: Build de la base del PR (main) para comparar la home tras elegir
+        run: |
+          BASE_SHA=$(git merge-base HEAD origin/main || git rev-parse origin/main)
+          echo "Base de comparación: $BASE_SHA"
+          git worktree add --detach .main-base "$BASE_SHA"
+          ln -s "$PWD/node_modules" .main-base/node_modules
+          (cd .main-base && npm run build)
+          npx serve .main-base/dist -l 4174 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4174/ > /dev/null; then break; fi
+            sleep 1
+          done
+
       - name: Servir build y validar rutas
         run: |
           mkdir -p preview-root
@@ -302,7 +315,7 @@ jobs:
           node scripts/e2e-campo-en.mjs http://127.0.0.1:4173
           node scripts/e2e-campo-cues.mjs http://127.0.0.1:4173
           node scripts/e2e-servicios-above-fold.mjs http://127.0.0.1:4173
-          node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
+          E2E_MAIN_BASE=http://127.0.0.1:4174 node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
 
       - name: Capturas /sobre-mi/ móvil
         if: always()

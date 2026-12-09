@@ -17,7 +17,7 @@ import { privacyPage as privacyPageEn } from "@/lib/i18n/locales/en/portfolio";
 import { contact as contactEs } from "@/lib/i18n/locales/es/contact";
 
 const NOTICE_EXACT =
-  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra Política de privacidad Ley 19.628 (y Ley 21.719 desde octubre de 2027).";
+  "Tu correo y tu mensaje solo se usan para responderte. No los compartimos ni los usamos para publicidad. Medimos visitas y conversiones de forma agregada con Google Analytics y Google Ads. Más detalles en nuestra Política de privacidad · Ley 19.628 (y Ley 21.719 desde octubre de 2027).";
 
 const FORBIDDEN = /no usamos cookies publicitarias/i;
 /** Variantes de la afirmación retirada (además de la frase pedida por el TL). */
@@ -51,7 +51,7 @@ describe("PrivacyNotice · copy exacto PO 4-dic", () => {
 
   it("mantiene el enlace a la política y la variante corta del texto legal (PO 9-dic)", () => {
     expect(PRIVACY_NOTICE_LINK).toBe("Política de privacidad");
-    expect(PRIVACY_NOTICE_AFTER).toBe(` ${LEGAL_ES}.`);
+    expect(PRIVACY_NOTICE_AFTER).toBe(` · ${LEGAL_ES}.`);
     expect(PRIVACY_NOTICE_AFTER_EN).toContain(LEGAL_EN);
   });
 });
@@ -69,8 +69,8 @@ const LEGAL_EN = "Law 19.628 (and Law 21.719 from October 2027)";
 
 describe("texto legal PO 9-dic · Ley 19.628 (y Ley 21.719 desde octubre de 2027)", () => {
   it("PrivacyNotice (ES y EN) termina con el texto legal exacto", () => {
-    expect(PRIVACY_NOTICE_AFTER).toBe(` ${LEGAL_ES}.`);
-    expect(PRIVACY_NOTICE_AFTER_EN).toBe(` ${LEGAL_EN}. The policy is in Spanish.`);
+    expect(PRIVACY_NOTICE_AFTER).toBe(` · ${LEGAL_ES}.`);
+    expect(PRIVACY_NOTICE_AFTER_EN).toBe(` · ${LEGAL_EN}. The policy is in Spanish.`);
   });
 
   it("/privacidad/ (ES y EN): el lead y la base legal usan el texto exacto", () => {
