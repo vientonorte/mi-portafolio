@@ -3,6 +3,13 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/servicios/entry-server";
 
+/** Texto visible del body: sin script, style, noscript ni template. */
+const visibleText = (html: string) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, noscript, template").forEach((el) => el.remove());
+  return doc.body?.textContent ?? "";
+};
+
 const parse = (html: string) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 
 afterEach(() => vi.unstubAllEnvs());
@@ -127,7 +134,14 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     const built = readFileSync(dist, "utf8");
     if (built.includes('src="/qa/')) return; // dist de QA: cubierto abajo
     expect(built).not.toContain("data-placeholder");
-    expect(built).not.toMatch(/pendiente/i);
+    // Solo el texto visible: los comentarios y el código de <script> (p. ej. «se marca pendiente»
+    // en el catch del script inline de consentimiento) no son copy.
+    expect(visibleText(built)).not.toMatch(/pendiente/i);
+  });
+
+  it("«pendiente» dentro de un <p> sí se detecta; dentro de <script> no", () => {
+    expect(visibleText("<html><body><p>Imagen pendiente de exportar</p></body></html>")).toMatch(/pendiente/i);
+    expect(visibleText("<html><body><script>// se marca pendiente</script><p>Listo</p></body></html>")).not.toMatch(/pendiente/i);
   });
 });
 

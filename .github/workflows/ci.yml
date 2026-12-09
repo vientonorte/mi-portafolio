@@ -265,16 +265,24 @@ jobs:
         run: npx playwright install-deps chromium webkit
       - name: Build de la base del PR (main) para comparar la home tras elegir
         run: |
-          BASE_SHA=$(git merge-base HEAD origin/main || git rev-parse origin/main)
+          BASE_SHA=$(git merge-base HEAD origin/main)
           echo "Base de comparación: $BASE_SHA"
           git worktree add --detach .main-base "$BASE_SHA"
           ln -s "$PWD/node_modules" .main-base/node_modules
           (cd .main-base && npm run build)
           npx serve .main-base/dist -l 4174 &
+          BASE_READY=0
           for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:4174/ > /dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:4174/ > /dev/null; then
+              BASE_READY=1
+              break
+            fi
             sleep 1
           done
+          if [ "$BASE_READY" -ne 1 ]; then
+            echo "El servidor de la base (main) no respondió en http://127.0.0.1:4174/." >&2
+            exit 1
+          fi
 
       - name: Servir build y validar rutas
         run: |
