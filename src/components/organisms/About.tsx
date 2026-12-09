@@ -186,7 +186,7 @@ export function About() {
               size="lg"
               variant="outline"
               onClick={() => {
-                analytics.downloadCV();
+                analytics.downloadCV(language, "pdf");
                 window.open(getCvDownloadUrl(language), "_blank", "noopener,noreferrer");
               }}
               className="border-2 group min-h-11"
@@ -198,7 +198,7 @@ export function About() {
               size="lg"
               variant="outline"
               onClick={() => {
-                analytics.downloadCV();
+                analytics.downloadCV(language, "docx_ats");
                 window.open(getCvDocxUrl(language), "_blank", "noopener,noreferrer");
               }}
               className="border-2 group min-h-11"

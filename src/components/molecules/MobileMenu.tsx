@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NavItem } from "../../lib/nav-types";
 import { ROUTES } from "../../lib/routes";
 import { sitePrivacyHref } from "../../lib/site-nav";
+import { analytics } from "../../lib/analytics";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
@@ -233,7 +234,12 @@ export function MobileMenuPanel({
                       <Button variant="outline" asChild>
                         <a
                           href={item.href}
-                          onClick={onClose}
+                          onClick={() => {
+                            // Medición de la ficha: solo los enlaces de contacto (correo / LinkedIn).
+                            if (item.id === "contact") analytics.clickContactMethod("email");
+                            else if (item.id === "linkedin") analytics.clickContactMethod("linkedin");
+                            onClose();
+                          }}
                           {...(item.kind === "external"
                             ? { target: "_blank", rel: "noopener noreferrer" }
                             : {})}

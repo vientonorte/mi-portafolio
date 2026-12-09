@@ -13,6 +13,7 @@
  */
 
 import { pushDataLayer } from "./gtm";
+import { consentBlocksEvents, sendGtagEvent } from "./gtag-events";
 
 /**
  * Generic event tracking function
@@ -21,6 +22,7 @@ import { pushDataLayer } from "./gtm";
  */
 export const trackEvent = (eventName: string, params?: Record<string, unknown>) => {
   if (typeof window === "undefined") return;
+  if (consentBlocksEvents()) return;
 
   pushDataLayer({
     event: eventName,
@@ -35,10 +37,26 @@ export const trackEvent = (eventName: string, params?: Record<string, unknown>) 
   }
 };
 
+/** Medios de contacto medidos en la ficha (ro). Nunca viaja la dirección ni la URL. */
+export type ContactMethod = "email" | "linkedin";
+export type CvLanguage = "es" | "en";
+export type CvFileType = "pdf" | "docx_ats";
+
 /**
  * Pre-defined analytics events for common user interactions
  */
 export const analytics = {
+  // ===== Medición de la ficha (gtag('event'), con consentimiento y allowlist de hosts) =====
+  /** `click_contact` {method}. Sin dirección de correo ni link_url. */
+  clickContactMethod: (method: ContactMethod) => sendGtagEvent("click_contact", { method }),
+
+  /** `book_call_click` {method:"agenda"}: el clic en «Abrir agenda online». No es `book_call` (conversión). */
+  bookCallClick: () => sendGtagEvent("book_call_click", { method: "agenda" }),
+
+  /** `select_content` {content_type:"prototype", item_id:<slug>} al abrir un prototipo Figma. */
+  selectPrototype: (slug: string) =>
+    sendGtagEvent("select_content", { content_type: "prototype", item_id: slug }),
+
   // ===== CTA Clicks =====
   clickViewProjects: () => trackEvent("click_view_projects", {
     category: "engagement",
@@ -147,10 +165,13 @@ export const analytics = {
   }),
   
   // ===== Download Events =====
-  downloadCV: () => trackEvent("download_cv", {
-    category: "conversion",
-    label: "CV Download"
-  }),
+  /** `download_cv` {language, file_type, label}. */
+  downloadCV: (language: CvLanguage, fileType: CvFileType) =>
+    sendGtagEvent("download_cv", {
+      language,
+      file_type: fileType,
+      label: "CV Download",
+    }),
   
   // ===== Impact Stats =====
   viewImpactStat: (metric: string, destination?: string) => trackEvent("view_impact_stat", {
@@ -195,6 +216,7 @@ export const analytics = {
  */
 export const trackPageView = (path: string, title?: string) => {
   if (typeof window === "undefined") return;
+  if (consentBlocksEvents()) return;
   const page_title = title ?? document.title;
   pushDataLayer({
     event: "page_view",

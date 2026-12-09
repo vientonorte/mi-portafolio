@@ -325,6 +325,7 @@ export function Contact({
                       <p className="text-sm text-muted-foreground">{t.info.email}</p>
                       <a
                         href={getContactMailtoUrl()}
+                        onClick={() => analytics.clickContactMethod("email")}
                         className="hover:text-primary transition-colors break-all"
                       >
                         {SITE_CONTACT.email}
@@ -358,6 +359,7 @@ export function Contact({
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`LinkedIn`}
+                            onClick={() => analytics.clickContactMethod("linkedin")}
                           >
                             <social.icon className="h-4 w-4" />
                           </a>

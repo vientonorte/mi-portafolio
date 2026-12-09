@@ -6,6 +6,7 @@ import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
+import { analytics } from "../../lib/analytics";
 
 export function Testimonials() {
   const { language } = useLanguage();
@@ -67,6 +68,7 @@ export function Testimonials() {
               href={t.linkedInHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => analytics.clickContactMethod("linkedin")}
             >
               {t.linkedInCta}
               <ExternalLink className="ml-2 h-4 w-4" aria-hidden />

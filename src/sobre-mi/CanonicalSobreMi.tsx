@@ -4,11 +4,31 @@ import { unstable_HistoryRouter as HistoryRouter } from "react-router-dom";
 import { PortfolioFrame } from "../App";
 import { AnalyticsProvider } from "../vn-core/analytics/react";
 import { analyticsConfig } from "../vn-core/analytics/config";
+import { requireConsentForEvents } from "../vn-core/analytics/gtag-events";
+import type { AnalyticsConfig } from "../vn-core/analytics/types";
+import { CookieConsentBanner } from "../components/molecules/CookieConsentBanner";
 import { ImageManifestProvider } from "../lib/ImageManifestProvider";
 import { LanguageProvider } from "../lib/LanguageContext";
 import SobreMi from "../pages/SobreMi";
 import { apexHashRedirectUrl } from "./apex-hash-redirect";
 import { createSobreMiHttpHistory } from "./http-history";
+
+/**
+ * La ficha no deja que el AnalyticsProvider cargue GTM/GA4/Ads por su cuenta: GTM lo carga
+ * entry-client (`bootGtmIfGranted`) solo si hay aceptación en el aviso de cookies, y los
+ * eventos de clic salen por `gtag('event', …)` (lib/analytics → gtag-events), con la misma regla.
+ * Con `enabled: false` el tracker tampoco encola `page_view` en el dataLayer antes del consentimiento;
+ * el page_view lo envía el Google tag del contenedor.
+ */
+requireConsentForEvents();
+
+const sobreMiAnalyticsConfig: AnalyticsConfig = {
+  ...analyticsConfig,
+  enabled: false,
+  gtmId: undefined,
+  ga4Id: undefined,
+  adsConversionId: undefined,
+};
 
 /**
  * Ficha pública en /sobre-mi/. `#/sobre-mi` no es otra página: index.html
@@ -55,7 +75,8 @@ export function CanonicalSobreMi() {
   return (
     <HelmetProvider>
       <LanguageProvider>
-        <AnalyticsProvider config={analyticsConfig}>
+        <AnalyticsProvider config={sobreMiAnalyticsConfig}>
+          <CookieConsentBanner />
           <HistoryRouter history={history}>
             <ImageManifestProvider>
               <PortfolioFrame>
