@@ -69,7 +69,14 @@ async function openPage(browser, { width, height, extra = {} }) {
   // TL B5: cualquier error de consola (p. ej. React #418 de hidratación) hace fallar el e2e.
   const consoleErrors = [];
   page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 200));
+    if (msg.type() !== 'error') return;
+    const text = msg.text();
+    // Peticiones a hosts externos (p. ej. el worker en contact.vientonorte.io: CORS desde 127.0.0.1)
+    // no son errores de hidratación ni del aviso; en CI hay red real y fallan, en local no.
+    const externalFetch = /^Access to fetch at 'https?:\/\/(?!127\.0\.0\.1|localhost)/.test(text);
+    const externalLoad = /^Failed to load resource/.test(text) && !String(msg.location()?.url || '').startsWith(BASE);
+    if (externalFetch || externalLoad) return;
+    consoleErrors.push(text.slice(0, 200));
   });
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${String(err?.message || err).slice(0, 200)}`));
   allConsoleErrors.push({ consoleErrors, page });
