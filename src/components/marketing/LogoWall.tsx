@@ -19,7 +19,16 @@ export interface LogoWallProps {
   className?: string;
   /** "section" = bloque propio; "inline" = dentro de otra sección (h3). */
   as?: "section" | "inline";
+  /**
+   * TL 9-dic (/servicios/): nombre visible en texto real debajo de cada logo, mismo estilo en los tres,
+   * e img con alt="" para que el lector de pantalla no lea el nombre dos veces. Sin logo (Claro) →
+   * solo el nombre, en la misma fila de nombres.
+   */
+  nameBelow?: boolean;
 }
+
+/** Nombre visible bajo el logo (TL 9-dic): mismo estilo en Transvip, Karri y Claro. Contraste AA #0d1b3d sobre blanco. */
+const LOGO_NAME_CLASS = "text-center text-base/6 font-semibold tracking-wide text-[#0d1b3d] md:text-lg/7";
 
 /**
  * Logos parejos: 48 px de alto en mobile, 64 px desde md. Placa blanca siempre (los wordmarks
@@ -33,6 +42,7 @@ export function LogoWall({
   names = CANON_EXPERIENCE_BRANDS,
   className,
   as = "section",
+  nameBelow = false,
 }: LogoWallProps) {
   const headingId = `${id}-heading`;
   const Heading = as === "section" ? "h2" : "h3";
@@ -46,6 +56,45 @@ export function LogoWall({
         {names.map((name) => {
           const logo = getCompanyLogo(name);
           const src = logo?.wordmark ? experienceLogoSrc(logo.src) : null;
+          const textLogo = (
+            <span className="flex h-12 items-center text-2xl font-extrabold tracking-wide text-[#0d1b3d] md:h-16 md:text-3xl">
+              {name}
+            </span>
+          );
+          if (nameBelow) {
+            return (
+              <li
+                key={name}
+                data-logo={name}
+                className="grid min-h-[7.125rem] grid-rows-[1fr_auto] items-center justify-items-center gap-y-2 rounded-xl border border-border bg-white px-4 py-4 md:min-h-24"
+              >
+                {src ? (
+                  <img
+                    src={src}
+                    alt=""
+                    width={192}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
+                    className="row-start-1 h-12 w-auto max-w-full self-center object-contain md:h-16"
+                  />
+                ) : (
+                  // Sin logo canon (Claro): hueco decorativo del alto del logo para que la tarjeta mida igual.
+                  <span aria-hidden="true" className="row-start-1 h-12 md:h-16" />
+                )}
+                <span
+                  className={cn(
+                    LOGO_NAME_CLASS,
+                    // Sin logo canon (Claro): en 1 columna (mobile) el nombre va centrado en la tarjeta;
+                    // desde 400 px (3 columnas) ocupa la fila de nombres para alinearse con los otros dos.
+                    src ? "row-start-2" : "[grid-row:1/span_2] self-center min-[400px]:[grid-row:2]",
+                  )}
+                >
+                  {name}
+                </span>
+              </li>
+            );
+          }
           return (
             <li
               key={name}
@@ -63,9 +112,7 @@ export function LogoWall({
                   className="h-12 w-auto max-w-full object-contain md:h-16"
                 />
               ) : (
-                <span className="flex h-12 items-center text-2xl font-extrabold tracking-wide text-[#0d1b3d] md:h-16 md:text-3xl">
-                  {name}
-                </span>
+                textLogo
               )}
             </li>
           );

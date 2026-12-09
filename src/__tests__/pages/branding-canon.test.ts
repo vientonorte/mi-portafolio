@@ -260,16 +260,32 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     }
   });
 
-  it("sin cifras de resultado; la única cifra es el diagnóstico de partida, rotulado", () => {
+  it("sin cifras de resultado; la única cifra es el diagnóstico de partida, rotulado", async () => {
     for (const c of vnCases) {
       const text = [c.name, c.summary, ...c.findings, c.tags.rubro, c.tags.servicio].join(" ");
       expect(text, c.id).not.toMatch(RESULT_FIGURE);
     }
+    // Detalles lazy (TL 9-dic): el contenido del detalle, incluido «Punto de partida», se monta solo
+    // abierto. Se abre cada detalle desde el cliente para revisar ese texto.
+    const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { ServiciosPage } = await import("@/servicios/ServiciosPage");
+    const { container } = render(createElement(ServiciosPage));
+    for (const d of container.querySelectorAll<HTMLDetailsElement>("#casos-vn details[data-case-detail]")) {
+      fireEvent.click(d.querySelector("summary")!);
+    }
+    await waitFor(() =>
+      expect(container.querySelectorAll("#casos-vn [data-starting-point]").length).toBe(
+        vnCases.filter((c) => c.startingPoint).length,
+      ),
+    );
+    const casos = container.querySelector<HTMLElement>("#casos-vn")!;
     const starts = [...casos.querySelectorAll("[data-starting-point]")];
     expect(starts.length).toBe(vnCases.filter((c) => c.startingPoint).length);
     for (const p of starts) expect(p.textContent).toMatch(/^Punto de partida, no resultado:/);
     const rest = casos.cloneNode(true) as HTMLElement;
     rest.querySelectorAll("[data-starting-point]").forEach((n) => n.remove());
     expect(rest.textContent ?? "").not.toMatch(RESULT_FIGURE);
+    cleanup();
   });
 });
