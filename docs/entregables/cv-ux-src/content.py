@@ -158,7 +158,7 @@ EN = dict(
                 "Ran 2 rounds of moderated usability tests with 13–15 participants, contextual research with advisors, regional stakeholder interviews and journey mapping.",
                 "Worked on “Mis Beneficios”, the benefits app of SURA Investments Mexico (~600,000 users): pain-point discovery, an HR journey map and an MVP prototype for account activation (Apr 2025 – Oct 2025).",
                 "Contributed to the regional design system for 17 public sites in 6 countries: 150+ components, 1,600+ variants, 900+ icons and 1,400+ tokens.",
-                "Did UX analytics and UX/UI QA for the AI chatbot for advisors in Chile (Mar–Jul 2025), awarded by Microsoft and currently in production.",
+                "Ran UX analytics and UX/UI QA for the AI chatbot for advisors in Chile (Mar–Jul 2025), awarded by Microsoft and currently in production.",
                 "Analyzed data for digital strategy: usage metrics for the advisor portal.",
                 "Proposed a regulatory-experience strategy with targets of −95% regulatory errors and NPS > 80 for 2026.",
                 "Worked on 30+ digital initiatives (10 documented with dates, Jul 2024 – Nov 2025) with agile squads and teams of up to 15+ people.",
