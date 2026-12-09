@@ -8,6 +8,7 @@ import {
   queueGa4MpEvent,
   mpLeadType,
   mpPackageId,
+  mpOrigin,
   SERVER_LEAD_EVENT,
   SERVER_LEAD_CHANNEL_AGENTS,
 } from '../lib/ga4-mp.js';
@@ -348,7 +349,7 @@ export async function handleCreateBooking(request, env, cors, ctx) {
       queueGa4MpEvent(env, ctx, body, {
         eventName: 'book_call',
         params: {
-          origin,
+          origin: mpOrigin(origin),
           intent: mpLeadType(intent, 'kickoff'),
           package_id: mpPackageId(packageId),
         },
@@ -379,7 +380,7 @@ export async function handleCreateBooking(request, env, cors, ctx) {
   queueGa4MpEvent(env, ctx, body, {
     eventName: 'book_call',
     params: {
-      origin,
+      origin: mpOrigin(origin),
       intent: mpLeadType(intent, 'kickoff'),
       package_id: mpPackageId(packageId),
     },

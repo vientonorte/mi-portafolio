@@ -6,6 +6,7 @@ import {
   hasAnalyticsConsent,
   mpLeadType,
   mpPackageId,
+  mpOrigin,
   sendGa4MpEvent,
 } from '../lib/ga4-mp.js';
 
@@ -140,6 +141,40 @@ describe('H1 · allowlist de lead_type y package_id', () => {
     const params = mpCalls[0].body.events[0].params;
     expect(params.package_id).toBe('other');
     expect(params.lead_type ?? params.intent).toBe('other');
+  });
+});
+
+describe('Q2 · allowlist de origin en book_call', () => {
+  const bookingCase = CASES.find(([n]) => n === 'booking')[1];
+
+  it('mpOrigin: constantes pasan; vacío se omite; texto libre → other', () => {
+    for (const v of ['ads-a11y-landing', 'consultoria-hero', 'free-radar', 'calendar-cta', 'servicios']) {
+      expect(mpOrigin(v)).toBe(v);
+    }
+    expect(mpOrigin('')).toBe('');
+    expect(mpOrigin(SYNTH_EMAIL)).toBe('other');
+    expect(mpOrigin('<script>alert(1)</script>')).toBe('other');
+  });
+
+  it('un correo sintético en origin nunca llega a MP, pero se sigue guardando tal cual', async () => {
+    const e = env();
+    const res = await handleCreateBooking(
+      req('/api/booking', { ...BOOKING, origin: SYNTH_EMAIL, consent_analytics: true }),
+      e,
+      CORS
+    );
+    expect(res.status).toBe(201);
+    expect(mpCalls).toHaveLength(1);
+    const params = mpCalls[0].body.events[0].params;
+    expect(params.origin).toBe('other');
+    expect(JSON.stringify(mpCalls[0].body)).not.toContain('example.test');
+    const stored = JSON.stringify(await Promise.all(e.ADMIN_KV.put.mock.calls.map(async ([k, v]) => [k, v])));
+    expect(stored).toContain(SYNTH_EMAIL);
+  });
+
+  it('un origin de la lista llega igual a MP', async () => {
+    await bookingCase({ origin: 'ads-a11y-landing', consent_analytics: true });
+    expect(mpCalls[0].body.events[0].params.origin).toBe('ads-a11y-landing');
   });
 });
 

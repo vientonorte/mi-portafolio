@@ -7,6 +7,11 @@
       gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
       try {
         var c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        // #421 B · sin elección completa: el hero de la home sube el CTA sobre el mockup (solo teléfonos
+        // angostos) hasta que la persona elige. Se marca antes del primer pintado para no mover el layout.
+        if (!(c && c.version === 1 && typeof c.analytics === 'boolean' && c.analytics === c.ads)) {
+          document.documentElement.setAttribute('data-consent-pending', '');
+        }
         if (c && c.version === 1 && c.analytics === true && c.ads === true) {
           gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
         }
@@ -20,7 +25,7 @@
     <title>Política de privacidad · Viento Norte</title>
     <meta
       name="description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads (Ley 19.628; Ley 21.719 desde octubre de 2027)."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads · Ley 19.628 (y Ley 21.719 desde octubre de 2027)."
     />
     <link rel="canonical" href="https://vientonorte.io/privacidad/" />
 
@@ -31,7 +36,7 @@
     <meta property="og:title" content="Política de privacidad · Viento Norte" />
     <meta
       property="og:description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads (Ley 19.628; Ley 21.719 desde octubre de 2027)."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads · Ley 19.628 (y Ley 21.719 desde octubre de 2027)."
     />
     <meta property="og:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
     <meta property="og:image:width" content="1200" />
@@ -41,7 +46,7 @@
     <meta name="twitter:title" content="Política de privacidad · Viento Norte" />
     <meta
       name="twitter:description"
-      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads (Ley 19.628; Ley 21.719 desde octubre de 2027)."
+      content="Cómo Viento Norte trata los datos de los formularios de contacto: mínimos, solo para responder, sin venta. Incluye la medición con Google Analytics 4 y Google Ads · Ley 19.628 (y Ley 21.719 desde octubre de 2027)."
     />
     <meta name="twitter:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
 

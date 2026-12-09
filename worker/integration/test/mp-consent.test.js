@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { call, callTimed, clearKv, makeEmailMock, mockOutbound } from './helpers.js';
+import { call, callTimed, clearKv, makeEmailMock, mockOutbound, readCollection } from './helpers.js';
 
 /**
  * Miniflare (fetch handler real en workerd): PO 9-dic + Hackdr.
@@ -83,5 +83,17 @@ describe.each(ROUTES)('%s · consent_analytics (fail-closed)', (path, body, stat
     await background;
     expect(mp.signal.aborted).toBe(true);
     expect(Date.now() - t0).toBeLessThan(5000);
+  });
+});
+
+describe('/api/booking · Q2 allowlist de origin en book_call', () => {
+  it('un correo sintético en origin llega a MP como "other"; KV guarda el original', async () => {
+    const { calls } = mockOutbound();
+    const res = await call('/api/booking', { method: 'POST', body: booking({ origin: SYNTH, consent_analytics: true }), envOverrides: { EMAIL, ...SECRET } });
+    expect(res.status).toBe(201);
+    const [mp] = mpOf(calls);
+    expect(mp.body.events[0].params.origin).toBe('other');
+    expect(JSON.stringify(mp.body)).not.toContain('example.test');
+    expect(JSON.stringify(await readCollection('vn:bookings'))).toContain(SYNTH);
   });
 });

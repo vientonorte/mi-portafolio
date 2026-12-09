@@ -70,6 +70,47 @@ export const MP_LEAD_TYPES = new Set([
   'form',
 ]);
 
+/**
+ * Allowlist de `origin` en `book_call` (TL v2 Q2). Valores constantes que manda el front:
+ * ContactCtaOrigin (navigate-to-contact.ts), orígenes de agenda (consultoria-onboarding,
+ * scope-radio, contact_assistant, servicios) y los de openCalendarBooking/relay
+ * (calendar-cta, calendar-bridge). A GA4 solo llegan estos; cualquier otro → 'other'.
+ * El worker sigue guardando el origin original en KV y en el correo.
+ */
+export const MP_ORIGINS = new Set([
+  'audit-banner',
+  'audit-page',
+  'value-carousel',
+  'value-arsenal',
+  'hero-path',
+  'consultoria-hero',
+  'consultoria-packages',
+  'consultoria-onboarding',
+  'consultoria-contact',
+  'free-radar',
+  'quoter',
+  'onboarding',
+  'partner-edu',
+  'scope-radio',
+  'nav',
+  'contact',
+  'contact-assistant',
+  'contact_assistant',
+  'service-path-demo',
+  'ads-a11y-landing',
+  'servicios',
+  'calendar-cta',
+  'calendar-bridge',
+  'other',
+]);
+
+/** Vacío se omite; fuera de la lista → 'other'. */
+export function mpOrigin(value) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!v) return '';
+  return MP_ORIGINS.has(v) ? v : 'other';
+}
+
 /** Allowlist de `package_id` (ConsultingPackageId). Vacío se omite; otro valor → 'other'. */
 export const MP_PACKAGE_IDS = new Set(['radar', 'marco', 'ops']);
 

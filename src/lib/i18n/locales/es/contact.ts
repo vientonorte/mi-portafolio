@@ -52,7 +52,7 @@ export const contact = {
         submit: 'Enviar mensaje',
         sending: 'Enviando...',
         consent:
-          'Acepto que mis datos se usen solo para responder esta consulta (Ley 19.628; Ley 21.719 desde octubre de 2027).',
+          'Acepto que mis datos se usen solo para responder esta consulta: Ley 19.628 (y Ley 21.719 desde octubre de 2027).',
         consentPrivacyLink: 'política de privacidad',
         consentRequired: 'Debes aceptar el tratamiento de datos para enviar',
         validationError: 'Por favor corrige los errores en el formulario',

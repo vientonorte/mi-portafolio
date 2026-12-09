@@ -59,8 +59,8 @@ function subscribeChoice(cb: () => void): () => void {
 
 /**
  * Aviso mínimo de cookies (Consent Mode v2, modo básico).
- * No hay casillas ni una X que equivalga a aceptar. Va en el flujo del
- * documento (no es `fixed`), así a 375 px no tapa el CTA del formulario.
+ * No hay casillas ni una X que equivalga a aceptar. Es un overlay `fixed` abajo, sobre el dock
+ * (#421 B4): no empuja el contenido (CLS ≈ 0). Un espaciador al final del body reserva su alto.
  * Es un `region` nombrado, no un `dialog`: el aviso no es modal y no debe
  * chocar con lightboxes u otros `role="dialog"` (p. ej. QA rutas /casos/).
  *
