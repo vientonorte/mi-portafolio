@@ -92,7 +92,7 @@ export const CAMPO_STEPS = {
 export const CAMPO_AUDIENCE = {
   heading: "Para equipos que investigan en terreno",
   items: [
-    { title: "Periodismo", body: "Todos los reporteros llenan las mismas fichas en cada investigación." },
+    { title: "Periodismo", body: "Todos los reporteros llenan las mismas fichas en cada investigación en terreno." },
     { title: "Agencias", body: "Todos tus proyectos usan el mismo formato de trabajo de campo." },
     { title: "Auditorías", body: "Ordena los datos de cada visita para poder compararlos." },
   ],
@@ -210,7 +210,8 @@ export const CAMPO_POSTER: Readonly<Record<"es" | "en", string>> = {
 };
 
 export const CAMPO_VIDEO_COPY = {
-  heading: "Campo en 21 segundos",
+  /** Con el video oculto (CAMPO_SHOW_VIDEO = false) el título no promete un video (N1, TL). */
+  heading: CAMPO_SHOW_VIDEO ? "Campo en 21 segundos" : "Campo en una imagen",
   transcript:
     "Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.",
 } as const;

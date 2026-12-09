@@ -10,6 +10,7 @@
  * - No Spanish text on the English page, except proper nouns (Viento Norte, Campo, Rodrigo Gaete, names of the
  *   product screens that are in Spanish inside the app mockup).
  */
+import { CAMPO_SHOW_VIDEO } from "./campo-content";
 import type { CampoCopy } from "./campo-copy";
 
 export const CAMPO_EN_PATH = "/en/campo/";
@@ -100,7 +101,8 @@ export const CAMPO_COPY_EN: CampoCopy = {
     intro: "Tell us which team you work with and what data you collect. We reply within 2 business days.",
   },
   videoCopy: {
-    heading: "Campo in 21 seconds",
+    /** Hidden video (CAMPO_SHOW_VIDEO = false): the heading must not promise a video (N1, TL). */
+    heading: CAMPO_SHOW_VIDEO ? "Campo in 21 seconds" : "Campo at a glance",
     transcript:
       "You define your protocol in Google Docs or Sheets, and your team records the data the same way in the field.",
   },

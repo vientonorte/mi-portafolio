@@ -10,7 +10,7 @@
  *   y la transcripción debajo.
  * Los subtítulos .vtt se validan como archivos (siguen en public/videos/), incluido el cue 2
  * «Tu equipo define el protocolo…» / «Your team defines the protocol…».
- * Con el video visible, además comprueba las pistas activas como antes.
+ * Con CAMPO_SHOW_VIDEO = true habría que volver a comprobar las pistas activas del <video> (versión anterior del script).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -96,6 +96,9 @@ for (const [name, launch] of engines) {
             .filter((u) => /\.(mp4|vtt)(\?|$)/i.test(u)),
           poster: document.querySelector('#video img[data-campo-poster]')?.getAttribute('src') ?? null,
           posterAlt: document.querySelector('#video img[data-campo-poster]')?.getAttribute('alt') ?? '',
+          posterWidth: document.querySelector('#video img[data-campo-poster]')?.getAttribute('width') ?? null,
+          posterHeight: document.querySelector('#video img[data-campo-poster]')?.getAttribute('height') ?? null,
+          posterLoading: document.querySelector('#video img[data-campo-poster]')?.getAttribute('loading') ?? null,
           transcript: document.querySelector('#video figcaption [data-campo-video-transcript]')?.textContent?.trim() ?? '',
           videoObject: [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) =>
             /VideoObject|contentUrl/.test(s.textContent || '')
@@ -108,6 +111,8 @@ for (const [name, launch] of engines) {
         if (info.mediaLinks.length) problems.push(`links a mp4/vtt: ${JSON.stringify(info.mediaLinks)}`);
         if (!info.poster || !EXPECTED_POSTER[path].test(info.poster)) problems.push(`póster=${info.poster}`);
         if (!info.posterAlt.trim()) problems.push('póster sin alt');
+        if (info.posterWidth !== '1280' || info.posterHeight !== '720') problems.push(`póster width/height=${info.posterWidth}/${info.posterHeight}`);
+        if (info.posterLoading !== 'lazy') problems.push(`póster loading=${info.posterLoading}`);
         if (!info.transcript) problems.push('sin transcripción');
         if (info.videoObject) problems.push('JSON-LD con VideoObject/contentUrl');
         if (problems.length) fail(`${key} ${path}: ${problems.join('; ')}`);

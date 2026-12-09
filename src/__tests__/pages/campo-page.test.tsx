@@ -56,12 +56,13 @@ describe("/campo/ head (campo/index.html)", () => {
     }
     expect(CAMPO_SEO.keywords).toContain("app recolección de datos de terreno");
     expect(CAMPO_SEO.title.toLowerCase()).toContain("app de recolección de datos de terreno");
-    // «investigación en terreno» (CAMPO_SEO.keywords): la frase completa ya no aparece, pero «investigación» y
-    // «en terreno» sí están en el texto visible.
+    // «investigación en terreno» (CAMPO_SEO.keywords), frase fijada por PO: exacta en el texto visible de la página.
     expect(CAMPO_SEO.keywords).toContain("investigación en terreno");
     const visible = (doc.body.textContent ?? "").toLowerCase();
-    expect(visible).toContain("investigación");
-    expect(visible).toContain("en terreno");
+    expect(visible).toContain("investigación en terreno");
+    expect(doc.querySelector('[data-audience="Periodismo"]')!.textContent).toContain(
+      "Todos los reporteros llenan las mismas fichas en cada investigación en terreno."
+    );
   });
 
   it("un canonical propio, robots index y OG/Twitter completos", () => {
@@ -293,7 +294,10 @@ describe("/campo/ prerender (react-dom/server)", () => {
     expect(poster.getAttribute("alt")).toBe(campoCopy("es").ui.posterAlt);
     expect(poster.getAttribute("alt")!.length).toBeGreaterThan(20);
     expect([poster.getAttribute("width"), poster.getAttribute("height")]).toEqual(["1280", "720"]);
-    expect(doc.querySelector("#video h2")!.textContent).toBe("Campo en 21 segundos");
+    // N1: con el video oculto el título no promete un video; con el video visible vuelve «Campo en 21 segundos».
+    expect(doc.querySelector("#video h2")!.textContent).toBe(CAMPO_SHOW_VIDEO ? "Campo en 21 segundos" : "Campo en una imagen");
+    expect(campoCopy("es").videoCopy.heading).toBe(CAMPO_SHOW_VIDEO ? "Campo en 21 segundos" : "Campo en una imagen");
+    expect(doc.querySelector("#video h2")!.textContent).not.toMatch(CAMPO_SHOW_VIDEO ? /una imagen/ : /segundos|video/i);
   });
 
   it("JSON-LD de /campo/ y /en/campo/ sin VideoObject ni contentUrl", () => {

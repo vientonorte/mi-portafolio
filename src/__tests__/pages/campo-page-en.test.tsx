@@ -164,6 +164,12 @@ describe("/en/campo/ video", () => {
     expect(poster.getAttribute("src")).toBe("/images/campo/campo-video-poster-v4.4-en.webp");
     expect(poster.getAttribute("alt")).toBe(en.ui.posterAlt);
     expect(poster.getAttribute("alt")).toMatch(/Your team.*Your researchers.*People/);
+    expect(poster.getAttribute("width")).toBe("1280");
+    expect(poster.getAttribute("height")).toBe("720");
+    expect(poster.getAttribute("loading")).toBe("lazy");
+    // N1: with the video hidden the heading must not promise a video
+    expect(doc.querySelector("#video h2")!.textContent).toBe(CAMPO_SHOW_VIDEO ? "Campo in 21 seconds" : "Campo at a glance");
+    expect(en.videoCopy.heading).toBe(CAMPO_SHOW_VIDEO ? "Campo in 21 seconds" : "Campo at a glance");
     // sin notas de producción; la transcripción sigue, sin prefijo
     const figcaption = doc.querySelector("#video figcaption")!;
     expect(figcaption.textContent).not.toMatch(/No voiceover|Music:|Text summary/);
