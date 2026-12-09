@@ -283,6 +283,78 @@ async function main() {
       record('axe del banner: 0 violaciones WCAG 2.2 AA (y 2.0/2.1 AA)', report.length === 0, report.length ? JSON.stringify(report) : '');
       await context.close();
     }
+
+    // «Preferencias de cookies»: visible y alcanzable con Tab en desktop (1440 y 1024 px),
+    // en cada superficie (SPA sin footer y páginas estáticas con footer). Reabre el aviso con
+    // el foco en él y, al elegir, el foco vuelve al control (no se pierde al tope).
+    const SURFACES = ['/', '/sobre-mi/', '/contacto/', '/servicios/', '/privacidad/'];
+    for (const width of [1440, 1024]) {
+      for (const path of SURFACES) {
+        const { context, page } = await openPage(browser, { width, height: 900 });
+        await context.addInitScript(() => {
+          try {
+            if (!localStorage.getItem('vn-consent-v1')) {
+              localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 }));
+            }
+          } catch { /* sin storage */ }
+        });
+        await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 45000 });
+        await page.waitForTimeout(600);
+        const tag = `${width}px ${path}`;
+        const visible = await page.locator('[data-consent-preferences]:visible').count();
+        record(`${tag}: hay al menos 1 control «Preferencias de cookies» visible (privacidad tiene 2: texto + footer)`, visible >= 1, `visibles=${visible}`);
+        // Tab llega a él
+        let reached = false;
+        for (let i = 0; i < 200 && !reached; i++) {
+          await page.keyboard.press('Tab');
+          reached = await page.evaluate(() => document.activeElement?.matches?.('[data-consent-preferences]') ?? false);
+        }
+        record(`${tag}: Tab llega al control`, reached);
+        if (reached) {
+          await page.keyboard.press('Enter');
+          await page.waitForSelector('[data-consent-banner]', { timeout: 3000 });
+          const focusOnBanner = await page.evaluate(() => document.activeElement?.id === 'vn-consent-banner');
+          record(`${tag}: Enter reabre el aviso y el foco queda en él`, focusOnBanner);
+          await page.getByRole('button', { name: 'Rechazar' }).click();
+          await page.waitForTimeout(200);
+          const back = await page.evaluate(() => document.activeElement?.matches?.('[data-consent-preferences]') ?? false);
+          record(`${tag}: al elegir, el foco vuelve al control`, back);
+        }
+        await context.close();
+      }
+    }
+
+    // Menú móvil (375 px): el ítem «Preferencias de cookies» funciona en cada superficie donde aparece.
+    for (const path of SURFACES) {
+      const { context, page } = await openPage(browser, { width: 375, height: 812 });
+      await context.addInitScript(() => {
+        try {
+          if (!localStorage.getItem('vn-consent-v1')) {
+            localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 }));
+          }
+        } catch { /* sin storage */ }
+      });
+      await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForTimeout(600);
+      const tag = `375px ${path}`;
+      await page.locator('button[aria-controls="mobile-menu"]').click();
+      const item = page.locator('#mobile-menu [data-consent-preferences], [role="dialog"] [data-consent-preferences]').first();
+      const shown = await item.isVisible().catch(() => false);
+      record(`${tag}: el menú muestra «Preferencias de cookies»`, shown);
+      if (shown) {
+        await item.click();
+        await page.waitForSelector('[data-consent-banner]', { timeout: 3000 }).catch(() => {});
+        const open = await page.locator('[data-consent-banner]').isVisible().catch(() => false);
+        record(`${tag}: el ítem del menú reabre el aviso`, open);
+        if (open) {
+          await page.getByRole('button', { name: 'Aceptar' }).click();
+          await page.waitForTimeout(200);
+          const back = await page.evaluate(() => document.activeElement?.matches?.('button[aria-controls="mobile-menu"]') ?? false);
+          record(`${tag}: al elegir, el foco vuelve al botón del menú`, back);
+        }
+      }
+      await context.close();
+    }
   } finally {
     await browser.close();
   }

@@ -2,8 +2,10 @@ import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } fro
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, useScroll, useMotionValueEvent } from "motion/react";
 import { Button } from '../ui/button';
-import { Menu, X } from "lucide-react";
-import { MobileMenu, MobileMenuPanel } from "../molecules/MobileMenu";
+import { Cookie, Menu, X } from "lucide-react";
+import { MobileMenu, MobileMenuPanel, consentFooterItems } from "../molecules/MobileMenu";
+import { COOKIE_PREFERENCES_LABEL } from "../molecules/CookieConsentBanner";
+import { hasConsentSurface, openConsentPreferences } from "../../lib/consent";
 import { NavMoreMenu } from "../molecules/NavMoreMenu";
 import { ThemeToggle } from "../atoms/ThemeToggle";
 import { LanguageToggle } from "../atoms/LanguageToggle";
@@ -146,6 +148,14 @@ interface NavShellProps {
   languageMobile?: ReactNode;
   /** Idioma de los aria de la cáscara (estáticas EN). Default "es". */
   locale?: "es" | "en";
+  /**
+   * Botón «Preferencias de cookies» en el header desktop (lg+). Solo para superficies sin footer
+   * (SPA: home, /sobre-mi/, /contacto/); las estáticas lo tienen en el footer. Se muestra
+   * únicamente si el aviso está montado (#vn-consent-mount).
+   */
+  consentEntry?: boolean;
+  /** Idioma del botón de cookies (la cáscara SPA no cambia sus aria con el idioma). Default: `locale`. */
+  consentLocale?: "es" | "en";
   /** Drawer/menú mobile, dentro del header (estáticas). */
   children?: ReactNode;
 }
@@ -168,6 +178,8 @@ function NavShell({
   languageMobile,
   children,
   locale = "es",
+  consentEntry = false,
+  consentLocale,
 }: NavShellProps) {
   const shell = SHELL_LABELS[locale];
   return (
@@ -204,6 +216,22 @@ function NavShell({
           <div className="flex items-center pl-6 ml-2 border-l border-border/40">
             <ThemeToggle locale={locale} />
           </div>
+
+          {consentEntry && hasConsentSurface() ? (
+            <div className="flex items-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-consent-preferences
+                aria-label={COOKIE_PREFERENCES_LABEL[consentLocale ?? locale]}
+                title={COOKIE_PREFERENCES_LABEL[consentLocale ?? locale]}
+                onClick={(e) => openConsentPreferences(e.currentTarget)}
+              >
+                <Cookie className="h-5 w-5 text-current" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null}
 
           {languageDesktop ? (
             <div className="flex items-center pl-6 ml-2 border-l border-border/40">{languageDesktop}</div>
@@ -351,6 +379,7 @@ function StaticNavigation({
           { id: "linkedin", label: footerLabels.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
           { id: "privacy", label: footerLabels.privacy, href: sitePrivacyHref(), kind: "href" },
           { id: "uxtools", label: footerLabels.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
+          ...consentFooterItems(locale),
         ]}
         onSpa={() => {
           setIsMenuOpen(false);
@@ -613,6 +642,8 @@ function SiteNavigation({
       <NavShell
         solid={solid}
         hidden={isHidden}
+        consentEntry
+        consentLocale={language === "en" ? "en" : "es"}
         menuOpen={isMenuOpen}
         onToggleMenu={toggleMenu}
         menuControlsId="mobile-menu"

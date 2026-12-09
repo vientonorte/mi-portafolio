@@ -131,7 +131,7 @@ const Privacy = () => {
           </li>
         </ul>
         <p className="text-sm text-muted-foreground mb-12">
-          <CookiePreferencesLink className="font-medium text-primary hover:opacity-90" />
+          <CookiePreferencesLink locale={language === "en" ? "en" : "es"} className="font-medium text-primary hover:opacity-90" />
         </p>
 
         <h2 className="text-xl font-semibold tracking-tight mb-3">{p.notTitle}</h2>

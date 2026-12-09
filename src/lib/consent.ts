@@ -45,8 +45,25 @@ export function readConsent(): ConsentChoice | null {
   }
 }
 
+/**
+ * Hay una elección completa (aceptar todo o rechazar todo). Un guardado parcial
+ * (analytics=true + ads=false, o al revés) no cuenta como elección: el aviso vuelve a mostrarse
+ * para que la persona pueda aceptar o rechazar (Hackdr #430, punto 5).
+ */
 export function hasConsentChoice(): boolean {
-  return readConsent() !== null;
+  const c = readConsent();
+  return c !== null && c.analytics === c.ads;
+}
+
+/** Id del contenedor donde el aviso se monta (HTML de cada entrada). Sin él no hay aviso. */
+export const CONSENT_MOUNT_ID = "vn-consent-mount";
+
+/**
+ * ¿Esta superficie tiene el aviso montado? Los controles que reabren el aviso («Preferencias
+ * de cookies») solo se muestran si es true; así nunca hay un botón que no hace nada.
+ */
+export function hasConsentSurface(): boolean {
+  return typeof document !== "undefined" && document.getElementById(CONSENT_MOUNT_ID) !== null;
 }
 
 /** En el modo básico, aceptar otorga analytics y ads juntos. */
@@ -131,9 +148,24 @@ export function onConsentChange(cb: (choice: ConsentChoice | null) => void): () 
   return () => window.removeEventListener(CHANGE_EVENT, handler);
 }
 
-export function openConsentPreferences(): void {
+let returnFocusTo: HTMLElement | null = null;
+
+/**
+ * Reabre el aviso. `trigger` es el control al que vuelve el foco al elegir; si no se pasa,
+ * es el elemento enfocado en ese momento. Si ya no existe en el DOM, el foco va a <main>.
+ */
+export function openConsentPreferences(trigger?: HTMLElement | null): void {
   if (typeof window === "undefined") return;
+  const active = typeof document !== "undefined" ? document.activeElement : null;
+  returnFocusTo = trigger ?? (active instanceof HTMLElement && active !== document.body ? active : null);
   window.dispatchEvent(new Event(CONSENT_OPEN_EVENT));
+}
+
+/** Lo usa el aviso al cerrarse: devuelve (y olvida) el control que lo reabrió. */
+export function takeConsentReturnFocus(): HTMLElement | null {
+  const el = returnFocusTo;
+  returnFocusTo = null;
+  return el;
 }
 
 /**

@@ -34,13 +34,13 @@ export function ContactOnlyFooter({ locale = "es", credits }: { locale?: "es" | 
         </a>
       </p>
       <p className="mt-3 text-sm">
-        <CookiePreferencesLink className="inline-flex min-h-11 items-center text-[#E8E5DF] hover:text-white" />
+        <CookiePreferencesLink locale={locale} className="inline-flex min-h-11 items-center text-[#E8E5DF] hover:text-white" />
       </p>
       <p className="mt-1 text-sm text-white/75">
         {locale === "en" ? "Viento Norte · Design that cuts the noise." : "Viento Norte · Diseño que reduce el ruido."}
       </p>
       {credits}
-      <CookieConsentBanner />
+      <CookieConsentBanner locale={locale} />
     </footer>
   );
 }
@@ -94,7 +94,7 @@ const SiteFooter = () => {
             ·
           </li>
           <li>
-            <CookiePreferencesLink className="min-h-11 hover:text-white/90" />
+            <CookiePreferencesLink locale={language === 'en' ? 'en' : 'es'} className="min-h-11 hover:text-white/90" />
           </li>
           <li aria-hidden className="text-white/40">
             ·
@@ -115,7 +115,7 @@ const SiteFooter = () => {
         © {new Date().getFullYear()} {t.copyright}
       </p>
       <p className="mt-1 text-xs text-white/60">{t.tagline}</p>
-      <CookieConsentBanner />
+      <CookieConsentBanner locale={language === 'en' ? 'en' : 'es'} />
     </footer>
   );
 };
