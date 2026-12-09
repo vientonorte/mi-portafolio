@@ -28,6 +28,7 @@ function check(label, ok, detail = '') {
   results.push({ label, ok, detail });
   console.log(`${ok ? '✅' : '❌'} ${label}${detail ? ` — ${detail}` : ''}`);
 }
+const SEND_TO = 'G-G7JXJKGCDV';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function fileFor(pathname) {
@@ -153,24 +154,24 @@ async function main() {
 
       // correo (tarjeta Contacto)
       let d = await clickAndDiff(page, () => page.locator('a[href^="mailto:"]').filter({ hasText: /@/ }).first().click());
-      expectOne('correo', d, 'click_contact', { method: 'email' });
+      expectOne('correo', d, 'click_contact', { method: 'email', send_to: SEND_TO });
       // LinkedIn (tarjeta Contacto: enlace con aria-label)
       d = await clickAndDiff(page, () => page.locator('a[aria-label="LinkedIn"]').first().click({ noWaitAfter: true }));
-      expectOne('LinkedIn (Contacto)', d, 'click_contact', { method: 'linkedin' });
+      expectOne('LinkedIn (Contacto)', d, 'click_contact', { method: 'linkedin', send_to: SEND_TO });
       // LinkedIn (Voces)
       d = await clickAndDiff(page, () => page.locator('#testimonios a[href*="linkedin.com"]').first().click({ noWaitAfter: true }).catch(() => page.locator('a[href*="linkedin.com"]:not([aria-label])').first().click({ noWaitAfter: true })));
-      expectOne('LinkedIn (Voces)', d, 'click_contact', { method: 'linkedin' });
+      expectOne('LinkedIn (Voces)', d, 'click_contact', { method: 'linkedin', send_to: SEND_TO });
       // CV PDF / Word ATS
       d = await clickAndDiff(page, () => page.getByRole('button', { name: /^PDF$/ }).first().click());
-      expectOne('CV PDF', d, 'download_cv', { language: 'es', file_type: 'pdf', label: 'CV Download' });
+      expectOne('CV PDF', d, 'download_cv', { language: 'es', file_type: 'pdf', label: 'CV Download', send_to: SEND_TO });
       d = await clickAndDiff(page, () => page.getByRole('button', { name: /Word \(ATS\)/ }).first().click());
-      expectOne('CV Word (ATS)', d, 'download_cv', { language: 'es', file_type: 'docx_ats', label: 'CV Download' });
+      expectOne('CV Word (ATS)', d, 'download_cv', { language: 'es', file_type: 'docx_ats', label: 'CV Download', send_to: SEND_TO });
       // Agenda
       const agenda = page.getByRole('button', { name: /abrir agenda online/i }).first();
       if (await agenda.count()) {
         d = await clickAndDiff(page, () => agenda.click());
         const mine = d.events.filter(([n]) => n === 'book_call_click');
-        const okAg = mine.length === 1 && same(mine[0][1], { method: 'agenda' }) && !d.events.some(([n]) => n === 'book_call');
+        const okAg = mine.length === 1 && same(mine[0][1], { method: 'agenda', send_to: SEND_TO }) && !d.events.some(([n]) => n === 'book_call');
         check('B. «Abrir agenda online» → 1 book_call_click {"method":"agenda"} (y ningún book_call)', okAg, `eventos=${JSON.stringify(d.events.map((e) => e[0]))}`);
         console.log(`ℹ️  eventos previos que ya emite ese mismo clic (otros helpers): ${JSON.stringify(d.events.map((e) => e[0]))} · {event}: ${JSON.stringify(d.objs)}`);
       } else {
@@ -182,7 +183,7 @@ async function main() {
       for (const p of protos) {
         const slug = await p.getAttribute('data-prototype-id');
         d = await clickAndDiff(page, () => p.click({ noWaitAfter: true }));
-        expectOne(`Figma ${slug}`, d, 'select_content', { content_type: 'prototype', item_id: slug });
+        expectOne(`Figma ${slug}`, d, 'select_content', { content_type: 'prototype', item_id: slug, send_to: SEND_TO });
       }
       // Ningún evento lleva page_path ni PII fuera de lo esperado
       const layer = await readLayer(page);
@@ -226,7 +227,7 @@ async function main() {
       await p2.waitForTimeout(500);
       check('C. tras Aceptar: carga gtm.js del contenedor', second.google.some((u) => u.includes('gtm.js?id=GTM-PM5LBQRP')), `google=${second.google.length}`);
       const dd = await clickAndDiff(p2, () => p2.locator('a[href^="mailto:"]').filter({ hasText: /@/ }).first().click());
-      check('C. tras Aceptar: el clic en el correo empuja 1 click_contact {"method":"email"}', dd.events.length === 1 && same(dd.events[0], ['click_contact', { method: 'email' }]), JSON.stringify(dd.events));
+      check('C. tras Aceptar: el clic en el correo empuja 1 click_contact {"method":"email"}', dd.events.length === 1 && same(dd.events[0], ['click_contact', { method: 'email', send_to: SEND_TO }]), JSON.stringify(dd.events));
       await second.ctx.close();
     }
   } finally {
