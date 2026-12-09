@@ -95,8 +95,9 @@ export function ServicioPieceCard({
             </a>
           </p>
         ) : null}
-        {/* Nivel 2: detalle en <details>/<summary> nativo (teclado y estado expandido sin JS).
-            Lazy (Rö 9-dic): el contenido se monta solo abierto → sin viñetas vacías al copiar. */}
+        {/* Nivel 2: detalle en <details>/<summary> nativo (abre y cierra con Enter/Espacio; estado
+            expandido nativo). Lazy (Rö 9-dic): el contenido se monta con React solo cuando está
+            abierto (onToggle) → sin viñetas vacías al copiar. Requiere JS: sin JS el detalle se abre vacío. */}
         {findings.length > 0 || startingPoint ? (
           <details data-case-detail className="group mt-3" onToggle={(e) => setDetailOpen(e.currentTarget.open)}>
             <summary className={DETAIL_SUMMARY_CLASS}>
