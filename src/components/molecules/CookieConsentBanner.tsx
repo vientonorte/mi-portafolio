@@ -26,11 +26,12 @@ export const COOKIE_PREFERENCES_LABEL: Record<ConsentLocale, string> = {
 
 const BANNER_COPY: Record<
   ConsentLocale,
-  { title: string; body: string; bodyShort: string; privacy: string; reject: string; accept: string }
+  { title: string; bodyA: string; bodyB: string; bodyShort: string; privacy: string; reject: string; accept: string }
 > = {
   es: {
     title: "Cookies de medición",
-    body: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de forma agregada. Puedes aceptar o rechazar. Más detalles en nuestra",
+    bodyA: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones de forma agregada.",
+    bodyB: "Puedes aceptar o rechazar. Más detalles en nuestra",
     bodyShort: "Usamos cookies de Google Analytics y Google Ads para medir visitas y conversiones. Puedes aceptar o rechazar. Ver",
     privacy: "Política de privacidad",
     reject: "Rechazar",
@@ -38,7 +39,8 @@ const BANNER_COPY: Record<
   },
   en: {
     title: "Measurement cookies",
-    body: "We use Google Analytics and Google Ads cookies to measure visits and conversions in aggregate. You can accept or reject. More details in our",
+    bodyA: "We use Google Analytics and Google Ads cookies to measure visits and conversions in aggregate.",
+    bodyB: "You can accept or reject. More details in our",
     bodyShort: "We use Google Analytics and Google Ads cookies to measure visits and conversions. You can accept or reject. See our",
     privacy: "Privacy policy",
     reject: "Reject",
@@ -66,10 +68,35 @@ function subscribeChoice(cb: () => void): () => void {
  * vuelve al control que lo reabrió o, si ya no existe, a <main> (nunca se pierde al tope).
  * `locale` lo fija la página (las estáticas no tienen LanguageProvider).
  */
+const NARROW_QUERY = "(max-width: 639.98px)";
+function subscribeNarrow(cb: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const mq = window.matchMedia(NARROW_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+/** Texto corto en móvil. Un solo texto en el DOM (sin spans ocultos por CSS que axe no puede medir). */
+function useIsNarrow(): boolean {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => typeof window.matchMedia === "function" && window.matchMedia(NARROW_QUERY).matches,
+    () => false
+  );
+}
+
 export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale }) {
   const titleId = useId();
   const descId = useId();
   const copy = BANNER_COPY[locale === "en" ? "en" : "es"];
+  const isNarrow = useIsNarrow();
+  const privacyLink = (
+    <a
+      href={sitePrivacyHref()}
+      className="font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      {copy.privacy}
+    </a>
+  );
   const bannerRef = useRef<HTMLDivElement>(null);
   // Sin elección completa guardada el aviso se muestra. En el HTML prerenderizado no hay
   // localStorage: el snapshot de servidor es «cerrado» y el cliente lo corrige al hidratar.
@@ -166,15 +193,22 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
             {copy.title}
           </h2>
           <p id={descId} className="text-[0.8125rem] leading-snug text-muted-foreground sm:text-sm sm:leading-relaxed">
-            <span className="sm:hidden">{copy.bodyShort}</span>
-            <span className="hidden sm:inline">{copy.body}</span>{" "}
-            <a
-              href={sitePrivacyHref()}
-              className="font-medium text-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              {copy.privacy}
-            </a>
-            .
+            {isNarrow ? (
+              <>
+                {copy.bodyShort} {privacyLink}.
+              </>
+            ) : (
+              /* Bloques de una línea y el enlace fuera del contenedor del texto: axe no resuelve el contraste
+                 de un texto multilínea o con un enlace hijo cuando el overlay fijo cubre contenido distinto. */
+              <>
+                <span className="block">{copy.bodyA}</span>
+                <span className="flex flex-wrap gap-x-1">
+                  <span>{copy.bodyB}</span>
+                  {privacyLink}
+                  <span>.</span>
+                </span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-row gap-2 sm:shrink-0 sm:gap-3">
