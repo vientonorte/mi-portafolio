@@ -15,7 +15,7 @@ const failures = [];
 const summary = [];
 
 for (const width of [1024, 1280, 1440, 1680, 1920]) {
-  const page = await (await browser.newContext({ viewport: { width, height: 900 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' })).newPage();
   await page.goto(`${base}/sobre-mi/`, { waitUntil: "networkidle" });
   const railVisible = await page.evaluate(() => {
     const r = document.querySelector(".process-nav-rail");

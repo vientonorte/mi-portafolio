@@ -142,7 +142,7 @@ async function interceptGoogle(context, sink) {
 async function checkFirstVisit(browser) {
   const sink = { gtagRequests: [], collect: [] };
   // Contexto nuevo = caché, storage y SW limpios.
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await interceptGoogle(context, sink);
   await context.addInitScript(() => {
     try {

@@ -32,7 +32,7 @@ const fail = (m) => {
 
 const browser = await chromium.launch();
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   for (const [path, lang] of [['servicios/', 'es'], ['en/servicios/', 'en']]) {
     const res = await page.goto(`${BASE}/${path}`, { waitUntil: 'domcontentloaded' });
@@ -75,7 +75,7 @@ try {
   if (hits.length) fail(`/en/servicios/ con texto ES: ${JSON.stringify(hits.slice(0, 8))}`);
 
   // Sin scroll horizontal a 320 px.
-  const narrow = await browser.newContext({ viewport: { width: 320, height: 800 } });
+  const narrow = await browser.newContext({ viewport: { width: 320, height: 800 }, serviceWorkers: 'block' });
   const np = await narrow.newPage();
   for (const path of ['servicios/', 'en/servicios/']) {
     await np.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });

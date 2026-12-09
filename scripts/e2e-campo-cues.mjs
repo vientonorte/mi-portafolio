@@ -132,7 +132,7 @@ for (const [name, launch] of engines) {
   }
   for (const vp of VIEWPORTS) {
     const key = `${name} ${vp.width}x${vp.height}`;
-    const ctx = await browser.newContext({ viewport: vp });
+    const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
     const page = await ctx.newPage();
     try {
       const es = await measure(page, '/campo/');
