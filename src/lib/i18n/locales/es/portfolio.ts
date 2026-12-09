@@ -227,7 +227,7 @@ export const privacyPage = {
       badge: 'Privacy by design',
       title: 'Datos justos. Ruido cero.',
       lead:
-        'Tratamos lo mínimo para responderte. Sin venta de datos y sin cuenta obligatoria. Medimos visitas y conversiones con Google Analytics 4 y Google Ads. Ley 21.719.',
+        'Tratamos lo mínimo para responderte. Sin venta de datos y sin cuenta obligatoria. Medimos visitas y conversiones con Google Analytics 4 y Google Ads. Tratamos tus datos según la Ley 19.628 sobre protección de la vida privada. Desde octubre de 2027 aplicará también la Ley 21.719.',
       updated: 'Actualizado: 4 dic 2026',
       principles: [
         {
@@ -287,7 +287,7 @@ export const privacyPage = {
         {
           data: 'Nombre, email, mensaje',
           purpose: 'Responder y dar seguimiento',
-          basis: 'Consentimiento (Ley 21.719)',
+          basis: 'Consentimiento (Ley 19.628; Ley 21.719 desde octubre de 2027)',
           keep: 'Hasta 12 meses, salvo obligación legal',
         },
         {

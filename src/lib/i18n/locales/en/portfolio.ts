@@ -251,7 +251,7 @@ export const privacyPage = {
       badge: 'Privacy by design',
       title: 'Fair data. Zero noise.',
       lead:
-        'We process the minimum needed to reply. No data sales and no required account. We measure visits and conversions with Google Analytics 4 and Google Ads. Chile Law 21.719.',
+        'We process the minimum needed to reply. No data sales and no required account. We measure visits and conversions with Google Analytics 4 and Google Ads. We handle your data under Chilean Law 19.628 on the protection of private life. From October 2027, Law 21.719 will also apply.',
       updated: 'Updated: 4 Dec 2026',
       principles: [
         {
@@ -311,7 +311,7 @@ export const privacyPage = {
         {
           data: 'Name, email, message',
           purpose: 'Reply and follow up',
-          basis: 'Consent (Law 21.719)',
+          basis: 'Consent (Law 19.628; Law 21.719 from October 2027)',
           keep: 'Up to 12 months, unless legally required',
         },
         {
