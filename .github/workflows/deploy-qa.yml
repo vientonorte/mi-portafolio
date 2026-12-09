@@ -44,7 +44,9 @@ jobs:
           VITE_BASE: /qa/
           VITE_APP_ENV: qa
           VITE_GA_MEASUREMENT_ID: ""
-          VITE_GTM_ID: ""
+          # Solo en esta rama de preview (qa-2026-12-09-ro-tracking): GTM público para verificar en vivo
+          # que /qa/ envía collect con tid=G-G7JXJKGCDV. No va al PR ni a main.
+          VITE_GTM_ID: "GTM-PM5LBQRP"
 
       - name: Sitemap de build (dist/sitemap.xml, lastmod = git log)
         run: node scripts/generate-sitemap.mjs
