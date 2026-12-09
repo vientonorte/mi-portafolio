@@ -10,7 +10,7 @@ ES = dict(
     keywords="UX, UI, diseño de producto, design systems, user research, Rodrigo Gaete",
     headline="Diseñador UX/UI y de producto · Design Systems · User Research",
     place="Santiago, Chile",
-    current="Actualmente: UX Manager en Viento Norte (desde mar 2019)",
+    current="Actualmente: UX Manager en Viento Norte (desde mar 2019) · AI Trainer en micro1 (desde jul 2026)",
     sections=[
         ("Perfil", [
             ("para", "Diseñador UX/UI y de producto con base en investigación. UX Manager en Viento Norte; antes, UX Lead en SURA Investments "
@@ -30,9 +30,9 @@ ES = dict(
             ]),
         ]),
         ("Experiencia", [
-            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "jul 2026 – nov 2026", [
-                "Capturé de forma remota datos de gameplay, con atención a la exactitud y el detalle, y organicé y anoté las sesiones.",
-                "Hice QA de las grabaciones: validé integridad y sincronización antes de la transferencia, con storage y handoff seguros.",
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "jul 2026 – actualidad", [
+                "Capturo de forma remota datos de gameplay, con atención a la exactitud y el detalle, y organizo y anoto las sesiones.",
+                "Hago QA de las grabaciones: valido integridad y sincronización antes de la transferencia, con storage y handoff seguros.",
             ]),
             ("entry", "Viento Norte", "UX Manager", "mar 2019 – actualidad", [
                 "Publico UX Tools (vientonorte.github.io/uxtools), una suite de herramientas propias en el repositorio de Viento Norte: "
@@ -117,7 +117,7 @@ EN = dict(
     keywords="UX, UI, product design, design systems, user research, Rodrigo Gaete",
     headline="UX/UI and Product Designer · Design Systems · User Research",
     place="Santiago, Chile",
-    current="Currently: UX Manager at Viento Norte (since Mar 2019)",
+    current="Currently: UX Manager at Viento Norte (since Mar 2019) · AI Trainer at micro1 (since Jul 2026)",
     sections=[
         ("Profile", [
             ("para", "UX/UI and product designer with a research background. UX Manager at Viento Norte; previously UX Lead at SURA Investments "
@@ -137,9 +137,9 @@ EN = dict(
             ]),
         ]),
         ("Experience", [
-            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "Jul 2026 – Nov 2026", [
-                "Remotely captured gameplay data with attention to accuracy and detail, and organized and annotated sessions.",
-                "Ran recording QA: validated integrity and sync before transfer, with secure storage and handoff.",
+            ("entry", "micro1", "AI Trainer / Gameplay Data Capture Specialist", "Jul 2026 – Present", [
+                "Remotely capture gameplay data with attention to accuracy and detail, and organize and annotate sessions.",
+                "Run recording QA: validate integrity and sync before transfer, with secure storage and handoff.",
             ]),
             ("entry", "Viento Norte", "UX Manager", "Mar 2019 – Present", [
                 "Publish UX Tools (vientonorte.github.io/uxtools), a suite of in-house tools in the Viento Norte repository: "
