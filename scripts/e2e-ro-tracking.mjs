@@ -163,9 +163,9 @@ async function main() {
       expectOne('LinkedIn (Voces)', d, 'click_contact', { method: 'linkedin', send_to: SEND_TO });
       // CV PDF / Word ATS
       d = await clickAndDiff(page, () => page.getByRole('button', { name: /^PDF$/ }).first().click());
-      expectOne('CV PDF', d, 'download_cv', { language: 'es', file_type: 'pdf', label: 'CV Download', send_to: SEND_TO });
+      expectOne('CV PDF', d, 'download_cv', { cv_language: 'es', file_type: 'pdf', label: 'CV Download', send_to: SEND_TO });
       d = await clickAndDiff(page, () => page.getByRole('button', { name: /Word \(ATS\)/ }).first().click());
-      expectOne('CV Word (ATS)', d, 'download_cv', { language: 'es', file_type: 'docx_ats', label: 'CV Download', send_to: SEND_TO });
+      expectOne('CV Word (ATS)', d, 'download_cv', { cv_language: 'es', file_type: 'docx_ats', label: 'CV Download', send_to: SEND_TO });
       // Agenda
       const agenda = page.getByRole('button', { name: /abrir agenda online/i }).first();
       if (await agenda.count()) {

@@ -186,11 +186,11 @@ describe("clics de la ficha → exactamente 1 evento con los parámetros exactos
   it.each([
     ["PDF", "pdf"],
     ["Word (ATS)", "docx_ats"],
-  ])("CV %s → download_cv {language:'es', file_type, label}", async (button, fileType) => {
+  ])("CV %s → download_cv {cv_language:'es', file_type, label}", async (button, fileType) => {
     wrap(<About />);
     await userEvent.click(screen.getByRole("button", { name: new RegExp(button.replace(/[()]/g, "\\$&")) }));
     expect(gtagEvents()).toEqual([
-      ["event", "download_cv", { language: "es", file_type: fileType, label: "CV Download", send_to: SEND_TO }],
+      ["event", "download_cv", { cv_language: "es", file_type: fileType, label: "CV Download", send_to: SEND_TO }],
     ]);
     expect(window.open).toHaveBeenCalledTimes(1);
   });

@@ -165,10 +165,10 @@ export const analytics = {
   }),
   
   // ===== Download Events =====
-  /** `download_cv` {language, file_type, label}. */
+  /** `download_cv` {cv_language, file_type, label}. Se llama `cv_language` porque `language` es reservado de GA4 (pisa `ul`). */
   downloadCV: (language: CvLanguage, fileType: CvFileType) =>
     sendGtagEvent("download_cv", {
-      language,
+      cv_language: language,
       file_type: fileType,
       label: "CV Download",
     }),
