@@ -7,6 +7,11 @@
       gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
       try {
         var c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        // #421 B · sin elección completa: el hero de la home sube el CTA sobre el mockup (solo teléfonos
+        // angostos) hasta que la persona elige. Se marca antes del primer pintado para no mover el layout.
+        if (!(c && c.version === 1 && typeof c.analytics === 'boolean' && c.analytics === c.ads)) {
+          document.documentElement.setAttribute('data-consent-pending', '');
+        }
         if (c && c.version === 1 && c.analytics === true && c.ads === true) {
           gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
         }

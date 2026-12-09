@@ -6,6 +6,8 @@
 import { initGTM } from "../vn-core/analytics/gtm";
 
 export const CONSENT_STORAGE_KEY = "vn-consent-v1";
+/** Atributo en <html>, puesto por el script inline si no hay elección completa. */
+export const CONSENT_PENDING_ATTR = "data-consent-pending";
 export const CONSENT_VERSION = 1;
 export const CONSENT_OPEN_EVENT = "vn-consent-open";
 
@@ -85,6 +87,8 @@ export function writeConsent(granted: boolean): ConsentChoice {
   } catch {
     /* private mode / quota: the in-memory choice still drives this page */
   }
+  // #421 B · ya hay elección: el hero vuelve al orden de siempre (el script inline lo marcó antes del pintado).
+  if (typeof document !== "undefined") document.documentElement.removeAttribute(CONSENT_PENDING_ATTR);
   return choice;
 }
 

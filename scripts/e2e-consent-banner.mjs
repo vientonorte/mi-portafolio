@@ -93,8 +93,31 @@ async function main() {
     process.exit(2);
   }
   console.log(`\n🔍 E2E Consent Mode + banner — ${BASE}\n`);
-  const axePath = await ensureAxe();
+  // N6 · el check «aceptar carga GTM» necesita un build con VITE_GTM_ID (el id queda en los JS del build,
+  // no en el HTML). Sin él saldría 91/92 sin causa clara: mejor fallar aquí con un mensaje.
+  const assetHasGtm = async (url, seen) => {
+    if (seen.has(url) || seen.size > 80) return false;
+    seen.add(url);
+    const text = await fetch(url).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+    if (/GTM-[A-Z0-9]{4,}/.test(text)) return true;
+    const deps = [...text.matchAll(/["'`](?:\.\/|\/assets\/)([A-Za-z0-9_.-]+\.js)["'`]/g)].map((m) => `${BASE}/assets/${m[1]}`);
+    for (const d of deps) if (await assetHasGtm(d, seen)) return true;
+    return false;
+  };
+  const homeHtml = await fetch(`${BASE}/`).then((r) => r.text()).catch(() => '');
+  const entryAssets = [...homeHtml.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map((m) => `${BASE}${m[1]}`);
+  let hasGtmId = /GTM-[A-Z0-9]{4,}/.test(homeHtml);
+  const seen = new Set();
+  for (const u of entryAssets) if (!hasGtmId && (await assetHasGtm(u, seen))) hasGtmId = true;
+  if (!hasGtmId) {
+    console.error(
+      `❌ El build servido en ${BASE} no tiene VITE_GTM_ID: el check «aceptar carga GTM» fallaría. ` +
+        'Reconstruye con VITE_GTM_ID=GTM-PM5LBQRP npm run build (o un id de prueba GTM-TESTTEST).'
+    );
+    process.exit(2);
+  }
   const browser = await launch();
+  const axePath = await ensureAxe();
   const base = new URL(BASE);
   const isLocal = ['127.0.0.1', 'localhost'].includes(base.hostname);
   const ALLOWED_BASE = isLocal ? 'http://vientonorte.io' : BASE;
@@ -411,9 +434,11 @@ async function main() {
       { path: '/', width: 1440, height: 900, budget: true },
       { path: '/', width: 390, height: 844, budget: true },
       { path: '/', width: 360, height: 640, budget: true },
-      { path: '/servicios/', width: 1440, height: 900 },
-      { path: '/servicios/', width: 390, height: 844 },
-      { path: '/sobre-mi/', width: 390, height: 844 },
+      { path: '/', width: 360, height: 740, budget: true },
+      { path: '/', width: 360, height: 800, budget: true },
+      { path: '/servicios/', width: 1440, height: 900, budget: true },
+      { path: '/servicios/', width: 390, height: 844, budget: true },
+      { path: '/sobre-mi/', width: 390, height: 844, budget: true },
     ];
     const clsRows = [];
     for (const c of CLS_CASES) {
@@ -447,9 +472,34 @@ async function main() {
     }
     if (process.env.E2E_CLS_JSON) writeFileSync(process.env.E2E_CLS_JSON, JSON.stringify(clsRows, null, 2));
 
-    // TL B4: alto del aviso ≤ 140 px en móvil y CTA «Pide tu diagnóstico» de la home sin tapar
-    // (ni por el dock ni por el aviso) a 360×640, 360×740 y 390×844.
-    for (const vp of [{ width: 360, height: 640 }, { width: 360, height: 740 }, { width: 390, height: 844 }]) {
+    // TL B4 / v2 · alto del aviso ≤ 140 px y CTA «Pide tu diagnóstico» de la home sin tapar (ni por el
+    // dock ni por el aviso) con el aviso abierto. Bloqueante en 360×640, 360×740, 360×800, 390×844 y 412×915.
+    // Con el aviso pendiente el hero reordena (html[data-consent-pending]): CTA sobre el mockup.
+    // Tras elegir se compara la geometría del hero (y, si hay E2E_MAIN_BASE, contra el build de main).
+    const MAIN_BASE = (process.env.E2E_MAIN_BASE || '').replace(/\/$/, '');
+    const heroGeometry = (page) =>
+      page.evaluate(() => {
+        const box = (el) => {
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          const f = (v) => Math.round(v * 10) / 10;
+          return [f(b.left), f(b.top + window.scrollY), f(b.width), f(b.height)];
+        };
+        const hero = document.querySelector('#inicio');
+        const cta = [...document.querySelectorAll('main a, main button')].find(
+          (el) => el.textContent.trim() === 'Pide tu diagnóstico' && el.getBoundingClientRect().height > 0
+        );
+        return { hero: box(hero), kids: hero ? [...hero.querySelectorAll('.container > *')].map(box) : [], cta: box(cta) };
+      });
+    const CTA_VPS = [
+      { width: 360, height: 640 },
+      { width: 360, height: 740 },
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 412, height: 915 },
+    ];
+    for (const vp of CTA_VPS) {
+      const tag = `${vp.width}×${vp.height}`;
       const { context, page } = await openPage(browser, vp);
       await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
       await page.waitForSelector('[data-consent-banner]', { timeout: 15000 });
@@ -458,30 +508,43 @@ async function main() {
         const box = (el) => {
           if (!el) return null;
           const b = el.getBoundingClientRect();
-          return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10, height: Math.round(b.height * 10) / 10 };
+          const f = (v) => Math.round(v * 10) / 10;
+          return { top: f(b.top), bottom: f(b.bottom), height: f(b.height) };
         };
         const cta = [...document.querySelectorAll('main a, main button')].find(
           (el) => el.textContent.trim() === 'Pide tu diagnóstico' && el.getBoundingClientRect().height > 0
         );
         return {
+          pending: document.documentElement.hasAttribute('data-consent-pending'),
           cta: box(cta),
           banner: box(document.querySelector('[data-consent-banner]')),
           dock: box(document.querySelector('.bottom-nav-mobile')),
           vh: window.innerHeight,
         };
       });
-      const tag = `${vp.width}×${vp.height}`;
       record(`${tag}: el aviso mide ≤ 140 px`, r.banner && r.banner.height <= 140, `alto=${r.banner?.height}`);
       const limit = Math.min(r.banner?.top ?? r.vh, r.dock && r.dock.height > 0 ? r.dock.top : r.vh);
       const clear = Boolean(r.cta) && r.cta.bottom <= limit;
-      if (vp.width === 360 && vp.height === 640) {
-        // Criterio TL (bloqueante): a 360×640 el CTA no queda bajo el dock ni bajo el aviso.
-        record(`${tag}: CTA «Pide tu diagnóstico» no queda bajo el dock ni bajo el aviso`, clear, JSON.stringify(r));
-      } else {
-        // 360×740 / 390×844: el CTA va debajo del mockup (baseline home v2). Se informa, no bloquea.
-        console.log(`   ${clear ? 'ℹ️ ' : '⚠️ '} ${tag}: CTA ${clear ? 'libre' : 'tapado'} — ${JSON.stringify(r)}`);
-      }
+      record(`${tag} aviso abierto: CTA «Pide tu diagnóstico» no queda bajo el dock ni bajo el aviso`, clear && r.pending, JSON.stringify(r));
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `consent-home-${vp.width}x${vp.height}.png`) });
+
+      // Elegir (rechazar) desde el aviso: el atributo se quita y el hero vuelve al orden de main.
+      await page.locator('[data-consent-banner]').getByRole('button', { name: 'Rechazar' }).click();
+      await page.waitForTimeout(500);
+      const after = await heroGeometry(page);
+      const pendingAfter = await page.evaluate(() => document.documentElement.hasAttribute('data-consent-pending'));
+      record(`${tag} tras elegir: se quita data-consent-pending y el aviso se oculta`, !pendingAfter && !(await page.locator('[data-consent-banner]').isVisible().catch(() => false)));
+      if (MAIN_BASE) {
+        const mctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+        const mp = await mctx.newPage();
+        await mp.goto(`${MAIN_BASE}/`, { waitUntil: 'load', timeout: 45000 });
+        await mp.waitForTimeout(800);
+        const mainGeo = await heroGeometry(mp);
+        record(`${tag} tras elegir: la home tiene la misma geometría del hero que main`, JSON.stringify(after) === JSON.stringify(mainGeo), `pr=${JSON.stringify(after)} main=${JSON.stringify(mainGeo)}`);
+        await mctx.close();
+      } else {
+        console.log(`   ℹ️  ${tag}: sin E2E_MAIN_BASE; geometría tras elegir = ${JSON.stringify(after)}`);
+      }
       await context.close();
     }
   } finally {
