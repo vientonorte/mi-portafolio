@@ -288,7 +288,7 @@ export const privacyPage = {
           data: 'Nombre, email, mensaje',
           purpose: 'Responder y dar seguimiento',
           basis: 'Consentimiento · Ley 19.628 (y Ley 21.719 desde octubre de 2027)',
-          keep: 'Hasta 12 meses, salvo obligación legal',
+          keep: 'El tiempo necesario para responder tu consulta, salvo obligación legal.',
         },
         {
           data: 'Medición de visitas y conversiones (GA4 y Google Ads, vía Google Tag Manager)',
@@ -304,7 +304,7 @@ export const privacyPage = {
         'Exigir una cuenta para leer el sitio.',
         'Mezclar el tablero de Polijuego con el formulario de consultoría.',
       ],
-      rightsTitle: 'Tus derechos (ARSOPL)',
+      rightsTitle: 'Tus derechos',
       rightsLead:
         'Escríbenos a contacto@vientonorte.io. Respondemos tu solicitud dentro de los plazos que establece la ley.',
       rights: [

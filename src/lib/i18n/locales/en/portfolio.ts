@@ -312,7 +312,7 @@ export const privacyPage = {
           data: 'Name, email, message',
           purpose: 'Reply and follow up',
           basis: 'Consent · Law 19.628 (and Law 21.719 from October 2027)',
-          keep: 'Up to 12 months, unless legally required',
+          keep: 'As long as needed to answer your inquiry, unless legally required.',
         },
         {
           data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
@@ -328,7 +328,7 @@ export const privacyPage = {
         'Require an account to read the site.',
         'Mix the Polijuego board with the consulting form.',
       ],
-      rightsTitle: 'Your rights (ARSOPL)',
+      rightsTitle: 'Your rights',
       rightsLead:
         "Write to contacto@vientonorte.io. We'll respond to your request within the time limits set by law.",
       rights: [

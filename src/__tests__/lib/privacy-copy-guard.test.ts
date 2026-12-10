@@ -205,17 +205,36 @@ describe("PO 10-dic · N4 retención de medición, plazo de respuesta y nombre d
   });
 
   it("el copy de /privacidad/ no fija plazos en cifras (N meses, N días hábiles) ni dice «limitación» o «temporal»", () => {
-    // La fila de contacto («Hasta 12 meses, salvo obligación legal») no es parte de N4: se excluye del chequeo.
-    const withoutContactKeep = <T extends { inventoryRows: { keep: string }[] }>(p: T) => ({
-      ...p,
-      inventoryRows: p.inventoryRows.map((r, i) => (i === 0 ? { ...r, keep: "" } : r)),
-    });
-    const es = JSON.stringify(withoutContactKeep(privacyPage));
-    const en = JSON.stringify(withoutContactKeep(privacyPageEn));
+    // PO 10-dic (final): la fila de contacto ya no dice «12 meses» y entra en el chequeo.
+    // «Respuesta en 2 días hábiles» (PrivacyNotice.tsx) queda fuera del guard: es un compromiso
+    // comercial decidido por PO (4-dic) para formularios y embudo, no el plazo legal de derechos.
+    const es = JSON.stringify(privacyPage);
+    const en = JSON.stringify(privacyPageEn);
     for (const [lang, text] of [["ES", es], ["EN", en]] as const) {
       expect(text.match(PERIOD)?.[0] ?? null, `${lang}: plazo en cifras`).toBeNull();
       expect(text.match(LIMITACION)?.[0] ?? null, `${lang}: limitación/temporal`).toBeNull();
     }
+  });
+});
+
+/** PO 10-dic (final) · sin «ARSOPL» y retención de la fila de contacto sin cifra. */
+const CONTACT_KEEP_ES = "El tiempo necesario para responder tu consulta, salvo obligación legal.";
+const CONTACT_KEEP_EN = "As long as needed to answer your inquiry, unless legally required.";
+
+describe("PO 10-dic (final) · título de derechos sin ARSOPL y fila de contacto", () => {
+  it("el título es «Tus derechos» / \"Your rights\" (ES y EN)", () => {
+    expect(privacyPage.rightsTitle).toBe("Tus derechos");
+    expect(privacyPageEn.rightsTitle).toBe("Your rights");
+  });
+
+  it("el copy de /privacidad/ no dice «ARSOPL»", () => {
+    expect(JSON.stringify(privacyPage)).not.toMatch(/ARSOPL/i);
+    expect(JSON.stringify(privacyPageEn)).not.toMatch(/ARSOPL/i);
+  });
+
+  it("la retención de la fila de contacto es el texto de PO (ES y EN)", () => {
+    expect(privacyPage.inventoryRows[0].keep).toBe(CONTACT_KEEP_ES);
+    expect(privacyPageEn.inventoryRows[0].keep).toBe(CONTACT_KEEP_EN);
   });
 });
 
