@@ -3,7 +3,7 @@
  * - el aviso corto de los formularios es texto exacto;
  * - no debe volver la afirmación de que no usamos cookies publicitarias.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -129,7 +129,7 @@ describe("texto legal PO 9-dic · Ley 19.628 (y Ley 21.719 desde octubre de 2027
 });
 
 describe("/privacidad/ · medición y oposición", () => {
-  it("nombra GTM-PM5LBQRP, GA4 y Google Ads, transfiere a Google fuera de Chile, y apunta a los opt-out reales", () => {
+  it("nombra GTM-PM5LBQRP, GA4 y Google Ads, nombra la transferencia a Estados Unidos, y apunta a los opt-out reales", () => {
     const tools = privacyPage.measurementTools.map((t) => t.name).join(" ");
     expect(tools).toContain("GTM-PM5LBQRP");
     expect(tools).toMatch(/Google Tag Manager/);
@@ -137,11 +137,44 @@ describe("/privacidad/ · medición y oposición", () => {
     expect(privacyPage.measurementLead).toMatch(/Google Analytics 4/);
     expect(privacyPage.measurementLead).toMatch(/Google Ads/);
     expect(privacyPage.measurementLead).toMatch(/medir visitas y conversiones de forma agregada/);
-    expect(privacyPage.measurementTransfer).toMatch(/se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile/);
+    expect(privacyPage.measurementTransfer).toBe(TRANSFER_ES);
+    expect(privacyPage.measurementLead).toContain(TRANSFER_ES);
+    expect(privacyPageEn.measurementTransfer).toBe(TRANSFER_EN);
+    expect(privacyPageEn.measurementLead).toContain(TRANSFER_EN);
     expect(privacyPage.measurementEvent).toMatch(/no lleva datos de identificación/i);
     expect(privacyPage.optOutGoogleHref).toBe("https://tools.google.com/dlpage/gaoptout");
     expect(privacyPage.optOutAdsHref).toBe("https://myadcenter.google.com");
     expect(privacyPage.optOutEmailLead).toBeTruthy();
+  });
+});
+
+/** PO 10-dic · A1 y A2 (textos exactos). */
+const TRANSFER_ES = "Esos datos se transfieren a Estados Unidos, a través de Google como proveedor de medición.";
+const TRANSFER_EN = "That data is transferred to the United States, through Google as our measurement provider.";
+const ARTICLE_CITE = /art(s|ículos?)?\.?\s*\d/i;
+
+describe("PO 10-dic · A1 base legal de la medición y A2 país de la transferencia", () => {
+  it("la fila de medición dice «Consentimiento» / \"Consent\"", () => {
+    expect(privacyPage.inventoryRows[1].basis).toBe("Consentimiento");
+    expect(privacyPageEn.inventoryRows[1].basis).toBe("Consent");
+  });
+
+  it("la transferencia nombra Estados Unidos, a través de Google como proveedor de medición (ES y EN)", () => {
+    expect(privacyPage.measurementTransfer).toBe(TRANSFER_ES);
+    expect(privacyPageEn.measurementTransfer).toBe(TRANSFER_EN);
+  });
+
+  it("ninguna página ni componente de privacidad cita artículos (art. 27, artículos 4…)", () => {
+    const root = process.cwd();
+    const files = [
+      ...walk(join(root, "src/privacidad")),
+      ...walk(join(root, "privacidad")),
+      join(root, "src/components/molecules/PrivacyNotice.tsx"),
+      join(root, "src/lib/i18n/locales/es/portfolio.ts"),
+      join(root, "src/lib/i18n/locales/en/portfolio.ts"),
+    ];
+    const hits = files.filter((f) => existsSync(f) && ARTICLE_CITE.test(readFileSync(f, "utf8")));
+    expect(hits, hits.join("\n")).toEqual([]);
   });
 });
 

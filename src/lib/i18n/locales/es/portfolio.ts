@@ -249,12 +249,12 @@ export const privacyPage = {
       ],
       inventoryTitle: 'Qué tratamos en este sitio',
       inventoryHint:
-        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición, se describe más abajo.',
+        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición se describe más abajo.',
       measurementTitle: 'Herramientas de medición',
       measurementLead:
-        'La finalidad es medir visitas y conversiones de forma agregada, solo si aceptas en el aviso de cookies. Usamos Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4 y Google Ads. Estas herramientas pueden usar cookies o identificadores del navegador. Esos datos se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile.',
+        'La finalidad es medir visitas y conversiones de forma agregada, solo si aceptas en el aviso de cookies. Usamos Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4 y Google Ads. Estas herramientas pueden usar cookies o identificadores del navegador. Esos datos se transfieren a Estados Unidos, a través de Google como proveedor de medición.',
       measurementTransfer:
-        'Esos datos se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile.',
+        'Esos datos se transfieren a Estados Unidos, a través de Google como proveedor de medición.',
       measurementTools: [
         {
           name: 'Google Tag Manager (GTM-PM5LBQRP)',
@@ -293,7 +293,7 @@ export const privacyPage = {
         {
           data: 'Medición de visitas y conversiones (GA4 y Google Ads, vía Google Tag Manager)',
           purpose: 'Saber qué páginas se visitan y cuántos formularios se envían tras una visita o campaña. Al enviar el formulario solo se registra que hubo un envío, sin tus datos',
-          basis: 'Consentimiento (aviso de cookies)',
+          basis: 'Consentimiento',
           keep: 'Lo que fije la configuración de las herramientas de Google; sin vender',
         },
       ],

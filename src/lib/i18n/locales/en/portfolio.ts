@@ -273,12 +273,12 @@ export const privacyPage = {
       ],
       inventoryTitle: 'What we process on this site',
       inventoryHint:
-        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, is described below.',
+        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement is described below.',
       measurementTitle: 'Measurement tools',
       measurementLead:
-        'The purpose is to measure visits and conversions in aggregate, only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to Google, a provider based in the United States, outside Chile.',
+        'The purpose is to measure visits and conversions in aggregate, only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to the United States, through Google as our measurement provider.',
       measurementTransfer:
-        'That data is transferred to Google, a provider based in the United States, outside Chile.',
+        'That data is transferred to the United States, through Google as our measurement provider.',
       measurementTools: [
         {
           name: 'Google Tag Manager (GTM-PM5LBQRP)',
@@ -317,7 +317,7 @@ export const privacyPage = {
         {
           data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
           purpose: 'Know which pages are visited and how many forms are sent after a visit or campaign. When you submit the form, only the fact that a submission happened is recorded, not your data',
-          basis: 'Consent (cookie notice)',
+          basis: 'Consent',
           keep: 'As set in the configuration of the Google tools; never sold',
         },
       ],
