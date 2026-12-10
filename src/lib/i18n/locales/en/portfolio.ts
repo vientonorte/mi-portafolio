@@ -264,7 +264,7 @@ export const privacyPage = {
         },
         {
           title: 'Control',
-          body: 'Access, rectification, erasure, objection, portability, restriction: one email.',
+          body: 'Access, rectification, erasure, objection, portability, blocking (restriction of processing): one email.',
         },
         {
           title: 'No sale',
@@ -318,7 +318,7 @@ export const privacyPage = {
           data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
           purpose: 'Know which pages are visited and how many forms are sent after a visit or campaign. When you submit the form, only the fact that a submission happened is recorded, not your data',
           basis: 'Consent',
-          keep: 'As set in the configuration of the Google tools; never sold',
+          keep: "We keep measurement data only as long as needed to analyze how the site is used. Google Analytics deletes it automatically when the configured retention period ends.",
         },
       ],
       notTitle: 'What we do not do',
@@ -330,14 +330,14 @@ export const privacyPage = {
       ],
       rightsTitle: 'Your rights (ARSOPL)',
       rightsLead:
-        'Write to contacto@vientonorte.io. Response window: 15 business days.',
+        "Write to contacto@vientonorte.io. We'll respond to your request within the time limits set by law.",
       rights: [
         { label: 'Access' },
         { label: 'Rectification' },
         { label: 'Erasure' },
         { label: 'Objection' },
         { label: 'Portability' },
-        { label: 'Restriction' },
+        { label: 'Blocking (restriction of processing)' },
       ],
       appTitle: 'The game',
       appBody: 'This page is the site policy. The game has its own.',

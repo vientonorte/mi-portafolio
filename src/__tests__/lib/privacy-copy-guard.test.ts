@@ -178,6 +178,47 @@ describe("PO 10-dic · A1 base legal de la medición y A2 país de la transferen
   });
 });
 
+/** PO 10-dic · N4 (textos exactos). */
+const RETENTION_ES =
+  "Conservamos los datos de medición solo el tiempo necesario para analizar el uso del sitio. Google Analytics los elimina automáticamente al cumplirse el plazo de retención configurado.";
+const RETENTION_EN =
+  "We keep measurement data only as long as needed to analyze how the site is used. Google Analytics deletes it automatically when the configured retention period ends.";
+const DEADLINE_ES = "Respondemos tu solicitud dentro de los plazos que establece la ley.";
+const DEADLINE_EN = "We'll respond to your request within the time limits set by law.";
+const PERIOD = /\d+\s*(meses|months|días hábiles|business days)/i;
+const LIMITACION = /limitaci[oó]n|temporal/i;
+
+describe("PO 10-dic · N4 retención de medición, plazo de respuesta y nombre del derecho", () => {
+  it("la retención de la fila de medición es el texto de PO (ES y EN)", () => {
+    expect(privacyPage.inventoryRows[1].keep).toBe(RETENTION_ES);
+    expect(privacyPageEn.inventoryRows[1].keep).toBe(RETENTION_EN);
+  });
+
+  it("el plazo de respuesta a derechos es el texto de PO (ES y EN)", () => {
+    expect(privacyPage.rightsLead).toContain(DEADLINE_ES);
+    expect(privacyPageEn.rightsLead).toContain(DEADLINE_EN);
+  });
+
+  it("el derecho se llama «Bloqueo» / \"Blocking (restriction of processing)\" (ES y EN)", () => {
+    expect(privacyPage.rights.map((r) => r.label)).toContain("Bloqueo");
+    expect(privacyPageEn.rights.map((r) => r.label)).toContain("Blocking (restriction of processing)");
+  });
+
+  it("el copy de /privacidad/ no fija plazos en cifras (N meses, N días hábiles) ni dice «limitación» o «temporal»", () => {
+    // La fila de contacto («Hasta 12 meses, salvo obligación legal») no es parte de N4: se excluye del chequeo.
+    const withoutContactKeep = <T extends { inventoryRows: { keep: string }[] }>(p: T) => ({
+      ...p,
+      inventoryRows: p.inventoryRows.map((r, i) => (i === 0 ? { ...r, keep: "" } : r)),
+    });
+    const es = JSON.stringify(withoutContactKeep(privacyPage));
+    const en = JSON.stringify(withoutContactKeep(privacyPageEn));
+    for (const [lang, text] of [["ES", es], ["EN", en]] as const) {
+      expect(text.match(PERIOD)?.[0] ?? null, `${lang}: plazo en cifras`).toBeNull();
+      expect(text.match(LIMITACION)?.[0] ?? null, `${lang}: limitación/temporal`).toBeNull();
+    }
+  });
+});
+
 describe("copy de privacidad · no vuelve la afirmación sobre cookies publicitarias", () => {
   it("ningún archivo de fuente publicado dice «no usamos cookies publicitarias» ni las variantes retiradas", () => {
     const root = process.cwd();

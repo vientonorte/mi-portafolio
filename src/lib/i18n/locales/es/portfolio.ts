@@ -240,7 +240,7 @@ export const privacyPage = {
         },
         {
           title: 'Control',
-          body: 'Acceso, rectificación, supresión, oposición, portabilidad y limitación: un mail.',
+          body: 'Acceso, rectificación, supresión, oposición, portabilidad y bloqueo: un mail.',
         },
         {
           title: 'Sin venta',
@@ -294,7 +294,7 @@ export const privacyPage = {
           data: 'Medición de visitas y conversiones (GA4 y Google Ads, vía Google Tag Manager)',
           purpose: 'Saber qué páginas se visitan y cuántos formularios se envían tras una visita o campaña. Al enviar el formulario solo se registra que hubo un envío, sin tus datos',
           basis: 'Consentimiento',
-          keep: 'Lo que fije la configuración de las herramientas de Google; sin vender',
+          keep: 'Conservamos los datos de medición solo el tiempo necesario para analizar el uso del sitio. Google Analytics los elimina automáticamente al cumplirse el plazo de retención configurado.',
         },
       ],
       notTitle: 'Qué no hacemos',
@@ -306,14 +306,14 @@ export const privacyPage = {
       ],
       rightsTitle: 'Tus derechos (ARSOPL)',
       rightsLead:
-        'Escríbenos a contacto@vientonorte.io. Plazo de respuesta: 15 días hábiles.',
+        'Escríbenos a contacto@vientonorte.io. Respondemos tu solicitud dentro de los plazos que establece la ley.',
       rights: [
         { label: 'Acceso' },
         { label: 'Rectificación' },
         { label: 'Supresión' },
         { label: 'Oposición' },
         { label: 'Portabilidad' },
-        { label: 'Limitación' },
+        { label: 'Bloqueo' },
       ],
       appTitle: 'El juego',
       appBody: 'Esta página es del sitio. El juego tiene la suya.',
