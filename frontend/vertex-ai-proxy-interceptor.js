@@ -113,7 +113,8 @@
           headers: {
             'Content-Type': 'application/json',
             // Add a random header to identify these proxied requests on the Node.js backend.
-            'X-App-Proxy': '4vge5UyabS9dRHikMZy2kJuQtWQ90kQo',
+            // Se lee de config/env (Vite lo inyecta desde backend/.env.local, ver frontend/vite.config.ts).
+            'X-App-Proxy': (typeof process !== 'undefined' && process.env && process.env.PROXY_HEADER) || '',
           },
           body: JSON.stringify(requestDetails),
         };
