@@ -112,9 +112,8 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            // Add a random header to identify these proxied requests on the Node.js backend.
-            // Se lee de config/env (Vite lo inyecta desde backend/.env.local, ver frontend/vite.config.ts).
-            'X-App-Proxy': (typeof process !== 'undefined' && process.env && process.env.PROXY_HEADER) || '',
+            // El navegador no envía X-App-Proxy: lo agrega el dev server de Vite desde Node
+            // (frontend/vite.config.ts), así el valor nunca llega al bundle.
           },
           body: JSON.stringify(requestDetails),
         };
