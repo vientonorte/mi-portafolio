@@ -249,12 +249,12 @@ export const privacyPage = {
       ],
       inventoryTitle: 'Qué tratamos en este sitio',
       inventoryHint:
-        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición, cuando está activa en producción (p. ej. en /servicios/), se describe más abajo.',
+        'El formulario, el asistente o una tool de agente envían por HTTPS al Worker (Cloudflare). La medición, se describe más abajo.',
       measurementTitle: 'Herramientas de medición',
       measurementLead:
-        'La finalidad es medir visitas y conversiones de forma agregada, solo si la medición está activa en producción (por ejemplo en /servicios/) y solo si aceptas en el aviso de cookies. Usamos Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4 y Google Ads. Estas herramientas pueden usar cookies o identificadores del navegador. Esos datos se transfieren a Google, un proveedor fuera de Chile.',
+        'La finalidad es medir visitas y conversiones de forma agregada, solo si aceptas en el aviso de cookies. Usamos Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4 y Google Ads. Estas herramientas pueden usar cookies o identificadores del navegador. Esos datos se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile.',
       measurementTransfer:
-        'Esos datos se transfieren a Google, un proveedor fuera de Chile.',
+        'Esos datos se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile.',
       measurementTools: [
         {
           name: 'Google Tag Manager (GTM-PM5LBQRP)',
@@ -276,7 +276,7 @@ export const privacyPage = {
         'El lead que se mide no lleva datos de identificación. Después de un envío confirmado del formulario, solo se registra que hubo un envío, sin tu nombre, correo, teléfono ni el texto del mensaje.',
       optOutTitle: 'Cómo oponerte a la medición',
       optOutLead:
-        'Puedes oponerte a esta medición con el complemento oficial de inhabilitación de Google Analytics, en el centro de anuncios de Google, o escribiéndonos.',
+        'Puedes oponerte a esta medición desde «Preferencias de cookies», con el complemento oficial de inhabilitación de Google Analytics, en el centro de anuncios de Google, o escribiéndonos.',
       optOutGoogleLabel: 'Complemento de inhabilitación de Google Analytics',
       optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
       optOutAdsLabel: 'Centro de anuncios de Google',
@@ -293,8 +293,8 @@ export const privacyPage = {
         {
           data: 'Medición de visitas y conversiones (GA4 y Google Ads, vía Google Tag Manager)',
           purpose: 'Saber qué páginas se visitan y cuántos formularios se envían tras una visita o campaña. Al enviar el formulario solo se registra que hubo un envío, sin tus datos',
-          basis: 'Herramientas de Google; pueden usar cookies o identificadores del navegador',
-          keep: 'Según la configuración de Google Analytics; sin vender',
+          basis: 'Consentimiento (aviso de cookies)',
+          keep: 'Lo que fije la configuración de las herramientas de Google; sin vender',
         },
       ],
       notTitle: 'Qué no hacemos',

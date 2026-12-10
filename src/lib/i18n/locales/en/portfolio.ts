@@ -273,12 +273,12 @@ export const privacyPage = {
       ],
       inventoryTitle: 'What we process on this site',
       inventoryHint:
-        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, when enabled in production (e.g. on /servicios/), is described below.',
+        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement, is described below.',
       measurementTitle: 'Measurement tools',
       measurementLead:
-        'The purpose is to measure visits and conversions in aggregate, only if measurement is enabled in production (for example on /servicios/) and only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to Google, a provider outside Chile.',
+        'The purpose is to measure visits and conversions in aggregate, only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to Google, a provider based in the United States, outside Chile.',
       measurementTransfer:
-        'That data is transferred to Google, a provider outside Chile.',
+        'That data is transferred to Google, a provider based in the United States, outside Chile.',
       measurementTools: [
         {
           name: 'Google Tag Manager (GTM-PM5LBQRP)',
@@ -300,7 +300,7 @@ export const privacyPage = {
         'The measured lead carries no identifying data. After a confirmed form submission, only the fact that a submission happened is recorded, not your name, email, phone, or message text.',
       optOutTitle: 'How to object to measurement',
       optOutLead:
-        'You can object to this measurement with the official Google Analytics opt-out add-on, in Google Ad Center, or by writing to us.',
+        'You can object to this measurement from “Cookie preferences”, with the official Google Analytics opt-out add-on, in Google Ad Center, or by writing to us.',
       optOutGoogleLabel: 'Google Analytics opt-out browser add-on',
       optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
       optOutAdsLabel: 'Google Ad Center',
@@ -317,8 +317,8 @@ export const privacyPage = {
         {
           data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
           purpose: 'Know which pages are visited and how many forms are sent after a visit or campaign. When you submit the form, only the fact that a submission happened is recorded, not your data',
-          basis: 'Google tools; they may use cookies or browser identifiers',
-          keep: 'Per the Google Analytics configuration; never sold',
+          basis: 'Consent (cookie notice)',
+          keep: 'As set in the configuration of the Google tools; never sold',
         },
       ],
       notTitle: 'What we do not do',

@@ -137,7 +137,7 @@ describe("/privacidad/ · medición y oposición", () => {
     expect(privacyPage.measurementLead).toMatch(/Google Analytics 4/);
     expect(privacyPage.measurementLead).toMatch(/Google Ads/);
     expect(privacyPage.measurementLead).toMatch(/medir visitas y conversiones de forma agregada/);
-    expect(privacyPage.measurementTransfer).toMatch(/se transfieren a Google, un proveedor fuera de Chile/);
+    expect(privacyPage.measurementTransfer).toMatch(/se transfieren a Google, un proveedor con sede en Estados Unidos, fuera de Chile/);
     expect(privacyPage.measurementEvent).toMatch(/no lleva datos de identificación/i);
     expect(privacyPage.optOutGoogleHref).toBe("https://tools.google.com/dlpage/gaoptout");
     expect(privacyPage.optOutAdsHref).toBe("https://myadcenter.google.com");

@@ -22,7 +22,8 @@ import { isConsentGranted } from "../../lib/consent";
  */
 export const trackEvent = (eventName: string, params?: Record<string, unknown>) => {
   if (typeof window === "undefined") return;
-  if (eventName === "generate_lead" && !isConsentGranted()) return;
+  // A5 · ningún evento va al dataLayer/gtag sin aceptación en el aviso de cookies (antes solo generate_lead).
+  if (!isConsentGranted()) return;
 
   try {
     pushDataLayer({

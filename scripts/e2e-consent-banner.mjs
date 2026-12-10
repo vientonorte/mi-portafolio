@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, document, window, localStorage, fetch, Buffer, URL, PerformanceObserver */
+/* global process, console, document, window, localStorage, fetch, URL, PerformanceObserver */
 /**
  * E2E Consent Mode v2 + banner (TL 4-dic). Sobre el build local. Nunca contra producción.
  *   node scripts/e2e-consent-banner.mjs [baseUrl]
@@ -34,15 +34,11 @@ async function launch(extraArgs = []) {
   }
 }
 
+// A7 · axe-core 4.10.3 (MPL-2.0) versionado en scripts/vendor/: no se baja de jsdelivr en cada corrida.
 async function ensureAxe() {
-  const dest = join(process.cwd(), 'scripts/vendor/axe.min.js');
-  if (existsSync(dest)) return dest;
-  mkdirSync(join(process.cwd(), 'scripts/vendor'), { recursive: true });
-  const url = 'https://cdn.jsdelivr.net/npm/axe-core@4.10.3/axe.min.js';
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`No pude bajar axe-core: ${res.status}`);
-  writeFileSync(dest, Buffer.from(await res.arrayBuffer()));
-  return dest;
+  const vendored = join(process.cwd(), 'scripts/vendor/axe.min.js');
+  if (existsSync(vendored)) return vendored;
+  throw new Error('Falta scripts/vendor/axe.min.js (axe-core 4.10.3 versionado).');
 }
 
 async function openPage(browser, { width, height, extra = {} }) {

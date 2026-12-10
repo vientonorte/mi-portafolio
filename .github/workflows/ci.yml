@@ -270,7 +270,7 @@ jobs:
           git worktree add --detach .main-base "$BASE_SHA"
           ln -s "$PWD/node_modules" .main-base/node_modules
           (cd .main-base && npm run build)
-          npx serve .main-base/dist -l 4174 &
+          npx --yes serve@14.2.8 .main-base/dist -l 4174 &
           BASE_READY=0
           for i in {1..30}; do
             if curl -fsS http://127.0.0.1:4174/ > /dev/null; then
@@ -288,7 +288,7 @@ jobs:
         run: |
           mkdir -p preview-root
           cp -R dist/. preview-root/
-          npx serve preview-root -l 4173 &
+          npx --yes serve@14.2.8 preview-root -l 4173 &
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
 
@@ -359,7 +359,7 @@ jobs:
         run: npm install -g pa11y pa11y-runner-axe
       - name: Servir y escanear
         run: |
-          npx serve dist -p 4444 &
+          npx --yes serve@14.2.8 dist -p 4444 &
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
 

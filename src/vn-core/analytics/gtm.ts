@@ -21,10 +21,27 @@ declare global {
  * initGTM('GTM-ABC1234');
  */
 /**
+ * A5 (Hackdr) · gate interno de consentimiento, defensa en profundidad: aunque alguien llame a
+ * initGTM / initGA4 / initGoogleAdsTag / fireAdsConversion directo, sin aceptación guardada no hacen nada.
+ * Lee `vn-consent-v1` (mismo criterio que isConsentGranted en lib/consent.ts; no se importa para no
+ * crear un ciclo, porque consent.ts importa initGTM).
+ */
+function analyticsConsentGranted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const c = JSON.parse(window.localStorage.getItem('vn-consent-v1') || 'null');
+    return Boolean(c && c.version === 1 && c.analytics === true && c.ads === true);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Inyecta gtag.js para GA4. Los page_view se envían manualmente (HashRouter).
  */
 export function initGA4(ga4Id: string): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) return; // A5
   if (document.querySelector(`script[data-ga4-id="${ga4Id}"]`)) return;
 
   window.dataLayer = window.dataLayer ?? [];
@@ -58,6 +75,7 @@ export function initGA4(ga4Id: string): void {
  */
 export function initGoogleAdsTag(conversionId: string): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) return; // A5
   // Extraer solo la parte AW-XXXXXXXXXX (sin el sufijo /label)
   const accountId = conversionId.split('/')[0];
   if (!accountId.startsWith('AW-')) return;
@@ -111,12 +129,14 @@ export function fireAdsConversion(
   params?: Record<string, unknown>
 ): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) return; // A5
   if (typeof window.gtag !== 'function') return;
   window.gtag('event', 'conversion', { send_to: sendTo, ...params });
 }
 
 export function initGTM(gtmId: string): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) return; // A5
   if (document.querySelector(`script[data-gtm-id="${gtmId}"]`)) return; // ya inicializado
 
   // Inicializar dataLayer

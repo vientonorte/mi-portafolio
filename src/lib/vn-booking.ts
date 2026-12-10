@@ -57,7 +57,8 @@ export async function recordBookingIntent(params: {
     // Solo tras la respuesta OK del Worker para no inflar métricas con
     // fallas de red, 429 del rate limit o rechazos.
     const adsConversionId = import.meta.env.VITE_GOOGLE_ADS_CONVERSION_ID;
-    if (adsConversionId) {
+    // A5 · conversión Ads solo con aceptación en el aviso de cookies.
+    if (adsConversionId && isConsentGranted()) {
       fireAdsConversion(adsConversionId);
     }
     params.onConfirmed?.();
