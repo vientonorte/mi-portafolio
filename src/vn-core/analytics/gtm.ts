@@ -29,7 +29,9 @@ declare global {
 function analyticsConsentGranted(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    const c = JSON.parse(window.localStorage.getItem('vn-consent-v1') || 'null');
+    // `localStorage` global (igual que readConsent en lib/consent.ts): si un test reemplaza
+    // `window` por un stub sin localStorage, ambos criterios siguen leyendo el mismo guardado.
+    const c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
     return Boolean(c && c.version === 1 && c.analytics === true && c.ads === true);
   } catch {
     return false;
@@ -184,8 +186,37 @@ export function initGTM(gtmId: string): void {
  * @example
  * pushDataLayer({ event: 'dashfin_import_csv_success', value: 42 });
  */
+/** N1 · último `page_view` pedido antes de aceptar; se emite una sola vez al aceptar. */
+let pendingPageView: Record<string, unknown> | null = null;
+
+/**
+ * N1 (Hackdr) · mismo criterio de consentimiento que las funciones de carga (A5): sin aceptación
+ * guardada no se encola nada en el dataLayer. Un `page_view` previo a la aceptación se guarda y
+ * se emite al aceptar (ver flushPendingPageView).
+ */
 export function pushDataLayer(data: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) {
+    if (data.event === 'page_view') pendingPageView = data;
+    return;
+  }
   window.dataLayer = window.dataLayer ?? [];
   window.dataLayer.push(data);
+}
+
+/**
+ * N1 · criterio de consentimiento para los `gtag('event', …)` directos (el stub inline de gtag
+ * también empuja al dataLayer, así que deben pasar por el mismo gate).
+ */
+export function canPushAnalytics(): boolean {
+  return analyticsConsentGranted();
+}
+
+/** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
+export function flushPendingPageView(): void {
+  if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;
+  const pv = pendingPageView;
+  pendingPageView = null;
+  window.dataLayer = window.dataLayer ?? [];
+  window.dataLayer.push(pv);
 }

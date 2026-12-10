@@ -8,7 +8,7 @@
  */
 
 import type { AnalyticsConfig, VNEvent, VNResult } from './types';
-import { pushDataLayer } from './gtm';
+import { canPushAnalytics, pushDataLayer } from './gtm';
 
 declare global {
   interface Window {
@@ -85,8 +85,8 @@ export class VNTracker {
     // GTM dataLayer
     pushDataLayer(data);
 
-    // GA4 gtag (si está disponible)
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    // GA4 gtag (si está disponible). N1 · el stub inline de gtag empuja al dataLayer: mismo gate.
+    if (canPushAnalytics() && typeof window !== 'undefined' && typeof window.gtag === 'function') {
       window.gtag('event', eventName, {
         vn_project: this.config.project,
         ...event.properties,
@@ -124,7 +124,8 @@ export class VNTracker {
 
     pushDataLayer(data);
 
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    // N1 · sin aceptación no se emite por gtag (el page_view queda pendiente en pushDataLayer).
+    if (canPushAnalytics() && typeof window !== 'undefined' && typeof window.gtag === 'function') {
       window.gtag('event', 'page_view', {
         page_path: path,
         page_title: title,

@@ -11,6 +11,7 @@ import {
   openConsentPreferences,
   rejectConsent,
   takeConsentReturnFocus,
+  installCrossTabConsentSync,
 } from "../../lib/consent";
 import { cn } from "../../lib/utils";
 
@@ -118,6 +119,7 @@ export function CookieConsentBanner({ locale = "es" }: { locale?: ConsentLocale 
       setReopened(true);
     };
     window.addEventListener(CONSENT_OPEN_EVENT, onOpen);
+    installCrossTabConsentSync(); // N3 · revocar en otra pestaña → consent update denied aquí
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, onOpen);
   }, []);
 

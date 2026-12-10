@@ -151,7 +151,7 @@ describe("/privacidad/ · medición y oposición", () => {
 /** PO 10-dic · A1 y A2 (textos exactos). */
 const TRANSFER_ES = "Esos datos se transfieren a Estados Unidos, a través de Google como proveedor de medición.";
 const TRANSFER_EN = "That data is transferred to the United States, through Google as our measurement provider.";
-const ARTICLE_CITE = /art(s|ículos?)?\.?\s*\d/i;
+const ARTICLE_CITE = /\bart(s|ículos?)?\.?\s*\d/i;
 
 describe("PO 10-dic · A1 base legal de la medición y A2 país de la transferencia", () => {
   it("la fila de medición dice «Consentimiento» / \"Consent\"", () => {

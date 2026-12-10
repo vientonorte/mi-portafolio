@@ -3,7 +3,7 @@
  * Sin PII. Al worker solo viaja un booleano, `consent_analytics` (= isConsentGranted()), para que
  * no mande Measurement Protocol sin aceptación (PO 9-dic). GTM solo carga si hay aceptación.
  */
-import { initGTM } from "../vn-core/analytics/gtm";
+import { flushPendingPageView, initGTM } from "../vn-core/analytics/gtm";
 
 export const CONSENT_STORAGE_KEY = "vn-consent-v1";
 /** Atributo en <html>, puesto por el script inline si no hay elección completa. */
@@ -137,6 +137,7 @@ export function clearGoogleCookies(): void {
 export function acceptConsent(): ConsentChoice {
   const choice = writeConsent(true);
   applyConsentUpdate(true);
+  flushPendingPageView(); // N1 · page_view de la página actual, ahora que hay aceptación
   emitConsentChange(choice);
   return choice;
 }
@@ -159,6 +160,32 @@ export function onConsentChange(cb: (choice: ConsentChoice | null) => void): () 
   const handler = () => cb(readConsent());
   window.addEventListener(CHANGE_EVENT, handler);
   return () => window.removeEventListener(CHANGE_EVENT, handler);
+}
+
+let crossTabInstalled = false;
+
+/**
+ * N3 (Hackdr) · si otra pestaña cambia `vn-consent-v1` (evento `storage`), esta pestaña aplica
+ * `consent update denied` (o granted) según lo guardado, borra las cookies de Google al revocar
+ * y avisa a sus suscriptores (aviso, carga de GTM). Si la otra pestaña aceptó, emite el
+ * page_view pendiente (N1). Se instala una sola vez por pestaña.
+ */
+export function installCrossTabConsentSync(): void {
+  if (typeof window === "undefined" || crossTabInstalled) return;
+  crossTabInstalled = true;
+  window.addEventListener("storage", (e: StorageEvent) => {
+    if (e.key !== null && e.key !== CONSENT_STORAGE_KEY) return;
+    try {
+      if (e.storageArea && e.storageArea !== window.localStorage) return;
+    } catch {
+      /* storage bloqueado: se sigue con lo que se pueda leer */
+    }
+    const granted = isConsentGranted();
+    applyConsentUpdate(granted);
+    if (granted) flushPendingPageView();
+    else clearGoogleCookies();
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: readConsent() }));
+  });
 }
 
 let returnFocusTo: HTMLElement | null = null;
@@ -189,7 +216,9 @@ export function bootGtmIfGranted(
   gtmId: string | undefined,
   loadGtm: (id: string) => void = initGTM,
 ): () => void {
-  if (!gtmId || typeof window === "undefined") return () => {};
+  if (typeof window === "undefined") return () => {};
+  installCrossTabConsentSync(); // N3
+  if (!gtmId) return () => {};
   const start = () => {
     if (isConsentGranted()) loadGtm(gtmId);
   };

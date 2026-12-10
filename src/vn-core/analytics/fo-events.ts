@@ -12,7 +12,7 @@
  * DIP: implementación en vn-core; lib/analytics.ts es adapter.
  */
 
-import { pushDataLayer } from "./gtm";
+import { canPushAnalytics, pushDataLayer } from "./gtm";
 import { isConsentGranted } from "../../lib/consent";
 
 /**
@@ -208,6 +208,7 @@ export const trackPageView = (path: string, title?: string) => {
     page_path: path,
     page_title,
   });
+  if (!canPushAnalytics()) return; // N1 · el page_view queda pendiente y se emite al aceptar
   if (typeof window.gtag === "function") {
     window.gtag("event", "page_view", {
       page_path: path,
