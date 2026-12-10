@@ -19,7 +19,7 @@ const Privacy = () => {
   const t = useTranslation(language);
   const p = t.privacyPage;
   const rightsMailto = `mailto:${SITE_CONTACT.email}?subject=${encodeURIComponent(
-    language === "es" ? "Derechos ARSOPL · privacidad" : "ARSOPL rights · privacy"
+    language === "es" ? "Derechos · privacidad" : "Rights · privacy"
   )}`;
 
   return (

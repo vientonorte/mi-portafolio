@@ -16,7 +16,7 @@ const APP_PRIVACY = "https://vientonorte.io/s/polijuego-privacy/";
  * #/privacy redirige a esta página.
  */
 export function PrivacidadPage() {
-  const rightsMailto = `mailto:${SITE_CONTACT.email}?subject=${encodeURIComponent("Derechos ARSOPL · privacidad")}`;
+  const rightsMailto = `mailto:${SITE_CONTACT.email}?subject=${encodeURIComponent("Derechos · privacidad")}`;
   return (
     <>
       <a href="#main" className="skip-link">

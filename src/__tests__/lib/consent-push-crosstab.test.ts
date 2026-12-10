@@ -72,6 +72,26 @@ describe("N1 · pushDataLayer y page_view pasan por el gate de consentimiento", 
     expect(pv.page_path).toBe("/servicios/");
   });
 
+  it("D1 · rechaza y luego acepta desde «Preferencias» en la misma carga: 0 page_views", () => {
+    setChoice(null);
+    trackPageView("/servicios/", "Servicios");
+    rejectConsent();
+    acceptConsent(); // reabierto desde «Preferencias de cookies»
+    expect(events().filter((e) => e === "page_view")).toHaveLength(0);
+  });
+
+  it("D1 · rechazo en otra pestaña y luego aceptar aquí: 0 page_views", () => {
+    bootGtmIfGranted("GTM-TESTTEST", () => {});
+    setChoice(null);
+    trackPageView("/servicios/", "Servicios");
+    setChoice(false);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: KEY, newValue: null, storageArea: window.localStorage }),
+    );
+    acceptConsent();
+    expect(events().filter((e) => e === "page_view")).toHaveLength(0);
+  });
+
   it("rechaza durante la sesión: el page_view pendiente no se emite", () => {
     setChoice(null);
     trackPageView("/servicios/", "Servicios");

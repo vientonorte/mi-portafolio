@@ -212,6 +212,14 @@ export function canPushAnalytics(): boolean {
   return analyticsConsentGranted();
 }
 
+/**
+ * D1 (Hackdr) · al rechazar se descarta el `page_view` guardado: un rechazo seguido de una
+ * aceptación (p. ej. desde «Preferencias de cookies») no debe emitir un page_view anterior.
+ */
+export function clearPendingPageView(): void {
+  pendingPageView = null;
+}
+
 /** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
 export function flushPendingPageView(): void {
   if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;

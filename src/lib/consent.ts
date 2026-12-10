@@ -3,7 +3,7 @@
  * Sin PII. Al worker solo viaja un booleano, `consent_analytics` (= isConsentGranted()), para que
  * no mande Measurement Protocol sin aceptación (PO 9-dic). GTM solo carga si hay aceptación.
  */
-import { flushPendingPageView, initGTM } from "../vn-core/analytics/gtm";
+import { clearPendingPageView, flushPendingPageView, initGTM } from "../vn-core/analytics/gtm";
 
 export const CONSENT_STORAGE_KEY = "vn-consent-v1";
 /** Atributo en <html>, puesto por el script inline si no hay elección completa. */
@@ -145,6 +145,7 @@ export function acceptConsent(): ConsentChoice {
 export function rejectConsent(): ConsentChoice {
   const choice = writeConsent(false);
   applyConsentUpdate(false);
+  clearPendingPageView(); // D1 · el page_view guardado antes de rechazar se descarta
   clearGoogleCookies();
   emitConsentChange(choice);
   return choice;
@@ -183,7 +184,10 @@ export function installCrossTabConsentSync(): void {
     const granted = isConsentGranted();
     applyConsentUpdate(granted);
     if (granted) flushPendingPageView();
-    else clearGoogleCookies();
+    else {
+      clearPendingPageView(); // D1 · rechazo en otra pestaña
+      clearGoogleCookies();
+    }
     window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: readConsent() }));
   });
 }

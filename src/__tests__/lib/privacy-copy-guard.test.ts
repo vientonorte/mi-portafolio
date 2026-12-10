@@ -217,6 +217,14 @@ describe("PO 10-dic · N4 retención de medición, plazo de respuesta y nombre d
   });
 });
 
+function decodeURIComponentSafe(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text.replace(/%20/gi, " ");
+  }
+}
+
 /** PO 10-dic (final) · sin «ARSOPL» y retención de la fila de contacto sin cifra. */
 const CONTACT_KEEP_ES = "El tiempo necesario para responder tu consulta, salvo obligación legal.";
 const CONTACT_KEEP_EN = "As long as needed to answer your inquiry, unless legally required.";
@@ -230,6 +238,19 @@ describe("PO 10-dic (final) · título de derechos sin ARSOPL y fila de contacto
   it("el copy de /privacidad/ no dice «ARSOPL»", () => {
     expect(JSON.stringify(privacyPage)).not.toMatch(/ARSOPL/i);
     expect(JSON.stringify(privacyPageEn)).not.toMatch(/ARSOPL/i);
+  });
+
+  it("D4 · los asuntos de mailto de /privacidad/ y las páginas de privacidad no dicen «ARSOPL»", () => {
+    const root = process.cwd();
+    const files = [
+      join(root, "src/privacidad/PrivacidadPage.tsx"),
+      join(root, "src/pages/Privacy.tsx"),
+      ...walk(join(root, "src/privacidad")),
+      ...walk(join(root, "privacidad")),
+    ];
+    // también detecta la forma codificada del asunto (Derechos%20ARSOPL)
+    const hits = files.filter((f) => existsSync(f) && /ARSOPL/i.test(decodeURIComponentSafe(readFileSync(f, "utf8"))));
+    expect(hits, hits.join("\n")).toEqual([]);
   });
 
   it("la retención de la fila de contacto es el texto de PO (ES y EN)", () => {
