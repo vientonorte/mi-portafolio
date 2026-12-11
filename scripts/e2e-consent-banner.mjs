@@ -545,6 +545,19 @@ async function main() {
         const mp = await mctx.newPage();
         await mp.goto(`${MAIN_BASE}/`, { waitUntil: 'load', timeout: 45000 });
         await mp.waitForTimeout(800);
+        // Desde #421 main ya trae el aviso: si la base lo muestra (pendiente), elegir «Rechazar» igual que en
+        // la página bajo prueba y esperar a que desaparezca, para comparar ambos lados tras elegir.
+        // Si la base no tiene aviso (main anterior a #421), se mide tal cual.
+        const mainBanner = mp.locator('[data-consent-banner]');
+        const mainReject = mainBanner.getByRole('button', { name: 'Rechazar' });
+        const mainShowsBanner =
+          (await mp.evaluate(() => document.documentElement.hasAttribute('data-consent-pending'))) ||
+          (await mainReject.isVisible().catch(() => false));
+        if (mainShowsBanner && (await mainReject.isVisible().catch(() => false))) {
+          await mainReject.click();
+          await mainBanner.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+          await mp.waitForTimeout(500);
+        }
         const mainGeo = await heroGeometry(mp);
         record(`${tag} tras elegir: la home tiene la misma geometría del hero que main`, JSON.stringify(after) === JSON.stringify(mainGeo), `pr=${JSON.stringify(after)} main=${JSON.stringify(mainGeo)}`);
         await mctx.close();
