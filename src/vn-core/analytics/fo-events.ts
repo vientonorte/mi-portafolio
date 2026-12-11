@@ -13,6 +13,7 @@
  */
 
 import { canPushAnalytics, pushDataLayer } from "./gtm";
+import { currentPageLocation, sanitizePagePath } from "./url-sanitize";
 import { isConsentGranted } from "../../lib/consent";
 
 /**
@@ -203,16 +204,21 @@ export const analytics = {
 export const trackPageView = (path: string, title?: string) => {
   if (typeof window === "undefined") return;
   const page_title = title ?? document.title;
+  // Sprint 3 (MM-73) · helper compartido: sin PII en page_path / page_location.
+  const page_path = sanitizePagePath(path);
+  const page_location = currentPageLocation();
   pushDataLayer({
     event: "page_view",
-    page_path: path,
+    page_path,
     page_title,
+    ...(page_location ? { page_location } : {}),
   });
   if (!canPushAnalytics()) return; // N1 · el page_view queda pendiente y se emite al aceptar
   if (typeof window.gtag === "function") {
     window.gtag("event", "page_view", {
-      page_path: path,
+      page_path,
       page_title,
+      ...(page_location ? { page_location } : {}),
     });
   }
 };

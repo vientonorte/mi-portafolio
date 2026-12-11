@@ -9,6 +9,7 @@
 
 import type { AnalyticsConfig, VNEvent, VNResult } from './types';
 import { canPushAnalytics, pushDataLayer } from './gtm';
+import { currentPageLocation, sanitizePagePath } from './url-sanitize';
 
 declare global {
   interface Window {
@@ -104,16 +105,15 @@ export class VNTracker {
    * tracker.page('/dashboard', 'Dashboard — DashFin');
    */
   page(path: string, title: string): void {
-    // Incluir la URL completa para que GA4 preserve los parámetros UTM
-    // que vienen en el query string (p.ej. ?utm_source=google&utm_medium=cpc).
-    // Sin `page_location`, HashRouter descarta el search y la sesión pierde
-    // la atribución de campaña de Google Ads.
-    const pageLocation =
-      typeof window !== 'undefined' ? window.location.href : undefined;
+    // Sprint 3 (MM-73) · `page_location` sigue llevando la URL (HashRouter descarta el search y la
+    // sesión perdería la atribución de Google Ads), pero pasa por el helper compartido: solo
+    // utm_* / gclid / gbraid / wbraid; el resto de la query (PII) y el fragmento no-ruta se eliminan.
+    const pageLocation = currentPageLocation();
+    const safePath = sanitizePagePath(path);
 
     const data: Record<string, unknown> = {
       event: 'page_view',
-      page_path: path,
+      page_path: safePath,
       page_title: title,
       vn_project: this.config.project,
     };
@@ -127,7 +127,7 @@ export class VNTracker {
     // N1 · sin aceptación no se emite por gtag (el page_view queda pendiente en pushDataLayer).
     if (canPushAnalytics() && typeof window !== 'undefined' && typeof window.gtag === 'function') {
       window.gtag('event', 'page_view', {
-        page_path: path,
+        page_path: safePath,
         page_title: title,
         ...(pageLocation ? { page_location: pageLocation } : {}),
       });

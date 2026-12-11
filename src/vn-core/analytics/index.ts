@@ -7,3 +7,10 @@ export { initGTM, pushDataLayer } from './gtm';
 export { AnalyticsProvider, useAnalytics } from './react';
 export { analyticsConfig } from './config';
 export { trackEvent, analytics, trackPageView } from './fo-events';
+export {
+  ALLOWED_QUERY_PARAMS,
+  currentPageLocation,
+  sanitizePageLocation,
+  sanitizePagePath,
+  sanitizeQuery,
+} from './url-sanitize';

@@ -4,6 +4,7 @@
  */
 
 import { isAnalyticsHost } from './host-guard';
+import { currentPageLocation, sanitizeAnalyticsUrlFields } from './url-sanitize';
 
 declare global {
   interface Window {
@@ -58,8 +59,8 @@ export function initGA4(ga4Id: string): void {
   window.gtag('js', new Date());
   window.gtag('config', ga4Id, {
     send_page_view: false,
-    // Incluir la URL completa para preservar parámetros UTM en la sesión inicial
-    page_location: typeof location !== 'undefined' ? location.href : undefined,
+    // Preserva utm_* / gclid / gbraid / wbraid en la sesión inicial; sin el resto de la query (PII).
+    page_location: currentPageLocation(),
   });
 
   const script = document.createElement('script');
@@ -198,12 +199,15 @@ let pendingPageView: Record<string, unknown> | null = null;
  */
 export function pushDataLayer(data: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  // Sprint 3 (MM-73) · último control: aunque un llamador pase una URL cruda, sale saneada
+  // (idempotente). También cubre el page_view pendiente que se emite al aceptar.
+  const safe = sanitizeAnalyticsUrlFields(data);
   if (!analyticsConsentGranted()) {
-    if (data.event === 'page_view') pendingPageView = data;
+    if (safe.event === 'page_view') pendingPageView = safe;
     return;
   }
   window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push(data);
+  window.dataLayer.push(safe);
 }
 
 /**
@@ -225,7 +229,7 @@ export function clearPendingPageView(): void {
 /** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
 export function flushPendingPageView(): void {
   if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;
-  const pv = pendingPageView;
+  const pv = sanitizeAnalyticsUrlFields(pendingPageView); // Sprint 3: idempotente, defensa en profundidad
   pendingPageView = null;
   window.dataLayer = window.dataLayer ?? [];
   window.dataLayer.push(pv);
