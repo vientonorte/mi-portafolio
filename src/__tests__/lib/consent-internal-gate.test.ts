@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireAdsConversion, initGA4, initGoogleAdsTag, initGTM } from "@/vn-core/analytics/gtm";
 import { trackEvent } from "@/vn-core/analytics/fo-events";
 
 /**
  * A5 (Hackdr, delta #421) · gate interno de consentimiento: initGTM, initGA4, initGoogleAdsTag,
  * fireAdsConversion y trackEvent no hacen nada sin aceptación guardada en `vn-consent-v1`.
+ * Tras #432 las init* solo corren en hosts públicos (`isAnalyticsHost()`); el test simula
+ * vientonorte.io para que el gate de consentimiento sea lo único que decide (si no, pasarían en vacío).
  */
 const KEY = "vn-consent-v1";
 const setChoice = (granted: boolean | null) => {
@@ -15,12 +17,16 @@ const googleScripts = () =>
   document.querySelectorAll('script[data-gtm-id], script[data-ga4-id], meta[data-aw-id], script[src*="googletagmanager.com"]').length;
 
 beforeEach(() => {
+  vi.stubGlobal("location", { ...window.location, hostname: "vientonorte.io", href: "https://vientonorte.io/" });
   localStorage.clear();
   document.head.innerHTML = "";
   window.dataLayer = [];
   delete (window as unknown as { gtag?: unknown }).gtag;
 });
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe("A5 · gate interno de consentimiento en las funciones de carga y eventos", () => {
   for (const [label, choice] of [["sin elección", null], ["rechazado", false]] as const) {

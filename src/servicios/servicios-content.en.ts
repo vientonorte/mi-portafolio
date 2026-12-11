@@ -127,8 +127,6 @@ export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   skipLink: "Skip to main content",
   optionsHeading: "Three ways to start",
   optionsLead: "Launch your website, start at no cost by reviewing one flow, or let's talk about a tailored project.",
-  logosHeading: "Rö's experience",
-  logosNote: "Companies where Rö worked before Viento Norte. They are not Viento Norte clients.",
   contactHeading: "Tell us what you need",
   contactLead: "No commitment.",
   emailLead: "Prefer email? Write to us at",

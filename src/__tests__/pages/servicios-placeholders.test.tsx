@@ -123,9 +123,9 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     ]);
   });
 
-  it("section order: hero → logos (bajo el pliegue, PO 4-dic) → opciones → casos-vn → conceptos → contacto", () => {
+  it("section order: hero → opciones → casos-vn → conceptos → contacto (sin «Experiencia de Rö», Rö 11-dic)", () => {
     const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "opciones", "experiencias", "contacto"]);
   });
 
   it("built dist (if present, base '/') has no placeholders", () => {
@@ -165,14 +165,13 @@ describe("/servicios/ v2 — prerender base '/qa/' (QA)", () => {
     expect(html).not.toContain("Imagen pendiente de exportar");
   });
 
-  it("experience strip right below the hero, casos before cómo trabajamos", () => {
+  it("opciones right below the hero, casos before cómo trabajamos", () => {
     const { doc } = renderQa();
     const sections = [...doc.querySelectorAll("main > section")];
     expect(sections[0].id).toBe("inicio");
-    expect(sections[1].id).toBe("servicios-logos");
-    expect(sections[2].id).toBe("opciones");
+    expect(sections[1].id).toBe("opciones");
     const ids = sections.map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "opciones", "experiencias", "contacto"]);
     const cards = [...doc.querySelectorAll("[data-card]")];
     // Los placeholders viajan con su tarjeta (id), no con la posición
     expect(cards.map((c) => c.getAttribute("data-card"))).toEqual(["web-pymes", "revision-gratis", "consultoria-ux"]);

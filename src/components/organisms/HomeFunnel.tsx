@@ -9,7 +9,7 @@ import { serviciosHref } from "../../lib/servicios-links";
 import { sitePrivacyHref } from "../../lib/site-nav";
 import { staticHref } from "../../lib/static-locale";
 import { scrollToSection } from "../../lib/scroll-to-section";
-import { LogoWall, SECTION_TITLE_CLASS } from "../marketing";
+import { SECTION_TITLE_CLASS } from "../marketing";
 import { PRIMARY_CTA_CLASS, SERVICIOS_CARDS, WEB_PYMES_DELIVERY, type ServicioCard } from "../../servicios/servicios-content";
 import { SERVICIOS_CARDS_EN, WEB_PYMES_DELIVERY_EN } from "../../servicios/servicios-content.en";
 import { CONSULTING_PACKAGES } from "../../data/vientonorte-consulting";
@@ -23,13 +23,13 @@ import {
 
 /**
  * Home v2 (PO 4-dic): cada bloque responde una pregunta.
- *   hero (HomeMarketing) → 1·2·3 pasos → tres formas de partir → casos → experiencia de Rö → CTA final.
+ *   hero (HomeMarketing) → 1·2·3 pasos → tres formas de partir → casos → CTA final. Sin «Experiencia de Rö» (Rö 11-dic).
  * Sin cifras nuevas: plazos y precios se importan de su fuente publicada
  *   - Diagnóstico: CONSULTING_PACKAGES «radar».duration (5–7 días hábiles)
  *   - Propuesta: sin plazo publicado → la línea no trae plazo
  *   - Entrega: WEB_PYMES_DELIVERY (servicios-content, la misma de la tarjeta de /servicios/)
  *   - Precios: SERVICIOS_CARDS / SERVICIOS_CARDS_EN (misma fuente que /servicios/)
- * Casos: nosotrosCasos() (canon: Maraña, Pareti, Teatro Di Popolo). Experiencia de Rö: LogoWall.
+ * Casos: nosotrosCasos() (canon: Maraña, Pareti, Teatro Di Popolo).
  * Ilustraciones: no hay ilustraciones de pasos en el DS VN de Figma → ícono del DS en círculo
  * naranja #FF931E (decorativo, aria-hidden).
  */
@@ -63,8 +63,6 @@ const COPY = {
     casesLead: "Trabajos de Viento Norte con nombre.",
     caseCta: "Ver caso",
     newTab: "(se abre en otra pestaña)",
-    proofHeading: "Experiencia de Rö",
-    proofNote: "Empresas donde Rö trabajó antes de Viento Norte. No son clientes de Viento Norte.",
     finalHeading: "¿Partimos por el diagnóstico?",
     cta: "Pide tu diagnóstico",
     finalNote: `${CONTACT_RESPONSE_SLA}. Sin compromiso: solo pedimos nombre, correo y tu mensaje.`,
@@ -93,8 +91,6 @@ const COPY = {
     casesLead: "Named Viento Norte work.",
     caseCta: "See case",
     newTab: "(opens in a new tab)",
-    proofHeading: "Rö's experience",
-    proofNote: "Companies where Rö worked before Viento Norte. They are not Viento Norte clients.",
     finalHeading: "Shall we start with the diagnosis?",
     cta: "Request your diagnosis",
     finalNote: `${CONTACT_RESPONSE_SLA_EN}. No commitment: we only ask for your name, email and message.`,
@@ -298,11 +294,6 @@ export function HomeCases() {
       </div>
     </section>
   );
-}
-
-export function HomeProof() {
-  const copy = COPY[useLang()];
-  return <LogoWall id="home-logos" heading={copy.proofHeading} note={copy.proofNote} className="border-t border-border/40" />;
 }
 
 /** CTA final (mismo botón que el hero), justo antes del formulario #contacto. */

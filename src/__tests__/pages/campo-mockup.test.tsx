@@ -119,4 +119,29 @@ describe("CampoMockup (teléfono en HTML/CSS)", () => {
       expect(doc.querySelector("#inicio [data-campo-phone]")).toBeNull();
     }
   });
+
+  it("el texto del pie y las 5 secciones coinciden con las pestañas del teléfono; «Versión local» sin «gratis»/«free»/«sin cobro»", () => {
+    for (const locale of ["es", "en"] as const) {
+      const doc = new DOMParser().parseFromString(`<body>${render({ locale })}</body>`, "text/html");
+      const sec = doc.querySelector("#asi-se-ve")!;
+      const names = [...sec.querySelectorAll("[data-campo-sections] li strong")].map((n) => n.textContent);
+      expect(names).toEqual([...CAMPO_MOCKUP_COPY[locale].tabs]);
+      // las 5 llevan descripción, también Evidencias/Evidence
+      for (const li of sec.querySelectorAll("[data-campo-sections] li")) {
+        expect(li.querySelector("span:last-child")!.textContent!.length, li.textContent!).toBeGreaterThan(20);
+      }
+      const evidence = sec.querySelector(`[data-campo-section="${CAMPO_MOCKUP_COPY[locale].tabs[3]}"]`)!;
+      expect(evidence.textContent).toContain(
+        locale === "es" ? "Los datos que reúnes en terreno, en un solo lugar." : "The data you collect in the field, in one place."
+      );
+      const local = sec.querySelector("[data-campo-local-version]")!.textContent!;
+      expect(local).toBe(
+        locale === "es"
+          ? "Versión local: funciona solo en tu dispositivo, sin personalización y con la privacidad configurada por defecto."
+          : "Local version: runs only on your device, without personalization, with default privacy settings."
+      );
+      expect(local).not.toMatch(/gratis|\bfree\b|sin cobro|no charge|sin costo/i);
+      expect(sec.textContent).not.toMatch(/\b(gratis|free)\b|sin cobro|no charge/i);
+    }
+  });
 });
