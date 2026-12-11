@@ -25,6 +25,23 @@ export function isAllowedOrigin(request, env) {
   return null;
 }
 
+/**
+ * H3 · Origin estricto para escrituras públicas sensibles (POST /api/leads).
+ * A diferencia de `isAllowedOrigin`: exige cabecera Origin (sin ella → null),
+ * no acepta cualquier localhost/127.0.0.1 y solo vale la lista exacta de
+ * `env.ALLOWED_ORIGIN`. Sin lista configurada → null (falla cerrado).
+ * Devuelve el origin permitido o null.
+ */
+export function strictAllowedOrigin(request, env) {
+  const origin = (request.headers.get('Origin') || '').trim();
+  if (!origin) return null;
+  const allowed = (env.ALLOWED_ORIGIN || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return allowed.includes(origin) ? origin : null;
+}
+
 export function json(data, status, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,

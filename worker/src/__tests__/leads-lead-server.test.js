@@ -8,6 +8,7 @@ import { SERVER_LEAD_EVENT, SERVER_LEAD_CHANNEL_AGENTS } from '../lib/ga4-mp.js'
  * como conversión de Ads (esa es solo `generate_lead` del dataLayer del form web).
  */
 const CORS = { 'Access-Control-Allow-Origin': '*' };
+const ALLOWED_ORIGIN = 'https://vientonorte.io'; // H3: /api/leads exige Origin de la lista
 const BODY = {
   name: 'Ana Prueba',
   email: 'ana@empresa.cl',
@@ -33,7 +34,7 @@ function makeKv() {
 const request = (body) =>
   new Request('https://contact.vientonorte.io/api/leads', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://vientonorte.io' },
     body: JSON.stringify(body),
   });
 
@@ -65,7 +66,7 @@ describe('handleCreateLead · evento Measurement Protocol (herramienta de agente
   });
 
   it('un envío válido manda exactamente 1 llamada MP con lead_server y channel agents_api', async () => {
-    const res = await handleCreateLead(request(BODY), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only' }, CORS);
+    const res = await handleCreateLead(request(BODY), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only', ALLOWED_ORIGIN }, CORS);
     expect(res.status).toBe(201);
     expect(mpCalls).toHaveLength(1);
     const names = mpCalls[0].body.events.map((e) => e.name);
@@ -75,7 +76,7 @@ describe('handleCreateLead · evento Measurement Protocol (herramienta de agente
   });
 
   it('conserva params de origen y no lleva PII (nombre, correo, teléfono ni mensaje)', async () => {
-    await handleCreateLead(request(BODY), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only' }, CORS);
+    await handleCreateLead(request(BODY), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only', ALLOWED_ORIGIN }, CORS);
     const [event] = mpCalls[0].body.events;
     expect(event.params).toMatchObject({
       lead_type: 'consulting',
@@ -89,13 +90,13 @@ describe('handleCreateLead · evento Measurement Protocol (herramienta de agente
 
   it('un 400 (sin consentimiento) no manda llamada MP', async () => {
     const { consent: _c, ...noConsent } = BODY;
-    const res = await handleCreateLead(request(noConsent), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only' }, CORS);
+    const res = await handleCreateLead(request(noConsent), { ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only', ALLOWED_ORIGIN }, CORS);
     expect(res.status).toBe(400);
     expect(mpCalls).toHaveLength(0);
   });
 
   it('sin GA4_MP_API_SECRET no manda ninguna llamada MP', async () => {
-    const res = await handleCreateLead(request(BODY), { ADMIN_KV: makeKv() }, CORS);
+    const res = await handleCreateLead(request(BODY), { ADMIN_KV: makeKv(), ALLOWED_ORIGIN }, CORS);
     expect(res.status).toBe(201);
     expect(mpCalls).toHaveLength(0);
   });

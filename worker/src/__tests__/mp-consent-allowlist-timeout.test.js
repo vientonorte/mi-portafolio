@@ -31,11 +31,16 @@ function makeKv() {
     }),
   };
 }
-const env = (extra = {}) => ({ ADMIN_KV: makeKv(), GA4_MP_API_SECRET: 'test-only', ...extra });
+const env = (extra = {}) => ({
+  ADMIN_KV: makeKv(),
+  GA4_MP_API_SECRET: 'test-only',
+  ALLOWED_ORIGIN: 'https://vientonorte.io', // H3: /api/leads exige Origin de la lista
+  ...extra,
+});
 const req = (path, body) =>
   new Request(`https://contact.vientonorte.io${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Origin: 'https://vientonorte.io' },
     body: JSON.stringify(body),
   });
 
