@@ -1,0 +1,140 @@
+name: QA report
+
+# Sprint 5 · reporte de QA automático en cada PR (un único comentario `<!-- vn-qa-report -->`, actualizado).
+# Seguridad:
+#  - `pull_request` (NUNCA `pull_request_target`): el código del PR corre sin secretos de escritura.
+#  - Permisos mínimos y separados: el job que ejecuta el código del PR solo lee; el que comenta solo tiene
+#    `pull-requests: write` y no ejecuta el build.
+#  - Ningún texto del PR (título, cuerpo, rama, autor) se interpola en shell; el reporte lo arma Node con
+#    resultados de nuestros scripts.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: QA automático (links · axe sitemap · capturas)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # Sin IDs de medición (criterio Sprint 5): solo el job «consent» de CI usa un id de prueba.
+      VITE_GA_MEASUREMENT_ID: ""
+      VITE_GTM_ID: ""
+      QA_RESULTS_DIR: qa-results
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://npm.pkg.github.com
+          scope: '@vientonorte'
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.VN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+      - run: npm run sync:images
+      - run: npm run build
+      - name: Versión de Playwright (lockfile)
+        id: pw
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
+      - name: Caché navegadores Playwright
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}-chromium-qa-report-v1
+      - name: Instalar Chromium (Playwright)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        run: npx playwright install --with-deps chromium
+      - name: Deps del sistema (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        timeout-minutes: 10
+        run: npx playwright install-deps chromium
+
+      - name: Enlaces internos rotos (dist)
+        id: links
+        continue-on-error: true
+        run: node scripts/qa-links.mjs dist
+
+      - name: axe (axe-core 4.10.3 vendored) en todas las rutas del sitemap + capturas 1280/390
+        id: browser
+        continue-on-error: true
+        run: |
+          mkdir -p preview-root
+          cp -R dist/. preview-root/
+          npx --yes serve@14.2.8 preview-root -l 4173 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID" EXIT
+          READY=0
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "Preview server did not become reachable." >&2
+            exit 1
+          fi
+          FAIL=0
+          node scripts/qa-axe-sitemap.mjs http://127.0.0.1:4173 || FAIL=1
+          node scripts/qa-visual.mjs http://127.0.0.1:4173 qa-visual || FAIL=1
+          exit $FAIL
+
+      - name: Capturas (artifact 7 días, sin storage público)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-visual
+          path: qa-visual/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Resultados para el reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-results
+          path: qa-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Estado final
+        if: steps.links.outcome == 'failure' || steps.browser.outcome == 'failure'
+        run: |
+          echo "QA automático con fallas: revisa el comentario <!-- vn-qa-report --> y los logs." >&2
+          exit 1
+
+  report:
+    name: Comentario QA en el PR
+    needs: qa
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/qa/qa-report.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: qa-results
+          path: qa-results
+        continue-on-error: true
+      - name: Publicar / actualizar comentario único
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          QA_RESULTS_DIR: qa-results
+        run: node scripts/qa/qa-report.mjs

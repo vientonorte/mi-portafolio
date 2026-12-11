@@ -1,0 +1,84 @@
+name: Smoke live (solo lectura)
+
+# Sprint 5 · smoke post-deploy de prod (https://vientonorte.io/) y de /qa/, estrictamente de solo lectura:
+#  - solo GET (sitemap 200, qa-production.sh en prod, QA-SOURCE.txt en /qa/);
+#  - consentimiento en vivo con Google/Ads/Umami interceptado y ABORTADO tras registrar el intento (0 hits reales);
+#  - nunca envía formularios ni golpea /api/leads (cualquier POST o /api/leads se aborta y hace fallar el smoke).
+# Si falla, abre o actualiza UN issue deduplicado (marcador fijo en el título).
+on:
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages", "Deploy QA"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Qué probar"
+        type: choice
+        options: [prod, qa]
+        default: prod
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: smoke-live-${{ github.event.workflow_run.name || github.event.inputs.target || 'prod' }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET: ${{ (github.event.workflow_run.name == 'Deploy QA' && 'qa') || github.event.inputs.target || 'prod' }}
+    steps:
+      # Código de main (default branch): workflow_run y dispatch nunca ejecutan código de un PR.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://npm.pkg.github.com
+          scope: '@vientonorte'
+          cache: npm
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.VN_PACKAGES_TOKEN }}
+      - name: Instalar Chromium (Playwright)
+        timeout-minutes: 10
+        run: npx playwright install --with-deps chromium
+
+      - name: Validar destino
+        run: |
+          case "$TARGET" in prod|qa) echo "Destino: $TARGET" ;; *) echo "Destino inválido" >&2; exit 1 ;; esac
+
+      - name: qa-production.sh (prod, solo GET)
+        if: env.TARGET == 'prod'
+        run: BASE_URL=https://vientonorte.io bash scripts/qa-production.sh
+
+      - name: Sitemap 200 + consentimiento en vivo (red interceptada)
+        run: node scripts/qa-smoke-live.mjs "$TARGET"
+
+      - name: Abrir o actualizar issue único de falla
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          TITLE="[smoke-live] Falla en smoke post-deploy"
+          {
+            echo "<!-- vn-smoke-live -->"
+            echo "Smoke de solo lectura falló en **${TARGET}** ($(date -u +%Y-%m-%dT%H:%M:%SZ))."
+            echo ""
+            echo "- Corrida: ${RUN_URL}"
+            echo "- Sin envíos de formularios ni tráfico real a Google/Ads/Umami (todo interceptado)."
+          } > /tmp/smoke-body.md
+          NUM=$(gh issue list --state open --search "\"[smoke-live]\" in:title" --json number,title \
+            --jq "map(select(.title == \"${TITLE}\")) | .[0].number // empty")
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file /tmp/smoke-body.md
+          else
+            gh issue create --title "$TITLE" --body-file /tmp/smoke-body.md
+          fi

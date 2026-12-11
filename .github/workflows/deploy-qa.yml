@@ -1,12 +1,19 @@
 name: Deploy QA
 
-# Publica SPA de prueba en https://vientonorte.io/qa/ (multi-device, noindex).
-# Tras DNS CNAME qa → GitHub Pages, se puede mapear qa.vientonorte.io (ver docs/QA-ENV.md).
+# Publica la SPA de prueba en https://vientonorte.io/qa/ (multi-device, noindex). Ver docs/QA-ENV.md.
+# Auto-sync (Sprint 5 · ci/qa-automation): /qa/ = último `main` desplegado en verde.
+# - workflow_run: al terminar en verde «Deploy to GitHub Pages» sobre main → publica ese mismo commit.
+# - push solo a `preview/qa` (rama explícita de pruebas; ya no `preview/**`, que dejaba a ~35 ramas pisar /qa/).
+# - workflow_dispatch: re-sync manual.
+# GTM / GA4 / Google Ads / Umami van VACÍOS en /qa/ para no ensuciar Ads ni GA4 (prod sigue igual).
 on:
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+    branches: [main]
   push:
     branches:
-      - "preview/**"
-      - qa
+      - preview/qa
   workflow_dispatch:
 
 permissions:
@@ -20,9 +27,16 @@ concurrency:
 jobs:
   build-and-publish-qa:
     runs-on: ubuntu-latest
+    # workflow_run: solo si el deploy de prod terminó en verde (fail closed).
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    env:
+      # Origen de /qa/ (valores de GitHub, pasados por env y nunca interpolados en el script).
+      SRC_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      SRC_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -43,14 +57,35 @@ jobs:
         env:
           VITE_BASE: /qa/
           VITE_APP_ENV: qa
+          # Criterio Sprint 5: medición apagada en /qa/ (activa solo en prod, deploy.yml).
           VITE_GA_MEASUREMENT_ID: ""
           VITE_GTM_ID: ""
+          VITE_GOOGLE_ADS_CONVERSION_ID: ""
+          VITE_UMAMI_WEBSITE_ID: ""
+
+      - name: Guard — /qa/ sin IDs de GTM / GA4 / Ads / Umami en el bundle
+        run: |
+          set -euo pipefail
+          if grep -rEq 'VITE_(GTM_ID|GA_MEASUREMENT_ID|GA_ID|GOOGLE_ADS_CONVERSION_ID|UMAMI_WEBSITE_ID):[`"'"'"'][^`"'"'"']' dist/assets; then
+            echo "El build de /qa/ trae un ID de medición; deben ir vacíos." >&2
+            exit 1
+          fi
 
       - name: Sitemap de build (dist/sitemap.xml, lastmod = git log)
         run: node scripts/generate-sitemap.mjs
 
       - name: Guard — dist QA sin placeholders ni enlaces a /#/news o /news/
         run: bash scripts/check-dist-no-placeholders.sh
+
+      - name: Marcador de origen qa/QA-SOURCE.txt (solo sha, ref y timestamp UTC)
+        run: |
+          set -euo pipefail
+          [[ "$SRC_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA inválido" >&2; exit 1; }
+          [[ "$SRC_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "Ref inválida" >&2; exit 1; }
+          printf 'sha=%s\nref=refs/heads/%s\ntimestamp=%s\n' "$SRC_SHA" "$SRC_BRANCH" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > dist/QA-SOURCE.txt
+          cat dist/QA-SOURCE.txt
+          # Fuera del sitemap (el generador solo lista index.html; esto lo deja comprobado).
+          if grep -q 'QA-SOURCE' dist/sitemap.xml; then echo "QA-SOURCE.txt no debe ir en el sitemap" >&2; exit 1; fi
 
       - name: SPA fallback + noindex
         run: |
@@ -92,6 +127,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No QA hub changes"
           else
-            git commit -m "deploy(qa): preview SPA at /qa/ from mi-portafolio ${GITHUB_SHA}"
+            git commit -m "deploy(qa): preview SPA at /qa/ from mi-portafolio ${SRC_SHA}"
             git push origin HEAD:main
           fi
