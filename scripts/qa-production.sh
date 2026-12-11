@@ -204,9 +204,13 @@ check_http "sitemap.xml" "$BASE_URL/sitemap.xml"
 check_http "favicon.svg" "$BASE_URL/favicon.svg"
 check_http "manifest" "$BASE_URL/manifest.json"
 check_http "profile photo" "$BASE_URL/profile-photo.jpg"
-check_http "ops noindex surface" "$BASE_URL/ops/"
-check_http "ops canvas-state" "$BASE_URL/ops/canvas-state.json"
-check_http "finanzas worker" "https://finanzas.vientonorte.io/"
+# /ops (ledgers, notas internas) NO se publica: deploy.yml lo bloquea en dist y en el hub → debe dar 4xx.
+check_missing "ops no publicado" "$BASE_URL/ops/"
+check_missing "ops canvas-state no publicado" "$BASE_URL/ops/canvas-state.json"
+# Worker de finanzas: servicio aparte (no lo despliega este repo). Solo si se pide explícito.
+if [ "${QA_CHECK_FINANZAS:-0}" = "1" ]; then
+  check_http "finanzas worker" "https://finanzas.vientonorte.io/"
+fi
 # github.io often 301 → custom domain; both are healthy
 check_http "github.io host" "https://vientonorte.github.io/" "200|301|302"
 
