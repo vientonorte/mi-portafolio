@@ -12,7 +12,6 @@ import { track } from "../lib/track";
 import { ctaClickFromTarget } from "./servicios-cta";
 import {
   HeroWithMockup,
-  LogoWall,
   ServiceCards,
   SECTION_TITLE_CLASS,
 } from "../components/marketing";
@@ -145,9 +144,6 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
             </>
           }
         />
-
-        {/* Logos del canon justo bajo el pliegue (PO 4-dic). Mismo componente que la home. */}
-        <LogoWall id="servicios-logos" heading={ui.logosHeading} note={ui.logosNote} className="border-b border-border/40" />
 
         <section
           id="opciones"

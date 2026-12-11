@@ -62,10 +62,11 @@ describe("/en/servicios/ contenido", () => {
       expect(a.getAttribute("hreflang")).toBe("es");
       expect(a.getAttribute("data-lang-current")).toBe("en");
     }
-    expect([...doc.querySelectorAll("#servicios-logos img")].map((i) => i.getAttribute("alt"))).toEqual([
-      "Transvip",
-      "Karri",
-    ]);
+    // Rö 11-dic: sin «Rö's experience» en /en/servicios/ (va solo en ro.vientonorte.io).
+    expect(doc.getElementById("servicios-logos")).toBeNull();
+    expect(doc.querySelector("[data-logo-wall]")).toBeNull();
+    expect(doc.body.textContent ?? "").not.toContain("Rö's experience");
+    expect(doc.body.textContent ?? "").not.toContain("Rö’s experience");
     expect(doc.getElementById("experiencias")).toBeNull();
     const navHrefs = [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href"));
     expect(navHrefs).toContain("/en/servicios/");

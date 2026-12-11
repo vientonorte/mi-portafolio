@@ -80,7 +80,7 @@ describe("Home v2 — base '/' (producción)", () => {
     expect(hero.textContent).toContain("Viento Norte, consultora UX en Chile");
     expect(hero.textContent).toContain("pymes y equipos en Chile");
     expect(hero.textContent).toContain("Quien te atiende es quien diseña y construye");
-    const order = ["inicio", "home-pasos", "home-servicios", "home-casos", "home-logos", "home-funnel", "contacto"];
+    const order = ["inicio", "home-pasos", "home-servicios", "home-casos", "home-funnel", "contacto"];
     const found = order.map((id) => container.querySelector(`#${id}`));
     found.forEach((el, i) => expect(el, order[i]).not.toBeNull());
     for (let i = 1; i < found.length; i++) {
@@ -200,9 +200,22 @@ describe("Home v2 — base '/qa/' (QA)", () => {
     expect(container.querySelector("#home-funnel")).not.toBeNull();
     const heroSrc = container.querySelector('[data-testid="hero-mockup"] img')?.getAttribute("src");
     expect(heroSrc).toBe("/qa/images/consultoria/x-cms-dashboard.png");
-    for (const img of container.querySelectorAll("#home-logos img")) {
-      expect(img.getAttribute("src")?.startsWith("/qa/images/")).toBe(true);
-    }
+  });
+});
+
+describe("Home VN sin «Experiencia de Rö» (Rö 11-dic: va en ro.vientonorte.io, no en Viento Norte)", () => {
+  it.each([
+    ["es", "Experiencia de Rö", "No son clientes de Viento Norte"],
+    ["en", "Rö's experience", "They are not Viento Norte clients"],
+  ])("%s: la home no muestra la experiencia previa de Rö", (lang, heading, note) => {
+    localStorage.setItem("language", lang);
+    const { container } = renderAt(<Home />);
+    expect(container.querySelector("#home-casos"), "home renderizada").not.toBeNull();
+    expect(container.querySelector("#home-logos")).toBeNull();
+    expect(container.querySelector("[data-logo-wall]")).toBeNull();
+    expect(container.textContent).not.toContain(heading);
+    expect(container.textContent).not.toContain(note);
+    localStorage.removeItem("language");
   });
 });
 

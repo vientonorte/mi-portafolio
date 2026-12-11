@@ -1,6 +1,12 @@
+import { createElement } from "react";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
+import Home from "@/pages/Home";
+import { LanguageProvider } from "@/lib/LanguageContext";
 import { getCompanyLogo } from "@/lib/company-logos";
 import { render as renderServicios } from "@/servicios/entry-server";
 import {
@@ -179,18 +185,11 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     for (const id of ["experiencia-ro", "experiencia", "quien", "como-trabajamos"]) {
       expect(doc.getElementById(id), id).toBeNull();
     }
-    // PO 4-dic: la única «Experiencia de Rö» de /servicios/ es el LogoWall bajo el hero (Transvip,
-    // Karri, Claro), rotulado como experiencia de Rö y no como clientes VN.
-    const logos = doc.getElementById("servicios-logos");
-    expect(logos?.textContent).toContain("Experiencia de Rö");
-    expect(logos?.textContent).toContain("No son clientes de Viento Norte");
-    expect([...(logos?.querySelectorAll("[data-logo]") ?? [])].map((li) => li.getAttribute("data-logo"))).toEqual([
-      "Transvip",
-      "Karri",
-      "Claro",
-    ]);
-    const text = (doc.body.textContent ?? "").replace(logos?.textContent ?? "", "");
+    // Rö 11-dic (TL + PO): «Experiencia de Rö» va solo en ro.vientonorte.io; /servicios/ ya no monta el LogoWall.
+    expect(doc.getElementById("servicios-logos")).toBeNull();
+    const text = doc.body.textContent ?? "";
     expect(text).not.toContain("Experiencia de Rö");
+    expect(text).not.toContain("No son clientes de Viento Norte");
     expect(text).not.toContain("Quién está detrás");
     expect(text).not.toContain("Cómo trabajamos");
     for (const name of ["Transvip", "SURA", "Karri", "Pareti", "Coworking"]) {
@@ -271,5 +270,59 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     const rest = casos.cloneNode(true) as HTMLElement;
     rest.querySelectorAll("[data-starting-point]").forEach((n) => n.remove());
     expect(rest.textContent ?? "").not.toMatch(RESULT_FIGURE);
+  });
+});
+
+describe("«Experiencia de Rö» solo en ro.vientonorte.io, nunca en vientonorte.io (Rö 11-dic; TL + PO)", () => {
+  const HEADINGS = ["Experiencia de Rö", "Rö's experience", "Rö’s experience"];
+  const parse = (html: string) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+
+  function expectNoRoExperience(root: ParentNode, label: string) {
+    expect(root.querySelector("#home-logos"), `${label} #home-logos`).toBeNull();
+    expect(root.querySelector("#servicios-logos"), `${label} #servicios-logos`).toBeNull();
+    expect(root.querySelector("[data-logo-wall]"), `${label} [data-logo-wall]`).toBeNull();
+    const text = root.textContent ?? "";
+    for (const h of HEADINGS) expect(text, `${label} «${h}»`).not.toContain(h);
+  }
+
+  describe("home", () => {
+    afterEach(() => {
+      cleanup();
+      localStorage.removeItem("language");
+    });
+    it.each(["es", "en"])("home (%s) sin el bloque", (lang) => {
+      localStorage.setItem("language", lang);
+      const { container } = render(
+        createElement(
+          HelmetProvider,
+          null,
+          createElement(MemoryRouter, { initialEntries: ["/"] }, createElement(LanguageProvider, null, createElement(Home))),
+        ),
+      );
+      expect(container.querySelector("#home-casos"), "home renderizada").not.toBeNull();
+      expectNoRoExperience(container, `home ${lang}`);
+    });
+  });
+
+  it.each(["es", "en"] as const)("/servicios/ (%s) prerender sin el bloque", (locale) => {
+    const doc = parse(renderServicios({ locale }));
+    expect(doc.getElementById("opciones"), "servicios renderizado").not.toBeNull();
+    expectNoRoExperience(doc, `/servicios/ ${locale}`);
+  });
+
+  it("/servicios/ conserva «Experiencias» (casos de Viento Norte)", () => {
+    const doc = parse(renderServicios());
+    expect(doc.getElementById("experiencias")?.textContent).toContain("Experiencia y método en práctica");
+  });
+
+  it("ro.vientonorte.io conserva la experiencia de Rö: dist-ro/ (si existe) o la ficha fuente monta #experiencia", () => {
+    const distRoIndex = resolve(process.cwd(), "dist-ro/index.html");
+    if (existsSync(distRoIndex)) {
+      const doc = new DOMParser().parseFromString(readFileSync(distRoIndex, "utf8"), "text/html");
+      expect(doc.getElementById("experiencia"), "dist-ro/index.html #experiencia").not.toBeNull();
+      return;
+    }
+    const experience = readFileSync(resolve(process.cwd(), "src/components/organisms/Experience.tsx"), "utf8");
+    expect(experience).toContain('id="experiencia"');
   });
 });

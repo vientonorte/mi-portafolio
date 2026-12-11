@@ -55,7 +55,6 @@ const SECTION_CHECKS = [
   { path: '/', sectionId: 'home-pasos', label: 'Home v2 #home-pasos' },
   { path: '/', sectionId: 'home-servicios', label: 'Home v2 #home-servicios' },
   { path: '/', sectionId: 'home-casos', label: 'Home v2 #home-casos' },
-  { path: '/', sectionId: 'home-logos', label: 'Home v2 #home-logos' },
   { path: '/', sectionId: 'home-funnel', label: 'Home v2 #home-funnel' },
   { path: '/', sectionId: 'contacto', label: 'Home embudo #contacto' },
   { path: '/consultoria', sectionId: 'modalidades', label: 'SEM #modalidades' },

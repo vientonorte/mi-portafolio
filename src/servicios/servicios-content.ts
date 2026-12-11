@@ -289,8 +289,6 @@ export const SERVICIOS_UI = {
   skipLink: "Ir al contenido principal",
   optionsHeading: "Tres formas de partir",
   optionsLead: "Estrena tu web, parte gratis revisando un flujo o conversemos un proyecto a tu medida.",
-  logosHeading: "Experiencia de Rö",
-  logosNote: "Empresas donde Rö trabajó antes de Viento Norte. No son clientes de Viento Norte.",
   contactHeading: "Cuéntanos qué necesitas",
   contactLead: "Sin compromiso.",
   emailLead: "¿Prefieres el correo? Escríbenos a",
