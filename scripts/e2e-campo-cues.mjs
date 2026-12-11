@@ -78,7 +78,7 @@ for (const [name, launch] of engines) {
   for (const vp of VIEWPORTS) {
     const key = `${name} ${vp.width}x${vp.height}`;
     for (const path of ['/campo/', '/en/campo/']) {
-      const ctx = await browser.newContext({ viewport: vp });
+      const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
       const page = await ctx.newPage();
       const media = [];
       page.on('request', (req) => {

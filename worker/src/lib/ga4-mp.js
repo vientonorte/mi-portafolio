@@ -27,6 +27,105 @@ export const SERVER_LEAD_EVENT = 'lead_server';
 export const SERVER_LEAD_CHANNEL_CONTACT = 'contact';
 export const SERVER_LEAD_CHANNEL_AGENTS = 'agents_api';
 
+/** El envío MP nunca espera más que esto (H4): si GA no responde, se aborta. */
+export const MP_TIMEOUT_MS = 2000;
+
+/**
+ * Consentimiento de ANALÍTICA (aviso de cookies del navegador, PO 9-dic). Es un campo propio,
+ * `consent_analytics`, y NO el `consent` del formulario (ese es el permiso para ser contactado).
+ * Fail-closed: solo `true` booleano autoriza; si falta, es false o es otro tipo, no hay MP.
+ */
+export function hasAnalyticsConsent(body) {
+  return body?.consent_analytics === true;
+}
+
+/**
+ * Allowlist de `lead_type` en MP (H1). El worker sigue guardando el intent (≤80) en KV y en el
+ * correo; a GA4 solo llegan estos valores. Cualquier otro → 'other' (nunca texto libre ni PII).
+ */
+export const MP_LEAD_TYPES = new Set([
+  // /servicios/ (SERVICIOS_INTENTS)
+  'Web nueva',
+  'Revisión gratis de un flujo',
+  'Consultoría UX',
+  'Otro servicio digital',
+  // /campo/ (CAMPO_INTENTS)
+  'App Campo para mi equipo',
+  'Próximas funciones de Campo',
+  'Otra consulta sobre Campo',
+  // home / asistente / consultoría (ContactIntent, ContactMotive, BookingIntent)
+  'recruiter',
+  'consulting',
+  'freelance',
+  'other',
+  'help',
+  'simple',
+  'radar',
+  'marco',
+  'ops',
+  'kickoff',
+  'radar-free',
+  // valores por defecto del worker
+  'contact',
+  'form',
+]);
+
+/**
+ * Allowlist de `origin` en `book_call` (TL v2 Q2). Valores constantes que manda el front:
+ * ContactCtaOrigin (navigate-to-contact.ts), orígenes de agenda (consultoria-onboarding,
+ * scope-radio, contact_assistant, servicios) y los de openCalendarBooking/relay
+ * (calendar-cta, calendar-bridge). A GA4 solo llegan estos; cualquier otro → 'other'.
+ * El worker sigue guardando el origin original en KV y en el correo.
+ */
+export const MP_ORIGINS = new Set([
+  'audit-banner',
+  'audit-page',
+  'value-carousel',
+  'value-arsenal',
+  'hero-path',
+  'consultoria-hero',
+  'consultoria-packages',
+  'consultoria-onboarding',
+  'consultoria-contact',
+  'free-radar',
+  'quoter',
+  'onboarding',
+  'partner-edu',
+  'scope-radio',
+  'nav',
+  'contact',
+  'contact-assistant',
+  'contact_assistant',
+  'service-path-demo',
+  'ads-a11y-landing',
+  'servicios',
+  'calendar-cta',
+  'calendar-bridge',
+  'other',
+]);
+
+/** Vacío se omite; fuera de la lista → 'other'. */
+export function mpOrigin(value) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!v) return '';
+  return MP_ORIGINS.has(v) ? v : 'other';
+}
+
+/** Allowlist de `package_id` (ConsultingPackageId). Vacío se omite; otro valor → 'other'. */
+export const MP_PACKAGE_IDS = new Set(['radar', 'marco', 'ops']);
+
+export function mpLeadType(value, fallback) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!v) return fallback;
+  return MP_LEAD_TYPES.has(v) ? v : 'other';
+}
+
+export function mpPackageId(value) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!v) return '';
+  return MP_PACKAGE_IDS.has(v) ? v : 'other';
+}
+
 export function ga4MpConfigured(env) {
   return Boolean(env?.GA4_MP_API_SECRET && (env.GA4_MEASUREMENT_ID || DEFAULT_MEASUREMENT_ID));
 }
@@ -68,10 +167,25 @@ export async function sendGa4MpEvent(env, { eventName, params, clientId }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      // H4 · nunca colgado: GA lento o caído no puede retener al worker más de 2 s.
+      signal: AbortSignal.timeout(MP_TIMEOUT_MS),
     });
     return { ok: res.ok, status: res.status };
   } catch (err) {
     console.warn('[ga4-mp] send failed:', err?.message || err);
     return { ok: false, error: 'network' };
   }
+}
+
+/**
+ * Envía un evento MP sin bloquear la respuesta (H4) y solo con consentimiento de analítica (H2).
+ * - Sin `consent_analytics === true` → no envía nada (fail-closed).
+ * - Con `ctx.waitUntil` (Workers) el envío sigue después de responder; sin ctx (tests) se lanza
+ *   igual, sin esperar.
+ */
+export function queueGa4MpEvent(env, ctx, body, event) {
+  if (!hasAnalyticsConsent(body)) return { skipped: 'no_analytics_consent' };
+  const pending = sendGa4MpEvent(env, event).catch(() => ({ ok: false }));
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(pending);
+  return { queued: true, pending };
 }

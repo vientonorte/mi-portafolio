@@ -236,6 +236,7 @@ export const breadcrumbs = {
       about: 'About',
       contact: 'Contact',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       news: 'News',
       designSystem: 'Design System',
       audit: 'Audit',
@@ -250,8 +251,8 @@ export const privacyPage = {
       badge: 'Privacy by design',
       title: 'Fair data. Zero noise.',
       lead:
-        'We process the minimum needed to reply. No ad cookies, no sales, no required account. Chile Law 21.719.',
-      updated: 'Updated: 24 Aug 2026',
+        'We process the minimum needed to reply. No data sales and no required account. We measure visits and conversions with Google Analytics 4 and Google Ads. Law 19.628 (and Law 21.719 from October 2027).',
+      updated: 'Updated: 4 Dec 2026',
       principles: [
         {
           title: 'Minimization',
@@ -259,52 +260,84 @@ export const privacyPage = {
         },
         {
           title: 'Purpose',
-          body: 'Reply to your inquiry or kickoff. No ad profiling.',
+          body: 'Reply to your inquiry or kickoff, and measure how many visits and form submissions come from the site and campaigns.',
         },
         {
           title: 'Control',
-          body: 'Access, rectification, erasure, objection, portability, restriction: one email.',
+          body: 'Access, rectification, erasure, objection, portability, blocking (restriction of processing): one email.',
         },
         {
           title: 'No sale',
-          body: 'We do not sell data. No advertising cookies.',
+          body: 'We do not sell data. What we send to Google for measurement does not include your name, email, phone, or message.',
         },
       ],
       inventoryTitle: 'What we process on this site',
       inventoryHint:
-        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Page analytics only if enabled in production (e.g. GTM on /servicios/).',
+        'The form, assistant, or an agent tool send over HTTPS to the Worker (Cloudflare). Measurement is described below.',
+      measurementTitle: 'Measurement tools',
+      measurementLead:
+        'The purpose is to measure visits and conversions in aggregate, only if you accept in the cookie notice. We use Google Tag Manager (GTM-PM5LBQRP), Google Analytics 4, and Google Ads. These tools may use cookies or browser identifiers. That data is transferred to the United States, through Google as our measurement provider.',
+      measurementTransfer:
+        'That data is transferred to the United States, through Google as our measurement provider.',
+      measurementTools: [
+        {
+          name: 'Google Tag Manager (GTM-PM5LBQRP)',
+          purpose:
+            'Loads and organizes the measurement tags on the site. It is the container that fires the other two tools.',
+        },
+        {
+          name: 'Google Analytics 4 (GA4)',
+          purpose:
+            'Measures page visits and aggregated events: how many people reach the site and which pages they view.',
+        },
+        {
+          name: 'Google Ads',
+          purpose:
+            'Measures campaign conversions: how many form submissions happen after a visit from an ad.',
+        },
+      ],
+      measurementEvent:
+        'The measured lead carries no identifying data. After a confirmed form submission, only the fact that a submission happened is recorded, not your name, email, phone, or message text.',
+      optOutTitle: 'How to object to measurement',
+      optOutLead:
+        'You can object to this measurement from “Cookie preferences”, with the official Google Analytics opt-out add-on, in Google Ad Center, or by writing to us.',
+      optOutGoogleLabel: 'Google Analytics opt-out browser add-on',
+      optOutGoogleHref: 'https://tools.google.com/dlpage/gaoptout',
+      optOutAdsLabel: 'Google Ad Center',
+      optOutAdsHref: 'https://myadcenter.google.com',
+      optOutEmailLead: 'You can also request an objection or other rights by writing to',
       inventoryHead: ['Data', 'Purpose', 'Legal basis', 'Retention'],
       inventoryRows: [
         {
           data: 'Name, email, message',
           purpose: 'Reply and follow up',
-          basis: 'Consent (Law 21.719)',
-          keep: 'Up to 12 months, unless legally required',
+          basis: 'Consent · Law 19.628 (and Law 21.719 from October 2027)',
+          keep: 'As long as needed to answer your inquiry, unless legally required.',
         },
         {
-          data: 'Page events (if analytics on)',
-          purpose: 'Improve the site',
-          basis: 'No ad cookies; anonymous events',
-          keep: 'Aggregated, never sold',
+          data: 'Visit and conversion measurement (GA4 and Google Ads, via Google Tag Manager)',
+          purpose: 'Know which pages are visited and how many forms are sent after a visit or campaign. When you submit the form, only the fact that a submission happened is recorded, not your data',
+          basis: 'Consent',
+          keep: "We keep measurement data only as long as needed to analyze how the site is used. Google Analytics deletes it automatically when the configured retention period ends.",
         },
       ],
       notTitle: 'What we do not do',
       notItems: [
-        'Advertising cookies or ad pixels in this policy.',
-        'Sell or share data for third-party marketing.',
+        'Send Google your name, email, phone, or the text of your message.',
+        'Sell your data.',
         'Require an account to read the site.',
         'Mix the Polijuego board with the consulting form.',
       ],
-      rightsTitle: 'Your rights (ARSOPL)',
+      rightsTitle: 'Your rights',
       rightsLead:
-        'Write to contacto@vientonorte.io. Response window: 15 business days.',
+        "Write to contacto@vientonorte.io. We'll respond to your request within the time limits set by law.",
       rights: [
         { label: 'Access' },
         { label: 'Rectification' },
         { label: 'Erasure' },
         { label: 'Objection' },
         { label: 'Portability' },
-        { label: 'Restriction' },
+        { label: 'Blocking (restriction of processing)' },
       ],
       appTitle: 'The game',
       appBody: 'This page is the site policy. The game has its own.',
@@ -327,6 +360,7 @@ export const footer = {
       contact: 'Contact',
       linkedin: 'LinkedIn',
       privacy: 'Privacy',
+      cookiesPreferences: 'Cookie preferences',
       uxtools: 'UX Tools',
       copyright: 'Rodrigo Gaete Gaona · UX Lead',
       tagline: 'Designed with attention to detail and accessibility.',

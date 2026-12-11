@@ -16,6 +16,7 @@ import { NotFoundPage } from './components/layout/NotFoundPage';
 import { NoticiasRedirect } from './components/layout/NoticiasRedirect';
 import { SobreMiRedirect } from './components/layout/SobreMiRedirect';
 import { QaEnvBanner } from './components/molecules/QaEnvBanner';
+import { CookieConsentBanner } from './components/molecules/CookieConsentBanner';
 import { PageSectionsProvider } from './lib/page-sections';
 import { isDeepPortfolioPage } from './lib/page-depth';
 import { LEGACY_ROUTES, ROUTES, shouldHideSiteChrome } from './lib/routes';
@@ -133,10 +134,13 @@ export function PortfolioFrame({ children }: { children: React.ReactNode }) {
    * Ver `shouldHideSiteChrome` en `src/lib/routes.ts`.
    */
   const hideSiteChrome = shouldHideSiteChrome(pathname);
+  const { language } = useLanguage();
 
   return (
     <PortfolioChrome>
       <PageSectionsProvider>
+        {/* Aviso de cookies (portal a #vn-consent-mount): una sola vez para toda la SPA. */}
+        <CookieConsentBanner locale={language === "en" ? "en" : "es"} />
         <QaEnvBanner />
         <ScrollManager />
         <a href="#main" className="skip-link">

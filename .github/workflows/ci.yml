@@ -230,8 +230,10 @@ jobs:
     needs: build
     env:
       VITE_GA_MEASUREMENT_ID: ""
-      # Sin GTM ni GA4 en QA: el job sirve el build en 127.0.0.1:4173 y Playwright abría muchas páginas → page_view desde 127.0.0.1 en GA4.
-      VITE_GTM_ID: ""
+      # Sin GA4 en QA y sin contenedor GTM real. Desde #432 isAnalyticsHost() impide que algo salga desde 127.0.0.1,
+      # así que ya no hace falta vaciar VITE_GTM_ID; e2e-consent-banner.mjs (#421) exige un id en el build para
+      # probar «aceptar carga GTM» y lo hace con un id de prueba (GTM-TESTTEST), interceptando todo Google en Playwright.
+      VITE_GTM_ID: "GTM-TESTTEST"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -264,11 +266,32 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit == 'true'
         timeout-minutes: 10
         run: npx playwright install-deps chromium webkit
+      - name: Build de la base del PR (main) para comparar la home tras elegir
+        run: |
+          BASE_SHA=$(git merge-base HEAD origin/main)
+          echo "Base de comparación: $BASE_SHA"
+          git worktree add --detach .main-base "$BASE_SHA"
+          ln -s "$PWD/node_modules" .main-base/node_modules
+          (cd .main-base && npm run build)
+          npx --yes serve@14.2.8 .main-base/dist -l 4174 &
+          BASE_READY=0
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4174/ > /dev/null; then
+              BASE_READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$BASE_READY" -ne 1 ]; then
+            echo "El servidor de la base (main) no respondió en http://127.0.0.1:4174/." >&2
+            exit 1
+          fi
+
       - name: Servir build y validar rutas
         run: |
           mkdir -p preview-root
           cp -R dist/. preview-root/
-          npx serve preview-root -l 4173 &
+          npx --yes serve@14.2.8 preview-root -l 4173 &
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
 
@@ -302,6 +325,8 @@ jobs:
           node scripts/e2e-servicios-en.mjs http://127.0.0.1:4173
           node scripts/e2e-campo-en.mjs http://127.0.0.1:4173
           node scripts/e2e-campo-cues.mjs http://127.0.0.1:4173
+          node scripts/e2e-servicios-above-fold.mjs http://127.0.0.1:4173
+          E2E_MAIN_BASE=http://127.0.0.1:4174 node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
 
       - name: Capturas /sobre-mi/ móvil
         if: always()
@@ -337,7 +362,7 @@ jobs:
         run: npm install -g pa11y pa11y-runner-axe
       - name: Servir y escanear
         run: |
-          npx serve dist -p 4444 &
+          npx --yes serve@14.2.8 dist -p 4444 &
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
 

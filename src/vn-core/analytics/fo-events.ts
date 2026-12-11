@@ -12,7 +12,8 @@
  * DIP: implementación en vn-core; lib/analytics.ts es adapter.
  */
 
-import { pushDataLayer } from "./gtm";
+import { canPushAnalytics, pushDataLayer } from "./gtm";
+import { isConsentGranted } from "../../lib/consent";
 
 /**
  * Generic event tracking function
@@ -21,17 +22,23 @@ import { pushDataLayer } from "./gtm";
  */
 export const trackEvent = (eventName: string, params?: Record<string, unknown>) => {
   if (typeof window === "undefined") return;
+  // A5 · ningún evento va al dataLayer/gtag sin aceptación en el aviso de cookies (antes solo generate_lead).
+  if (!isConsentGranted()) return;
 
-  pushDataLayer({
-    event: eventName,
-    ...params,
-  });
+  try {
+    pushDataLayer({
+      event: eventName,
+      ...params,
+    });
 
-  if (typeof window.gtag === "function") {
-    window.gtag("event", eventName, params);
-  } else if (import.meta.env.DEV) {
-    // eslint-disable-next-line no-console
-    console.log("[Analytics]", eventName, params);
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName, params);
+    } else if (import.meta.env.DEV) {
+      // eslint-disable-next-line no-console
+      console.log("[Analytics]", eventName, params);
+    }
+  } catch {
+    /* sin GTM o sin dataLayer el sitio no debe romperse */
   }
 };
 
@@ -201,6 +208,7 @@ export const trackPageView = (path: string, title?: string) => {
     page_path: path,
     page_title,
   });
+  if (!canPushAnalytics()) return; // N1 · el page_view queda pendiente y se emite al aceptar
   if (typeof window.gtag === "function") {
     window.gtag("event", "page_view", {
       page_path: path,

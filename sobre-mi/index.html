@@ -1,6 +1,27 @@
 <!DOCTYPE html>
-<html lang="es" data-nav="site">
+<html lang="es" data-nav="subpage">
   <head>
+    <script data-consent-default>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent','default',{ad_storage:'denied',analytics_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',wait_for_update:500});
+      try {
+        var c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+        // #421 B · sin elección completa: el hero de la home sube el CTA sobre el mockup (solo teléfonos
+        // angostos) hasta que la persona elige. Se marca antes del primer pintado para no mover el layout.
+        if (!(c && c.version === 1 && typeof c.analytics === 'boolean' && c.analytics === c.ads)) {
+          document.documentElement.setAttribute('data-consent-pending', '');
+        }
+        if (c && c.version === 1 && c.analytics === true && c.ads === true) {
+          gtag('consent','update',{ad_storage:'granted',analytics_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});
+        }
+      } catch (e) {
+        // #421 D2 · vn-consent-v1 corrupto (o storage bloqueado): la app lo trata como «sin elección»
+        // y muestra el aviso, así que aquí también se marca pendiente (el hero sube el CTA).
+        document.documentElement.setAttribute('data-consent-pending', '');
+      }
+    </script>
+
     <meta charset="UTF-8" />
     <!-- Seguridad (28-10-2026): CSP y Referrer-Policy por meta, porque GitHub Pages no permite headers.
          frame-ancestors, X-Frame-Options y HSTS NO funcionan por meta: requieren headers reales
@@ -65,6 +86,8 @@
     </script>
   </head>
   <body>
+    <div id="vn-consent-mount" data-consent-mount></div>
+
     <div id="sobre-mi-root"><!--ssr-outlet--></div>
     <script type="module" src="/src/sobre-mi/entry-client.tsx"></script>
   </body>

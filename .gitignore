@@ -131,3 +131,6 @@ dist-ro/
 
 # TypeScript incremental
 *.tsbuildinfo
+
+# X1 · deps de los tests Miniflare: nunca versionar (symlink local)
+worker/integration/node_modules

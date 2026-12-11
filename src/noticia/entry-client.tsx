@@ -7,7 +7,7 @@ import "../styles/design-system.css";
 import { NoticiaPage } from "./NoticiaPage";
 import { NEWS_CATALOG } from "../data/news-editions";
 import { analyticsConfig } from "../vn-core/analytics/config";
-import { initGTM } from "../vn-core/analytics/gtm";
+import { bootGtmIfGranted } from "../lib/consent";
 import { initTracking } from "../lib/track";
 
 const rootEl = document.getElementById("noticia-root");
@@ -31,5 +31,5 @@ if (rootEl.firstElementChild) {
   createRoot(rootEl).render(app);
 }
 
-if (analyticsConfig.gtmId) initGTM(analyticsConfig.gtmId);
+bootGtmIfGranted(analyticsConfig.gtmId);
 initTracking();

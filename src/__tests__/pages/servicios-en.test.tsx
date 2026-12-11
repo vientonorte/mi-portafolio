@@ -106,7 +106,7 @@ describe("/en/servicios/ head", () => {
     expect(es).toMatch(/<html lang="es"/);
     expect(es).toContain('<link rel="canonical" href="https://vientonorte.io/servicios/" />');
     expect(es).toContain('hreflang="en" href="https://vientonorte.io/en/servicios/"');
-    expect(es).toContain("<title>Servicios para pymes · Viento Norte</title>");
+    expect(es).toContain("<title>Servicios para pymes · Respuesta en 2 días hábiles</title>");
     const head = es.slice(0, es.indexOf("</head>"));
     expect(head).toContain("revisión de accesibilidad de un flujo");
     expect(head).toContain("Revisión de accesibilidad de un flujo (WCAG)");

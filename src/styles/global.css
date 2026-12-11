@@ -2,6 +2,7 @@
 
 :root {
   --header-height: 4rem;
+  --consent-banner-height: 0px;
   --bottom-nav-height: 4rem;
   /* Type scale dock: mínimo 13px (legibilidad móvil / WCAG) */
   --bottom-nav-label-size: 0.8125rem; /* 13px */
@@ -208,6 +209,18 @@ body:not([data-menu-open="true"]) {
     #inicio .container > :nth-child(3) { order: 2; }
     #inicio .container > :nth-child(2) { order: 3; }
   }
+}
+
+/*
+ * #421 B (TL v2, OK de PO) · Con el aviso de cookies pendiente en teléfonos angostos (360×740,
+ * 360×800, 390×844…) el overlay tapa el CTA de la home. Mismo reorden que arriba (CTA sobre el
+ * mockup) SOLO mientras <html data-consent-pending> (lo pone el script inline antes del pintado y
+ * writeConsent lo quita al elegir). Tras elegir, el orden es el de main.
+ */
+@media (max-width: 430px) and (max-height: 880px) {
+  html[data-consent-pending] #inicio .container > :nth-child(1) { order: 1; }
+  html[data-consent-pending] #inicio .container > :nth-child(3) { order: 2; }
+  html[data-consent-pending] #inicio .container > :nth-child(2) { order: 3; }
 }
 
 /*
@@ -703,4 +716,11 @@ html[data-nav="subpage"] main:has([data-surface="timed-demo"]) {
 }
 .skip-link:focus {
   top: 1rem;
+}
+/* Aviso de cookies: overlay fijo abajo (no empuja el contenido, CLS ≈ 0). Mientras está abierto,
+   un espaciador al final del body reserva su alto para que el final de la página no quede tapado. */
+html[data-consent-open] body::after {
+  content: "";
+  display: block;
+  height: var(--consent-banner-height, 0px);
 }

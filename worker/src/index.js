@@ -139,13 +139,13 @@ export default {
 
     // ── Escritura pública ──
     if (path === '/api/contact' && request.method === 'POST') {
-      return handleContact(request, env, cors);
+      return handleContact(request, env, cors, ctx);
     }
     if (path === '/api/leads' && request.method === 'POST') {
-      return handleCreateLead(request, env, cors);
+      return handleCreateLead(request, env, cors, { ctx });
     }
     if (path === '/api/booking' && request.method === 'POST') {
-      return handleCreateBooking(request, env, cors);
+      return handleCreateBooking(request, env, cors, ctx);
     }
     if (path === '/api/diagnostico' && request.method === 'POST') {
       return handleCreateDiagnostico(request, env, cors);

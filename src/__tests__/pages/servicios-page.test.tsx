@@ -181,7 +181,8 @@ describe("/servicios/ prerender (react-dom/server)", () => {
   it("template has SEO + outlet, and built dist (if present) is the prerendered page", () => {
     const tpl = readFileSync(resolve(root, "servicios/index.html"), "utf8");
     expect(tpl).toContain('<html lang="es"');
-    expect(tpl).toContain("<title>Servicios para pymes · Viento Norte</title>");
+    expect(tpl).toContain("<title>Servicios para pymes · Respuesta en 2 días hábiles</title>");
+    expect(SERVICIOS_SEO.title).toContain("hábiles");
     expect(tpl).toContain('name="description"');
     // Meta description exacta (PO) y og/twitter la replican
     const metaContent = (attr: string) =>

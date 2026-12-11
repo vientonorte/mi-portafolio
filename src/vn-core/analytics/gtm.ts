@@ -23,16 +23,38 @@ declare global {
  * initGTM('GTM-ABC1234');
  */
 /**
+ * A5 (Hackdr) · gate interno de consentimiento, defensa en profundidad: aunque alguien llame a
+ * initGTM / initGA4 / initGoogleAdsTag / fireAdsConversion directo, sin aceptación guardada no hacen nada.
+ * Lee `vn-consent-v1` (mismo criterio que isConsentGranted en lib/consent.ts; no se importa para no
+ * crear un ciclo, porque consent.ts importa initGTM).
+ */
+function analyticsConsentGranted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    // `localStorage` global (igual que readConsent en lib/consent.ts): si un test reemplaza
+    // `window` por un stub sin localStorage, ambos criterios siguen leyendo el mismo guardado.
+    const c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+    return Boolean(c && c.version === 1 && c.analytics === true && c.ads === true);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Inyecta gtag.js para GA4. Los page_view se envían manualmente (HashRouter).
  */
 export function initGA4(ga4Id: string): void {
   if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   if (document.querySelector(`script[data-ga4-id="${ga4Id}"]`)) return;
 
   window.dataLayer = window.dataLayer ?? [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer.push(args);
-  };
+  // Conserva el gtag del Consent Mode (index.html). No lo pises.
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer.push(args);
+    };
+  }
   window.gtag('js', new Date());
   window.gtag('config', ga4Id, {
     send_page_view: false,
@@ -57,6 +79,7 @@ export function initGA4(ga4Id: string): void {
  */
 export function initGoogleAdsTag(conversionId: string): void {
   if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   // Extraer solo la parte AW-XXXXXXXXXX (sin el sufijo /label)
   const accountId = conversionId.split('/')[0];
   if (!accountId.startsWith('AW-')) return;
@@ -110,13 +133,14 @@ export function fireAdsConversion(
   params?: Record<string, unknown>
 ): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) return; // A5
   if (typeof window.gtag !== 'function') return;
   window.gtag('event', 'conversion', { send_to: sendTo, ...params });
 }
 
 export function initGTM(gtmId: string): void {
-  // Solo en vientonorte.io, www y ro (allowlist). localhost, dev y vite preview no cargan GTM.
   if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   if (document.querySelector(`script[data-gtm-id="${gtmId}"]`)) return; // ya inicializado
 
   // Inicializar dataLayer
@@ -164,8 +188,45 @@ export function initGTM(gtmId: string): void {
  * @example
  * pushDataLayer({ event: 'dashfin_import_csv_success', value: 42 });
  */
+/** N1 · último `page_view` pedido antes de aceptar; se emite una sola vez al aceptar. */
+let pendingPageView: Record<string, unknown> | null = null;
+
+/**
+ * N1 (Hackdr) · mismo criterio de consentimiento que las funciones de carga (A5): sin aceptación
+ * guardada no se encola nada en el dataLayer. Un `page_view` previo a la aceptación se guarda y
+ * se emite al aceptar (ver flushPendingPageView).
+ */
 export function pushDataLayer(data: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  if (!analyticsConsentGranted()) {
+    if (data.event === 'page_view') pendingPageView = data;
+    return;
+  }
   window.dataLayer = window.dataLayer ?? [];
   window.dataLayer.push(data);
+}
+
+/**
+ * N1 · criterio de consentimiento para los `gtag('event', …)` directos (el stub inline de gtag
+ * también empuja al dataLayer, así que deben pasar por el mismo gate).
+ */
+export function canPushAnalytics(): boolean {
+  return analyticsConsentGranted();
+}
+
+/**
+ * D1 (Hackdr) · al rechazar se descarta el `page_view` guardado: un rechazo seguido de una
+ * aceptación (p. ej. desde «Preferencias de cookies») no debe emitir un page_view anterior.
+ */
+export function clearPendingPageView(): void {
+  pendingPageView = null;
+}
+
+/** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
+export function flushPendingPageView(): void {
+  if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;
+  const pv = pendingPageView;
+  pendingPageView = null;
+  window.dataLayer = window.dataLayer ?? [];
+  window.dataLayer.push(pv);
 }

@@ -3,7 +3,15 @@ import { getCases, getCompany, getServices } from '../data/catalog.js';
 import { SKILLS_CATALOG, getSkill, getSkills } from '../data/skills.js';
 import { listRecords, newId, nowIso, prependRecord, updateRecord } from '../lib/store.js';
 import { notifyInbox, notifyVisitor } from '../lib/notify.js';
-import { ga4MpConfigured, sendGa4MpEvent, SERVER_LEAD_EVENT, SERVER_LEAD_CHANNEL_AGENTS } from '../lib/ga4-mp.js';
+import {
+  ga4MpConfigured,
+  queueGa4MpEvent,
+  mpLeadType,
+  mpPackageId,
+  mpOrigin,
+  SERVER_LEAD_EVENT,
+  SERVER_LEAD_CHANNEL_AGENTS,
+} from '../lib/ga4-mp.js';
 import { buildKickoffBookingConfirmation, escapeHtml } from '../lib/email-templates.js';
 
 const MAX_NAME = 120;
@@ -229,7 +237,7 @@ async function upsertLeadFromBooking(env, booking) {
   });
 }
 
-export async function handleCreateLead(request, env, cors, { persistOnly = false } = {}) {
+export async function handleCreateLead(request, env, cors, { persistOnly = false, ctx } = {}) {
   let body;
   try {
     body = await request.json();
@@ -263,23 +271,22 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
     channel: 'leads',
   });
 
-  const packageId =
-    typeof body.packageId === 'string' ? body.packageId.trim().slice(0, 40) : '';
-  await sendGa4MpEvent(env, {
+  // H2 · MP solo con `consent_analytics === true` (la API de agentes no lo manda → no hay MP).
+  queueGa4MpEvent(env, ctx, body, {
     // Mismo evento de respaldo que el formulario web (`lead_server`), con channel propio:
     // un lead de la herramienta de agentes no puede contar como conversión de Ads.
     eventName: SERVER_LEAD_EVENT,
     params: {
-      lead_type: intent || 'form',
+      lead_type: mpLeadType(intent, 'form'),
       channel: SERVER_LEAD_CHANNEL_AGENTS,
-      package_id: packageId,
+      package_id: mpPackageId(body.packageId),
     },
   });
 
   return json({ ok: true, lead: { id: record.id, status: record.status } }, 201, cors);
 }
 
-export async function handleCreateBooking(request, env, cors) {
+export async function handleCreateBooking(request, env, cors, ctx) {
   let body;
   try {
     body = await request.json();
@@ -339,12 +346,12 @@ export async function handleCreateBooking(request, env, cors) {
       };
       const updated = await updateRecord(env, 'bookings', dup.id, merged);
       await upsertLeadFromBooking(env, { ...dup, ...merged, intent, origin });
-      await sendGa4MpEvent(env, {
+      queueGa4MpEvent(env, ctx, body, {
         eventName: 'book_call',
         params: {
-          origin,
-          intent,
-          package_id: packageId,
+          origin: mpOrigin(origin),
+          intent: mpLeadType(intent, 'kickoff'),
+          package_id: mpPackageId(packageId),
         },
       });
       return json({ ok: true, booking: updated, deduped: true }, 200, cors);
@@ -369,12 +376,13 @@ export async function handleCreateBooking(request, env, cors) {
   };
   await prependRecord(env, 'bookings', record);
   await upsertLeadFromBooking(env, record);
-  await sendGa4MpEvent(env, {
+  // H2 · book_call también exige consent_analytics === true (fail-closed). H4 · sin bloquear.
+  queueGa4MpEvent(env, ctx, body, {
     eventName: 'book_call',
     params: {
-      origin,
-      intent,
-      package_id: packageId,
+      origin: mpOrigin(origin),
+      intent: mpLeadType(intent, 'kickoff'),
+      package_id: mpPackageId(packageId),
     },
   });
 

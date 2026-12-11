@@ -6,7 +6,8 @@
 
 import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { VNTracker } from './tracker';
-import { initGA4, initGTM, initGoogleAdsTag } from './gtm';
+import { initGA4, initGoogleAdsTag } from './gtm';
+import { bootGtmIfGranted, isConsentGranted, onConsentChange } from '../../lib/consent';
 import type { AnalyticsConfig } from './types';
 
 const AnalyticsContext = createContext<VNTracker | null>(null);
@@ -41,9 +42,20 @@ export function AnalyticsProvider({
 
   useEffect(() => {
     if (!config.enabled) return;
-    if (config.ga4Id) initGA4(config.ga4Id);
-    if (config.gtmId) initGTM(config.gtmId);
-    if (config.adsConversionId) initGoogleAdsTag(config.adsConversionId);
+    // GTM: solo vía bootGtmIfGranted (carga con aceptación en el aviso de cookies).
+    const stopGtm = bootGtmIfGranted(config.gtmId);
+    // GA4 directo y el tag de Ads: misma condición (aceptación), mismo aviso de cambio.
+    const startDirect = () => {
+      if (!isConsentGranted()) return;
+      if (config.ga4Id) initGA4(config.ga4Id);
+      if (config.adsConversionId) initGoogleAdsTag(config.adsConversionId);
+    };
+    if (config.ga4Id || config.adsConversionId) startDirect();
+    const stopDirect = onConsentChange(startDirect);
+    return () => {
+      stopGtm();
+      stopDirect();
+    };
   }, [config.enabled, config.ga4Id, config.gtmId, config.adsConversionId]);
 
   return (

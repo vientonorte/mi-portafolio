@@ -123,6 +123,7 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           id="inicio"
           headingId="servicios-hero-heading"
           badge={hero.badge}
+          offer={"offer" in hero ? hero.offer : undefined}
           eyebrow={hero.eyebrow}
           title={hero.title}
           subtitle={hero.audience}
