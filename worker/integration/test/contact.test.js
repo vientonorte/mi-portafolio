@@ -107,7 +107,7 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
     expect(await readCollection('vn:leads')).toHaveLength(1);
   });
 
-  it('con GA4_MP_API_SECRET manda generate_lead con las UTMs (GA4 MP mockeado)', async () => {
+  it('con GA4_MP_API_SECRET manda lead_server (no generate_lead) con las UTMs (GA4 MP mockeado)', async () => {
     const { calls } = mockOutbound();
     const res = await call('/api/contact', {
       method: 'POST',
@@ -119,7 +119,7 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
     expect(mp).toBeTruthy();
     expect(mp.url).toContain('measurement_id=G-TEST000000');
     expect(mp.body.events[0]).toMatchObject({
-      name: 'generate_lead',
+      name: 'lead_server',
       params: {
         channel: 'contact',
         utm_source: 'linkedin',
@@ -127,6 +127,8 @@ describe('POST /api/contact (fetch handler real + KV Miniflare)', () => {
         utm_campaign: 's41-web-pymes',
       },
     });
+    // Dedupe: el nombre generate_lead es solo del navegador (dataLayer); el servidor no lo repite.
+    expect(mp.body.events.map((e) => e.name)).not.toContain('generate_lead');
   });
 
   it.each([
@@ -184,6 +186,24 @@ describe('POST /api/leads y /api/diagnostico (KV Miniflare)', () => {
     const { lead } = await res.json();
     const leads = await readCollection('vn:leads');
     expect(leads[0]).toMatchObject({ id: lead.id, channel: 'leads', email: 'luis@empresa.cl' });
+  });
+
+  it('/api/leads con GA4_MP_API_SECRET manda lead_server con channel agents_api (no generate_lead)', async () => {
+    const { calls } = mockOutbound();
+    const res = await call('/api/leads', {
+      method: 'POST',
+      body: { name: 'Luis', email: 'luis@empresa.cl', message: 'Necesito una revisión UX.', consent: true, intent: 'consulting' },
+      envOverrides: { GA4_MP_API_SECRET: 'test-only' },
+    });
+    expect(res.status).toBe(201);
+    const mp = calls.find((c) => c.url.startsWith('https://www.google-analytics.com/mp/collect'));
+    expect(mp).toBeTruthy();
+    expect(mp.body.events[0]).toMatchObject({
+      name: 'lead_server',
+      params: { channel: 'agents_api', lead_type: 'consulting' },
+    });
+    expect(mp.body.events.map((e) => e.name)).not.toContain('generate_lead');
+    expect(JSON.stringify(mp.body)).not.toMatch(/Luis|luis@empresa\.cl|revisión UX|@/);
   });
 
   it('/api/leads sin consentimiento → 400', async () => {
