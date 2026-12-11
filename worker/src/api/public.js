@@ -1,4 +1,6 @@
-import { json } from '../lib/cors.js';
+import { json, strictAllowedOrigin } from '../lib/cors.js';
+import { stripControl } from '../lib/sanitize.js';
+import { checkLeadsRateLimit } from '../lib/antibot.js';
 import { getCases, getCompany, getServices } from '../data/catalog.js';
 import { SKILLS_CATALOG, getSkill, getSkills } from '../data/skills.js';
 import { listRecords, newId, nowIso, prependRecord, updateRecord } from '../lib/store.js';
@@ -33,11 +35,6 @@ export const BOOKING_EVENT_ID_RE = /^[a-v0-9]{5,200}(?:_\d{8}(?:T\d{6}Z)?)?(?:@g
 
 export function isValidBookingEventId(value) {
   return typeof value === 'string' && BOOKING_EVENT_ID_RE.test(value);
-}
-
-/** Quita CR/LF y caracteres de control (evita inyección en asunto/cabeceras). */
-function stripControl(value) {
-  return value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
 }
 
 /**
@@ -238,6 +235,22 @@ async function upsertLeadFromBooking(env, booking) {
 }
 
 export async function handleCreateLead(request, env, cors, { persistOnly = false, ctx } = {}) {
+  // H3 · Origin obligatorio y dentro de ALLOWED_ORIGIN (lista exacta). Sin Origin, o con uno
+  // ajeno, 403 sin tocar KV ni GA4 MP. La respuesta no lleva cabeceras CORS.
+  if (!strictAllowedOrigin(request, env)) {
+    return json({ ok: false, error: 'Origen no permitido' }, 403);
+  }
+  // H3 · rate limit por IP (LEADS_RATE_LIMIT / LEADS_RATE_WINDOW_SEC). Antes de leer el body,
+  // para que un 429 nunca persista un lead ni mande evento de conversión.
+  const rate = await checkLeadsRateLimit(env, request);
+  if (rate.limited) {
+    return json(
+      { ok: false, error: 'Demasiados envíos. Intenta de nuevo en unos minutos.' },
+      429,
+      { ...cors, 'Retry-After': String(rate.retryAfter) }
+    );
+  }
+
   let body;
   try {
     body = await request.json();
@@ -250,7 +263,8 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_NAME) : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, MAX_MESSAGE) : '';
-  const intent = typeof body.intent === 'string' ? body.intent.trim().slice(0, 80) : '';
+  // A6 · intent sin CR/LF ni caracteres de control.
+  const intent = typeof body.intent === 'string' ? stripControl(body.intent).slice(0, 80) : '';
   const source = typeof body.source === 'string' ? body.source.trim().slice(0, 40) : 'api';
   const language = body.language === 'en' ? 'en' : 'es';
 

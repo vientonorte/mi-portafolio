@@ -9,6 +9,7 @@ import {
   SERVER_LEAD_CHANNEL_CONTACT,
 } from './lib/ga4-mp.js';
 import { checkContactRateLimit, checkFillTime } from './lib/antibot.js';
+import { stripControl } from './lib/sanitize.js';
 
 const MAX_NAME = 120;
 const MAX_EMAIL = 254;
@@ -152,7 +153,9 @@ export async function handleContact(request, env, cors, ctx) {
     return json({ ok: false, error: 'No se pudo enviar el mensaje. Intenta de nuevo.' }, 400, cors);
   }
 
-  if (!name || typeof name !== 'string' || name.trim().length < 2) {
+  // A6 · name se limpia de caracteres de control ANTES de validar el largo.
+  const cleanName = typeof name === 'string' ? stripControl(name) : '';
+  if (cleanName.length < 2) {
     return json({ ok: false, error: 'Nombre inválido' }, 400, cors);
   }
   if (!email || !isValidEmail(String(email).trim())) {
@@ -165,11 +168,12 @@ export async function handleContact(request, env, cors, ctx) {
     return json({ ok: false, error: 'Se requiere consentimiento de contacto' }, 400, cors);
   }
 
-  const safeName = name.trim().slice(0, MAX_NAME);
+  const safeName = cleanName.slice(0, MAX_NAME);
   const safeEmail = String(email).trim().toLowerCase();
   const safeMessage = message.trim().slice(0, MAX_MESSAGE);
-  const safeIntent = typeof intent === 'string' ? intent.trim().slice(0, 80) : '';
-  const safeSource = typeof source === 'string' ? source.trim().slice(0, 40) : 'form';
+  // A6 · intent y source sin CR/LF ni control: van al asunto y al cuerpo del aviso.
+  const safeIntent = typeof intent === 'string' ? stripControl(intent).slice(0, 80) : '';
+  const safeSource = typeof source === 'string' ? stripControl(source).slice(0, 40) : 'form';
   const safeLanguage = language === 'en' ? 'en' : 'es';
   const attribution = {
     utm_source: cleanUtm(utm_source),

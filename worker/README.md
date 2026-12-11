@@ -64,6 +64,16 @@ ALLOWED_ORIGIN = "https://vientonorte.github.io,http://localhost:3000"
 Solo Cloudflare Email (binding `EMAIL`). No hay FormSubmit ni otro relay de terceros.
 Runbook completo del sitio: [`docs/CONTACT_AND_PRIVACY.md`](../docs/CONTACT_AND_PRIVACY.md)
 
+## POST /api/leads (H3)
+
+Herramienta de agentes; el formulario del sitio usa `/api/contact`. Desde el Sprint 4:
+
+- **Origin obligatorio** y dentro de `ALLOWED_ORIGIN` (lista exacta; sin Origin, o `localhost` fuera de la lista → `403`, sin KV ni GA4 MP). Un cliente no-navegador puede falsear `Origin`: por eso va junto al límite.
+- **Límite por IP** (KV, IP hasheada, clave `rl:leads:`): `LEADS_RATE_LIMIT` (default 5) por `LEADS_RATE_WINDOW_SEC` (default 600 s) → `429` + `Retry-After`, sin lead nuevo ni evento MP. Contador aparte del de `/api/contact`.
+- `intent` pasa por `stripControl` (A6; en `/api/contact` también `name` y `source`).
+
+Efecto real recién con el deploy del worker (requiere OK explícito de Rö).
+
 ## QA
 
 ```bash

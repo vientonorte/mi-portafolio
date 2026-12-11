@@ -11,6 +11,10 @@
  *   algunos envíos de más en ráfagas concurrentes). Sin KV → no limita (falla
  *   abierto y deja un warning) para no perder leads reales.
  *
+ * H3 · POST /api/leads usa el mismo mecanismo con su propio contador
+ * (`rl:leads:…`, LEADS_RATE_LIMIT / LEADS_RATE_WINDOW_SEC, default 5 por 10 min
+ * por IP): no comparte cupo con /api/contact.
+ *
  * Tiempo mínimo de llenado: el frontend manda `formStartedAt` (epoch ms del
  * montaje del formulario). Se rechaza si falta, no es número, viene del
  * futuro, tiene más de 24 h o pasaron menos de CONTACT_MIN_FILL_MS (default
@@ -19,8 +23,11 @@
  */
 
 export const RATE_LIMIT_PREFIX = 'rl:contact:';
+export const LEADS_RATE_LIMIT_PREFIX = 'rl:leads:';
 export const DEFAULT_CONTACT_RATE_LIMIT = 5;
 export const DEFAULT_CONTACT_RATE_WINDOW_SEC = 600;
+export const DEFAULT_LEADS_RATE_LIMIT = 5;
+export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -46,22 +53,18 @@ async function hashIp(ip) {
     .join('');
 }
 
-/**
- * Cuenta este request y dice si la IP superó el límite.
- * @returns {Promise<{limited: boolean, retryAfter?: number, skipped?: boolean}>}
- */
-export async function checkContactRateLimit(env, request, now = Date.now()) {
+async function checkRateLimit(env, request, now, { prefix, limitRaw, windowRaw, defLimit, defWindow }) {
   const kv = env.RATE_LIMIT_KV || env.ADMIN_KV;
   if (!kv) {
     console.warn('[antibot] sin KV para rate limit (RATE_LIMIT_KV/ADMIN_KV): no se limita.');
     return { limited: false, skipped: true };
   }
-  const limit = intFromEnv(env.CONTACT_RATE_LIMIT, DEFAULT_CONTACT_RATE_LIMIT);
-  const windowSec = intFromEnv(env.CONTACT_RATE_WINDOW_SEC, DEFAULT_CONTACT_RATE_WINDOW_SEC, 60);
+  const limit = intFromEnv(limitRaw, defLimit);
+  const windowSec = intFromEnv(windowRaw, defWindow, 60);
   const nowSec = Math.floor(now / 1000);
   const windowIdx = Math.floor(nowSec / windowSec);
   const retryAfter = Math.max(1, windowSec - (nowSec % windowSec));
-  const key = `${RATE_LIMIT_PREFIX}${await hashIp(clientIp(request))}:${windowIdx}`;
+  const key = `${prefix}${await hashIp(clientIp(request))}:${windowIdx}`;
 
   try {
     const count = Number.parseInt((await kv.get(key)) || '0', 10) || 0;
@@ -72,6 +75,31 @@ export async function checkContactRateLimit(env, request, now = Date.now()) {
     return { limited: false, skipped: true };
   }
   return { limited: false };
+}
+
+/**
+ * Cuenta este request y dice si la IP superó el límite.
+ * @returns {Promise<{limited: boolean, retryAfter?: number, skipped?: boolean}>}
+ */
+export function checkContactRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: RATE_LIMIT_PREFIX,
+    limitRaw: env.CONTACT_RATE_LIMIT,
+    windowRaw: env.CONTACT_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_CONTACT_RATE_LIMIT,
+    defWindow: DEFAULT_CONTACT_RATE_WINDOW_SEC,
+  });
+}
+
+/** H3 · mismo límite por IP para POST /api/leads, con contador y variables propias. */
+export function checkLeadsRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: LEADS_RATE_LIMIT_PREFIX,
+    limitRaw: env.LEADS_RATE_LIMIT,
+    windowRaw: env.LEADS_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_LEADS_RATE_LIMIT,
+    defWindow: DEFAULT_LEADS_RATE_WINDOW_SEC,
+  });
 }
 
 /**
