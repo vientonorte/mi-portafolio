@@ -21,7 +21,7 @@
  *  2. Hero v2: un solo CTA «Pide tu diagnóstico» → #contacto; DeviceMockup en la caja
  *     baseline (±2 px); CTA visible, sin solape con el mockup, y sin quedar bajo el
  *     dock (WCAG 2.4.11) a 320×760, 360×640, 375×667 y 390×844, sin scroll.
- *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos, #home-logos,
+ *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos,
  *     #home-funnel, #contacto.
  *  4. Sin scroll horizontal en 320, 375 y 1440.
  *  5. Sin CTA flotante en / (ni «Agendar» fijo): solo header/nav pueden ser fixed/sticky con enlaces.
@@ -41,7 +41,7 @@ const SHOT_PREFIX = process.env.E2E_SHOT_PREFIX || 'after';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const HERO_CTA_TEXT = 'Pide tu diagnóstico';
-const HOME_SECTIONS = ['home-pasos', 'home-servicios', 'home-casos', 'home-logos', 'home-funnel', 'contacto'];
+const HOME_SECTIONS = ['home-pasos', 'home-servicios', 'home-casos', 'home-funnel', 'contacto'];
 /** Base path del deploy (p. ej. '/' o '/sub/'), derivado de la URL base del preview. */
 const BASE_PATH = (() => {
   const p = new URL(`${BASE}/`).pathname;

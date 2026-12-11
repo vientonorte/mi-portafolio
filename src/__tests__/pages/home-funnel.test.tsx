@@ -74,22 +74,14 @@ describe("Home v2 · casos y prueba social", () => {
     }
   });
 
-  it("experiencia de Rö: Transvip, Karri y Claro, rotulada y sin testimonios ni cifras", () => {
+  it("sin «Experiencia de Rö» en la home (Rö 11-dic: va en ro.vientonorte.io, no en Viento Norte)", () => {
     const { container } = renderHome();
-    const wall = container.querySelector("#home-logos")!;
-    expect(wall.querySelector("h2")?.textContent).toBe("Experiencia de Rö");
-    expect(wall.textContent).toContain("No son clientes de Viento Norte");
-    expect([...wall.querySelectorAll("[data-logo]")].map((li) => li.getAttribute("data-logo"))).toEqual([
-      "Transvip",
-      "Karri",
-      "Claro",
-    ]);
-    for (const img of wall.querySelectorAll("img")) {
-      expect(["Transvip", "Karri"]).toContain(img.getAttribute("alt"));
-      expect(img.className).toContain("h-12");
-      expect(img.className).toContain("md:h-16");
+    expect(container.querySelector("#home-logos")).toBeNull();
+    expect(container.querySelector("[data-logo-wall]")).toBeNull();
+    expect(container.textContent).not.toContain("Experiencia de Rö");
+    for (const name of ["Transvip", "Karri"]) {
+      expect(container.querySelector(`[data-logo="${name}"]`), name).toBeNull();
     }
-    expect(wall.textContent).not.toMatch(/\d|testimoni|“|”/i);
   });
 });
 
