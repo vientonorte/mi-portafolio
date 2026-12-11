@@ -131,3 +131,9 @@ dist-ro/
 
 # TypeScript incremental
 *.tsbuildinfo
+
+# Secretos y credenciales locales (Hackdr #433 A1)
+.dev.vars
+*.pem
+*.crt
+credentials.json
