@@ -4,6 +4,7 @@
  */
 
 import { isAnalyticsHost } from './host-guard';
+import { safePageLocation, sanitizeAnalyticsUrlFields, sanitizeReferrer } from './url-sanitize';
 
 declare global {
   interface Window {
@@ -41,6 +42,32 @@ function analyticsConsentGranted(): boolean {
 }
 
 /**
+ * Sprint 3 (MM-73, B1 de TL) · `gtag('set', { page_location })` en el dataLayer.
+ *
+ * En producción GA4 entra solo por el contenedor GTM: el Google tag no tiene `page_location`
+ * configurada y lee `document.location` crudo (query y hash incluidos). Un `set` encolado ANTES de
+ * `gtm.js` (y refrescado en cada page_view) lo reemplaza por la URL saneada. Nunca se omite el
+ * campo: si la URL no se puede sanear cae a `origin + pathname` (ver `safePageLocation`).
+ * `page_referrer` se sanea igual (un referrer interno trae la query completa) y solo se envía si hay.
+ *
+ * Sin aceptación o fuera de los hosts públicos es no-op (mismo gate que el resto).
+ * Debe empujarse el objeto `arguments` (formato gtag): un array plano no lo procesa GTM.
+ */
+function gtagCommand(_command: string, _params: Record<string, unknown>): void {
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer.push(arguments);
+}
+
+export function syncGtagPageLocation(): void {
+  if (typeof window === 'undefined' || !isAnalyticsHost() || !analyticsConsentGranted()) return;
+  window.dataLayer = window.dataLayer ?? [];
+  const params: Record<string, unknown> = { page_location: safePageLocation() };
+  const referrer = typeof document !== 'undefined' ? sanitizeReferrer(document.referrer) : '';
+  if (referrer) params.page_referrer = referrer;
+  gtagCommand('set', params);
+}
+
+/**
  * Inyecta gtag.js para GA4. Los page_view se envían manualmente (HashRouter).
  */
 export function initGA4(ga4Id: string): void {
@@ -58,8 +85,8 @@ export function initGA4(ga4Id: string): void {
   window.gtag('js', new Date());
   window.gtag('config', ga4Id, {
     send_page_view: false,
-    // Incluir la URL completa para preservar parámetros UTM en la sesión inicial
-    page_location: typeof location !== 'undefined' ? location.href : undefined,
+    // Preserva utm_* / gclid / gbraid / wbraid en la sesión inicial; sin el resto de la query (PII).
+    page_location: safePageLocation(), // N4: nunca undefined
   });
 
   const script = document.createElement('script');
@@ -132,7 +159,7 @@ export function fireAdsConversion(
   sendTo: string,
   params?: Record<string, unknown>
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return; // N6 (#445): mismo host-guard que las init*
   if (!analyticsConsentGranted()) return; // A5
   if (typeof window.gtag !== 'function') return;
   window.gtag('event', 'conversion', { send_to: sendTo, ...params });
@@ -145,6 +172,9 @@ export function initGTM(gtmId: string): void {
 
   // Inicializar dataLayer
   window.dataLayer = window.dataLayer ?? [];
+
+  // B1 (#445) · antes que gtm.js: el Google tag del contenedor tomaría document.location crudo.
+  syncGtagPageLocation();
 
   // Script principal de GTM
   const script = document.createElement('script');
@@ -198,12 +228,15 @@ let pendingPageView: Record<string, unknown> | null = null;
  */
 export function pushDataLayer(data: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  // Sprint 3 (MM-73) · último control: aunque un llamador pase una URL cruda, sale saneada
+  // (idempotente). También cubre el page_view pendiente que se emite al aceptar.
+  const safe = sanitizeAnalyticsUrlFields(data);
   if (!analyticsConsentGranted()) {
-    if (data.event === 'page_view') pendingPageView = data;
+    if (safe.event === 'page_view') pendingPageView = safe;
     return;
   }
   window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push(data);
+  window.dataLayer.push(safe);
 }
 
 /**
@@ -225,8 +258,9 @@ export function clearPendingPageView(): void {
 /** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
 export function flushPendingPageView(): void {
   if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;
-  const pv = pendingPageView;
+  const pv = sanitizeAnalyticsUrlFields(pendingPageView); // Sprint 3: idempotente, defensa en profundidad
   pendingPageView = null;
   window.dataLayer = window.dataLayer ?? [];
+  syncGtagPageLocation(); // B1: el `set` va antes del page_view que se emite al aceptar
   window.dataLayer.push(pv);
 }
