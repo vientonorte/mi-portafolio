@@ -8,13 +8,13 @@
  * - NO se promete disponibilidad de lo que está en los sprints C1 y C2. Mientras el MVP no pase el E2E,
  *   exportaciones, acceso por invitación y nube van en un único bloque «Próximamente» (CAMPO_SOON),
  *   nunca como disponibles. Nunca se menciona .fig. Sin CTA hacia la nube.
- * - La frase de custodia («Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.»)
+ * - La frase de custodia («Tus datos quedan en tu dispositivo o en tu infraestructura. Viento Norte no los guarda.»)
  *   aparece solo 2 veces: en el hero y en Privacidad.
  * - Instalación pública: se instala en tu infraestructura y con tu dominio; la instalación se cotiza.
- * - El hero se alinea al eje calidad de la data (PO vía TL, #419): el protocolo se aplica parejo en
- *   terreno y los datos quedan estandarizados y completos. En el hero no se promete export ni nube.
- *   Respeta el copy ya decidido: «Tus datos quedan en el dispositivo o en tu infraestructura. VN no
- *   los guarda.» e instalación a cotizar. Sin cifras sin fuente.
+ * - El hero se alinea al eje calidad de los datos (PO vía TL, #419; UX writing 9-dic, #427): tu equipo sigue
+ *   el mismo protocolo y los datos quedan completos y comparables. En el hero no se promete export ni nube.
+ *   Instalación a cotizar. Sin cifras sin fuente.
+ * - Sin notas de producción en la página: el crédito de la música vive solo en docs/campo/VIDEO-MUSICA.md.
  * - CTA: formulario de contacto, con «Respuesta en 2 días hábiles».
  * - Sin testimonios, cifras de uso, logos de clientes ni precios. Sin Ads ni pedir indexación extra.
  *
@@ -31,7 +31,7 @@ export const CAMPO_SEO = {
   title: "Campo: app de recolección de datos de terreno · Viento Norte",
   /** ≤ 160 caracteres. */
   description:
-    "App web para el trabajo de campo: el protocolo se aplica parejo en terreno y los datos quedan estandarizados y completos. Privacidad desde el diseño.",
+    "App web para el trabajo de campo: tu equipo sigue el mismo protocolo y los datos quedan completos. Tus datos se quedan en tu dispositivo o infraestructura.",
   /** Palabras clave objetivo (SEO y SEM). Se reparten en title, description, H1/H2 y texto. */
   keywords: [
     "app recolección de datos de terreno",
@@ -40,18 +40,18 @@ export const CAMPO_SEO = {
     "privacidad",
   ],
   ogImage: `${CAMPO_ORIGIN}/images/campo/og-campo-1200.png`,
-  ogImageAlt: "Campo, app web de recolección de datos de terreno: el protocolo se aplica parejo y la data queda completa.",
+  ogImageAlt: "Campo, app web para recoger datos en terreno: tu equipo sigue el mismo protocolo y los datos quedan completos.",
 } as const;
 
 export const CAMPO_HERO = {
   eyebrow: "Viento Norte · Campo",
   h1: "App de recolección de datos de terreno",
-  lead: "El protocolo se aplica parejo en terreno. Los datos quedan estandarizados y completos.",
-  sub: "Campo es una app web que homogeniza cómo tu equipo recoge datos en terreno.",
-  custody: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
-  audience: "Para periodismo, agencias y auditorías.",
-  ctaPrimary: "Hablemos de tu terreno",
-  ctaSecondary: "Cómo cuidamos la data",
+  lead: "Tu equipo sigue el mismo protocolo en terreno. Los datos quedan completos y comparables.",
+  sub: "Campo es una app web para registrar entrevistas y evidencias en terreno, con el protocolo que tú defines.",
+  custody: "Tus datos quedan en tu dispositivo o en tu infraestructura. Viento Norte no los guarda.",
+  audience: "Para equipos de periodismo, agencias y auditorías.",
+  ctaPrimary: "Pide una cotización",
+  ctaSecondary: "Ver cómo cuidamos tus datos",
   priceChip: "Precio: a cotizar",
 } as const;
 
@@ -75,8 +75,8 @@ export const CAMPO_STEPS = {
   heading: "Cómo funciona",
   intro: "Tres pasos, el mismo flujo para todo tu equipo.",
   items: [
-    { icon: "agencia", title: "Tu equipo define el protocolo", body: "En Google Docs o Sheets." },
-    { icon: "investigador", title: "Cada investigador captura en terreno", body: "Con el mismo formato." },
+    { icon: "agencia", title: "Define tu protocolo", body: "Lo armas en Google Docs o Sheets." },
+    { icon: "investigador", title: "Captura igual en terreno", body: "Cada investigador registra los datos con el mismo formato." },
     {
       icon: "escudo",
       title: "Los datos se quedan contigo",
@@ -92,9 +92,9 @@ export const CAMPO_STEPS = {
 export const CAMPO_AUDIENCE = {
   heading: "Para equipos que investigan en terreno",
   items: [
-    { title: "Periodismo", body: "Fichas iguales entre reporteros en cada investigación en terreno." },
-    { title: "Agencias", body: "El mismo formato de trabajo de campo en cada proyecto." },
-    { title: "Auditorías", body: "Levantamiento en terreno ordenado y comparable entre visitas." },
+    { title: "Periodismo", body: "Todos los reporteros llenan las mismas fichas en cada investigación en terreno." },
+    { title: "Agencias", body: "Todos tus proyectos usan el mismo formato de trabajo de campo." },
+    { title: "Auditorías", body: "Ordena los datos de cada visita para poder compararlos." },
   ],
 } as const;
 
@@ -106,7 +106,7 @@ export const CAMPO_PRIVACY = {
   items: [
     {
       icon: "escudo",
-      title: "Queda en el dispositivo o en tu infraestructura",
+      title: "Se quedan en tu dispositivo o en tu infraestructura",
       body: "Ni en base de datos ni en almacenamiento de Viento Norte.",
     },
   ],
@@ -124,22 +124,22 @@ export const CAMPO_PRIVACY = {
  */
 export const CAMPO_SOON = {
   heading: "Próximamente",
-  intro: "Todavía no están disponibles.",
+  intro: "Estas funciones todavía no están disponibles.",
   items: [
     {
       icon: "archivo",
       title: "Exportar a Figma, Miro y Google Docs",
-      body: "Figma (SVG o PNG), Miro (tabla o stickies) y Google Docs (.docx).",
+      body: "Figma (SVG o PNG), Miro (tabla o notas adhesivas) y Google Docs (archivo .docx).",
     },
     {
       icon: "llave",
       title: "Acceso solo por invitación",
-      body: "El administrador de tu empresa invitará a sus investigadores. No habrá registro público.",
+      body: "El administrador de tu empresa invitará a cada investigador. No habrá registro abierto.",
     },
     {
       icon: "nube",
       title: "Conexión a la nube de tu empresa",
-      body: "Con la autorización de cada investigador.",
+      body: "Se conectará a la nube de tu empresa solo con la autorización de cada investigador.",
     },
   ],
 } as const satisfies {
@@ -151,9 +151,9 @@ export const CAMPO_SOON = {
 export const CAMPO_TERMS = {
   heading: "Cómo trabajamos juntos",
   items: [
-    { title: "Precio: a cotizar", body: "El precio se cotiza según tu equipo y la instalación." },
-    { title: "Entregable y plazos por escrito", body: "El entregable y los plazos se acuerdan por escrito al inicio." },
-    { title: "En tu infraestructura", body: "La instalación es en tu infraestructura y con tu dominio." },
+    { title: "Cómo se define el precio", body: "Lo cotizamos según el tamaño de tu equipo y la instalación." },
+    { title: "Alcance y plazos por escrito", body: "Antes de empezar, acordamos por escrito qué entregamos y cuándo." },
+    { title: "Instalación en tu infraestructura", body: "Instalamos Campo en tu infraestructura y con tu dominio." },
   ],
 } as const;
 
@@ -171,15 +171,14 @@ export const CAMPO_DETAIL_HINT =
   "Qué investiga tu equipo, cuántas personas van a terreno y qué datos recogen (mínimo 10 caracteres).";
 
 export const CAMPO_CONTACT = {
-  heading: "Hablemos de tu terreno",
-  intro: "Cuéntanos qué equipo tienes y qué datos recoges. Respuesta en 2 días hábiles.",
+  heading: "Cuéntanos de tu equipo",
+  intro: "Dinos con qué equipo trabajas y qué datos recoges. Te respondemos en 2 días hábiles.",
 } as const;
 
 /**
  * Video horizontal de Campo (v4.4, 21 s con el crédito final; 1920×1080, H.264 faststart). Sin voz: solo la
- * música original de Viento Norte y subtítulos WebVTT (sin texto quemado en el vídeo).
- * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.4.mp4, recodificado para web). El crédito de la música
- * se muestra solo junto al video.
+ * música original de Viento Norte (crédito en docs/campo/VIDEO-MUSICA.md, no en la UI) y subtítulos WebVTT (sin texto quemado en el vídeo).
+ * Fuente: /workspace/campo-video (campo-20s-horizontal-v4.4.mp4, recodificado para web).
  * Subtítulos WebVTT en español e inglés (traducción fiel); los tiempos no cambian respecto de la versión anterior.
  * Sin autoplay, con controles, poster y preload="none". Publicar #419 publica este video en producción.
  */
@@ -190,6 +189,12 @@ export interface CampoVideo {
   height: number;
   captions: { es: string; en: string };
 }
+/**
+ * Flag del video en /campo/ y /en/campo/ (TL, 9-dic-2026). false = no se monta <video>: en su lugar va el póster
+ * estático del idioma y debajo la transcripción. Los archivos (mp4 y .vtt) siguen en public/videos/.
+ */
+export const CAMPO_SHOW_VIDEO = false;
+
 export const CAMPO_VIDEO: CampoVideo | null = {
   src: "videos/campo-20s-horizontal-v4.4.mp4",
   poster: "images/campo/campo-video-poster-v4.4.webp",
@@ -198,32 +203,50 @@ export const CAMPO_VIDEO: CampoVideo | null = {
   captions: { es: "videos/campo-20s-v4.4.es.vtt", en: "videos/campo-20s-v4.4.en.vtt" },
 };
 
-export const CAMPO_VIDEO_COPY = {
-  heading: "Campo en 21 segundos",
-  transcript:
-    "Resumen en texto: defines tu protocolo con Google Docs o Sheets, y tu equipo captura igual en terreno.",
-} as const;
+/** Póster por idioma (Prospecto, 9-dic-2026). Con el video oculto es la imagen estática de la sección. */
+export const CAMPO_POSTER: Readonly<Record<"es" | "en", string>> = {
+  es: "images/campo/campo-video-poster-v4.4.webp",
+  en: "images/campo/campo-video-poster-v4.4-en.webp",
+};
 
-/** Crédito de la música del video de Campo (pista original; el video no lleva voz). Solo junto al video (no en el pie). */
-export const CAMPO_MUSIC_CREDIT = "Música: original Viento Norte";
+export const CAMPO_VIDEO_COPY = {
+  /** Con el video oculto (CAMPO_SHOW_VIDEO = false) el título no promete un video (N1, TL). */
+  heading: CAMPO_SHOW_VIDEO ? "Campo en 21 segundos" : "Campo en una imagen",
+  transcript:
+    "Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.",
+} as const;
 
 /** Textos de la interfaz de /campo/ (barra de salto, migas, etiquetas). El inglés va en campo-content.en.ts. */
 export const CAMPO_UI = {
   skipLink: "Ir al contenido principal",
   breadcrumbHome: "Inicio",
   breadcrumbCurrent: "Campo",
-  privacyEyebrow: "Lo central de Campo",
   stepPrefix: "Paso",
   newTab: " (se abre en una pestaña nueva)",
   announcement: (intentLabel: string) => `Opción seleccionada en el formulario: ${intentLabel}.`,
   mailPrompt: "¿Prefieres el correo? Escríbenos a",
   mailSubject: "Campo · app de terreno",
   mockupHeading: "Así se ve Campo",
-  mockupCaption: "Pantalla «Mis estudios» de la app, con datos de ejemplo.",
+  mockupCaption:
+    "Pantalla «Mis estudios», con datos de ejemplo. La app tiene cinco secciones: Estudios, Campo, Registro, Evidencias y Guía.",
   mockupAlt:
-    "Pantalla «Mis estudios» de la app Campo en un teléfono, con datos de ejemplo. Dice que los datos quedan solo en ese teléfono, protegidos con una clave, y muestra tres estudios de ejemplo con su avance y el botón para crear un estudio.",
-  videoAlt: "Video de 21 segundos: el protocolo se aplica igual en terreno, y los datos quedan estandarizados y completos.",
-  videoNote: "Sin voz: música y subtítulos en español.",
+    "Pantalla «Mis estudios» de Campo en un teléfono, con datos de ejemplo. Muestra tres estudios con su avance y el botón «Crear estudio». Arriba dice que los datos quedan solo en ese teléfono, protegidos con una clave. Abajo, las secciones Estudios, Campo, Registro, Evidencias y Guía.",
+  /** Texto exacto aprobado por Rö vía PO/TL (9-dic). Sin «gratis» ni «sin cobro». */
+  localVersion: {
+    label: "Versión local:",
+    text: "funciona solo en tu dispositivo, sin personalización y con la privacidad configurada por defecto.",
+  },
+  /** Qué hace cada sección de la app (texto aprobado 9-dic). Las 5 secciones llevan nombre y descripción. */
+  sections: [
+    { name: "Estudios", description: "Tu historial de estudios y plantillas para partir." },
+    { name: "Campo", description: "Elige la herramienta que vas a usar en terreno." },
+    { name: "Registro", description: "Activa micrófono y grabación, inicia tareas y toma notas de campo." },
+    { name: "Evidencias", description: "Los datos que reúnes en terreno, en un solo lugar." },
+    { name: "Guía", description: "Tu perfil, la introducción y las preguntas frecuentes." },
+  ],
+  videoAlt: "Video de 21 segundos con música y subtítulos: defines tu protocolo, tu equipo registra igual en terreno y los datos quedan completos.",
+  posterAlt:
+    "Ilustración: tres íconos con las etiquetas «Tu equipo», «Tus investigadores» y «Las personas», sobre una tabla de datos con una marca de verificación.",
 } as const;
 
 /** Eventos de GTM (dataLayer) de los CTA de /campo/. */

@@ -17,7 +17,7 @@ import {
   CONTACT_EMAIL,
   type ServiciosIntentValue,
 } from "../servicios/servicios-content";
-import { CAMPO_EVENTS, CAMPO_VIDEO } from "./campo-content";
+import { CAMPO_EVENTS, CAMPO_POSTER, CAMPO_SHOW_VIDEO, CAMPO_VIDEO } from "./campo-content";
 import { campoCopy, type CampoCopy } from "./campo-copy";
 import { CampoIcon, CampoRouteMap } from "./CampoIllustrations";
 import { CAMPO_CTA_CLASS, campoCtaEvent } from "./campo-helpers";
@@ -28,15 +28,6 @@ const CARD = "rounded-xl p-5";
 /** CTA del hero: sobre naranja, botón oscuro (blanco sobre #1B1B1B 16:1). */
 const HERO_CTA_CLASS =
   "inline-flex min-h-12 items-center justify-center rounded-full border-2 border-[#1B1B1B] bg-[#1B1B1B] px-7 text-lg font-bold text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#1B1B1B]";
-
-/** Crédito de la música del video: solo junto al video. */
-function MusicCredit({ text, className, attr }: { text: string; className: string; attr: string }) {
-  return (
-    <p className={className} {...{ [attr]: true }}>
-      {text}
-    </p>
-  );
-}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -219,8 +210,7 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
           data-section="privacidad"
         >
           <div className="container mx-auto max-w-6xl px-4">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-muted-foreground">{t.ui.privacyEyebrow}</p>
-            <h2 id="privacidad-heading" className={cn(H2, "mt-2 sm:text-4xl")}>
+            <h2 id="privacidad-heading" className={cn(H2, "sm:text-4xl")}>
               {t.privacy.heading}
             </h2>
             <p className="mt-3 text-xl font-bold text-foreground font-[family-name:var(--font-chillax)]">
@@ -297,6 +287,18 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                   {t.ui.mockupHeading}
                 </h2>
                 <p className="mt-3 max-w-xl text-base">{t.ui.mockupCaption}</p>
+                <ul className="m-0 mt-4 grid max-w-xl list-none gap-2 p-0 text-base" data-campo-sections>
+                  {t.ui.sections.map((section) => (
+                    <li key={section.name} data-campo-section={section.name}>
+                      <strong className="font-bold">{section.name}</strong>
+                      <span aria-hidden="true">: </span>
+                      <span>{section.description}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 max-w-xl text-base" data-campo-local-version>
+                  <strong className="font-bold">{t.ui.localVersion.label}</strong> {t.ui.localVersion.text}
+                </p>
               </div>
               <div className="relative mx-auto w-[min(100%,300px)] md:w-[320px]" data-campo-mockup>
                 {/* Fondo decorativo: forma sólida naranja, sin vidrio ni texto encima. */}
@@ -339,20 +341,30 @@ export function CampoPage({ locale = "es" }: StaticLocaleProps = {}) {
                 {t.videoCopy.heading}
               </h2>
               <figure className="m-0 mt-6">
-                <CampoVideoPlayer
-                  video={CAMPO_VIDEO}
-                  locale={locale}
-                  label={t.ui.videoAlt}
-                  className="h-auto w-full rounded-xl border border-border"
-                />
-                <figcaption className="mt-3 text-sm text-muted-foreground">
-                  <span className="block">{t.ui.videoNote}</span>
-                  <span className="mt-1 block">{t.videoCopy.transcript}</span>
-                  <MusicCredit
-                    text={t.musicCredit}
-                    attr="data-campo-video-credit"
-                    className="mt-2 text-xs text-muted-foreground"
+                {CAMPO_SHOW_VIDEO ? (
+                  <CampoVideoPlayer
+                    video={CAMPO_VIDEO}
+                    locale={locale}
+                    label={t.ui.videoAlt}
+                    className="h-auto w-full rounded-xl border border-border"
                   />
+                ) : (
+                  /* Video oculto (CAMPO_SHOW_VIDEO = false): póster estático del idioma, sin mp4 ni .vtt. */
+                  <img
+                    src={assetUrl(CAMPO_POSTER[locale])}
+                    alt={t.ui.posterAlt}
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-auto w-full rounded-xl border border-border"
+                    data-campo-poster
+                  />
+                )}
+                <figcaption className="mt-3 text-sm text-muted-foreground">
+                  <span className="block" data-campo-video-transcript>
+                    {t.videoCopy.transcript}
+                  </span>
                 </figcaption>
               </figure>
             </div>

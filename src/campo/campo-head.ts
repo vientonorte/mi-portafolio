@@ -4,7 +4,6 @@
  * hreflang es / en / x-default. EN además traduce title, description, OG, Twitter y JSON-LD.
  */
 import { applyStaticLocaleHead, staticOgLocale, type StaticLocale } from "../lib/static-locale";
-import { CAMPO_SEO } from "./campo-content";
 import { CAMPO_COPY_EN, CAMPO_EN_URL } from "./campo-content.en";
 
 const PATH = "/campo/";
@@ -18,7 +17,7 @@ function setMeta(html: string, attr: "name" | "property", key: string, value: st
 }
 
 const JSON_LD_DESCRIPTION_EN =
-  "Web app that standardizes field data collection for journalism, agencies and audits. It is configured with Google Docs or Sheets. Your data stays on the device or on your infrastructure. It is installed on your infrastructure and with your domain; installation is quoted separately.";
+  "Web app a team uses to collect field data the same way, for journalism, agencies and audits. It is set up with Google Docs or Sheets. Your data stays on the device or on your infrastructure. It is installed on your infrastructure and with your domain; installation is quoted separately.";
 
 export function campoJsonLdEn(): string {
   const app = {
@@ -33,7 +32,7 @@ export function campoJsonLdEn(): string {
     applicationSubCategory: "Field data collection",
     operatingSystem: "Web",
     inLanguage: "en",
-    image: CAMPO_SEO.ogImage,
+    image: CAMPO_COPY_EN.seo.ogImage,
     audience: { "@type": "BusinessAudience", audienceType: "Journalism, agencies and audits" },
     author: { "@type": "Person", name: "Rodrigo Gaete", url: "https://vientonorte.io/sobre-mi/" },
     provider: { "@type": "Organization", name: "Viento Norte", url: "https://vientonorte.io/" },
@@ -61,9 +60,11 @@ export function localizeCampoShell(shell: string, locale: StaticLocale): string 
   html = setMeta(html, "property", "og:url", CAMPO_EN_URL);
   html = setMeta(html, "property", "og:title", seo.title);
   html = setMeta(html, "property", "og:description", seo.description);
+  html = setMeta(html, "property", "og:image", seo.ogImage);
   html = setMeta(html, "property", "og:image:alt", seo.ogImageAlt);
   html = setMeta(html, "name", "twitter:title", seo.title);
   html = setMeta(html, "name", "twitter:description", seo.description);
+  html = setMeta(html, "name", "twitter:image", seo.ogImage);
   html = setMeta(html, "name", "twitter:image:alt", seo.ogImageAlt);
   const ld = /(?:\s*<script type="application\/ld\+json">[\s\S]*?<\/script>)+/i;
   if (!ld.test(html)) throw new Error("[campo-head] falta el JSON-LD");

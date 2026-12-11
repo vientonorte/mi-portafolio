@@ -1,12 +1,19 @@
 #!/usr/bin/env node
 /**
- * E2E subtítulos de /campo/ y /en/campo/ en Chromium y WebKit, a 320 y 1440.
+ * E2E sección del video en /campo/ y /en/campo/ en Chromium y WebKit, a 320 y 1440.
  *
  *   node scripts/e2e-campo-cues.mjs [baseUrl]   # default http://127.0.0.1:4173
  *
- * /campo/: pista ES en mode=showing, activeCues > 0 a t≈1 s.
- * /en/campo/: pista EN showing, ES disabled, y el cue activo no es texto ES.
+ * Con el video oculto (CAMPO_SHOW_VIDEO = false, #427):
+ * - 0 <video>, 0 <track>, 0 pedidos a .mp4/.vtt (incluye preload/prefetch) en ES y EN.
+ * - En su lugar, el póster estático del idioma (ES → campo-video-poster-v4.4.webp, EN → …-en.webp), con alt,
+ *   y la transcripción debajo.
+ * Los subtítulos .vtt se validan como archivos (siguen en public/videos/), incluido el cue 2
+ * «Tu equipo define el protocolo…» / «Your team defines the protocol…».
+ * Con CAMPO_SHOW_VIDEO = true habría que volver a comprobar las pistas activas del <video> (versión anterior del script).
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { chromium, webkit } from 'playwright';
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:4173').replace(/\/$/, '');
@@ -14,12 +21,38 @@ const VIEWPORTS = [
   { width: 320, height: 640 },
   { width: 1440, height: 900 },
 ];
-const ES_CUE = /¿Qué tan buena es tu data|Tu agencia define|Datos estandarizados/;
 const failures = [];
 const fail = (m) => {
   failures.push(m);
   console.error(`✗ ${m}`);
 };
+
+// ---- .vtt como archivos ----
+const vtt = (lang) =>
+  readFileSync(resolve(process.cwd(), `public/videos/campo-20s-v4.4.${lang}.vtt`), 'utf8').replace(/\r\n/g, '\n');
+const cues = (text) =>
+  [...text.matchAll(/^(\d+)\n(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})[^\n]*\n([^\n]+)/gm)].map((m) => ({
+    id: m[1],
+    start: m[2],
+    end: m[3],
+    text: m[4],
+  }));
+{
+  const es = cues(vtt('es'));
+  const en = cues(vtt('en'));
+  if (!vtt('es').startsWith('WEBVTT') || !vtt('en').startsWith('WEBVTT')) fail('vtt: falta la cabecera WEBVTT');
+  if (es.length !== 7 || en.length !== 7) fail(`vtt: cues ES=${es.length} EN=${en.length} (se esperan 7)`);
+  if (JSON.stringify(es.map((c) => [c.start, c.end])) !== JSON.stringify(en.map((c) => [c.start, c.end])))
+    fail('vtt: los tiempos ES y EN no coinciden');
+  const cue2es = es.find((c) => c.id === '2');
+  const cue2en = en.find((c) => c.id === '2');
+  if (cue2es?.text !== 'Tu equipo define el protocolo…' || cue2es?.start !== '00:00:01.850' || cue2es?.end !== '00:00:03.610')
+    fail(`vtt ES cue 2 inesperado: ${JSON.stringify(cue2es)}`);
+  if (cue2en?.text !== 'Your team defines the protocol…' || cue2en?.start !== '00:00:01.850' || cue2en?.end !== '00:00:03.610')
+    fail(`vtt EN cue 2 inesperado: ${JSON.stringify(cue2en)}`);
+  if (/agencia/i.test(vtt('es')) || /agency/i.test(vtt('en'))) fail('vtt: queda «agencia»/«agency»');
+  if (!failures.length) console.log('✓ .vtt ES/EN como archivos: 7 cues, mismos tiempos, cue 2 «Tu equipo…»/«Your team…»');
+}
 
 const engines = [];
 const chromeLaunch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -32,95 +65,7 @@ try {
   fail(`webkit no disponible: ${err.message}`);
 }
 
-async function measure(page, path) {
-  await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
-  const video = page.locator('#video video');
-  await video.waitFor({ state: 'attached', timeout: 10000 });
-  try {
-    await video.scrollIntoViewIfNeeded({ timeout: 5000 });
-  } catch {
-    await page.evaluate(() => document.querySelector('#video')?.scrollIntoView({ block: 'center' }));
-  }
-  return page.evaluate(async () => {
-    const v = document.querySelector('#video video');
-    if (!v) return { ok: false, reason: 'no-video' };
-    v.muted = true;
-    v.preload = 'auto';
-    try { v.load(); } catch {}
-    try {
-      await Promise.race([
-        v.play(),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('play-timeout')), 5000)),
-      ]);
-    } catch (e) {
-      if (v.readyState < 2) {
-        const canPlay = document.createElement("video").canPlayType("video/mp4; codecs=\"avc1.42E01E\"");
-        return {
-          ok: true,
-          noPlayback: true,
-          canPlay,
-          reason: `play: ${e.message} readyState=${v.readyState}`,
-          tracks: [...v.textTracks].map((t) => ({
-            language: t.language,
-            mode: t.mode,
-            active: t.activeCues ? [...t.activeCues].map((c) => c.text) : [],
-          })),
-          cueSheet: [...document.styleSheets].some((s) => {
-            try { return [...s.cssRules].some((r) => r.selectorText && r.selectorText.includes("::cue")); }
-            catch { return false; }
-          }),
-          time: v.currentTime,
-        };
-      }
-    }
-    // Primer cue ES/EN empieza ~0.32 s; esperamos a t=1 s con cues activos.
-    const deadline = performance.now() + 4000;
-    while (v.readyState < 2 && performance.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 50));
-    }
-    if (v.readyState < 2) {
-      return {
-        ok: true,
-        noPlayback: true,
-        reason: `readyState=${v.readyState} networkState=${v.networkState}`,
-        tracks: [...v.textTracks].map((tr) => ({
-          language: tr.language,
-          mode: tr.mode,
-          active: tr.activeCues ? [...tr.activeCues].map((c) => c.text) : [],
-        })),
-        cueSheet: [...document.styleSheets].some((s) => {
-          try { return [...s.cssRules].some((r) => r.selectorText && r.selectorText.includes('::cue')); }
-          catch { return false; }
-        }),
-        time: v.currentTime,
-      };
-    }
-    if (v.currentTime < 0.9) {
-      v.currentTime = 1;
-      await new Promise((r) => {
-        const done = () => {
-          v.removeEventListener('seeked', done);
-          r();
-        };
-        v.addEventListener('seeked', done);
-        setTimeout(done, 800);
-      });
-    }
-    const tracks = [...v.textTracks].map((t) => ({
-      language: t.language,
-      mode: t.mode,
-      active: t.activeCues ? [...t.activeCues].map((c) => c.text) : [],
-    }));
-    const cueSheet = [...document.styleSheets].some((s) => {
-      try {
-        return [...s.cssRules].some((r) => r.selectorText && r.selectorText.includes('::cue'));
-      } catch {
-        return false;
-      }
-    });
-    return { ok: true, tracks, cueSheet, time: v.currentTime };
-  });
-}
+const EXPECTED_POSTER = { '/campo/': /\/images\/campo\/campo-video-poster-v4\.4\.webp$/, '/en/campo/': /\/images\/campo\/campo-video-poster-v4\.4-en\.webp$/ };
 
 for (const [name, launch] of engines) {
   let browser;
@@ -132,43 +77,51 @@ for (const [name, launch] of engines) {
   }
   for (const vp of VIEWPORTS) {
     const key = `${name} ${vp.width}x${vp.height}`;
-    const ctx = await browser.newContext({ viewport: vp });
-    const page = await ctx.newPage();
-    try {
-      const es = await measure(page, '/campo/');
-      if (!es.ok) fail(`${key} /campo/ ${es.reason}`);
-      else {
-        const esT = es.tracks.find((t) => t.language === 'es' || t.language.startsWith('es'));
-        const enT = es.tracks.find((t) => t.language === 'en' || t.language.startsWith('en'));
-        if (!esT || esT.mode !== 'showing') fail(`${key} /campo/ pista ES mode=${esT?.mode}`);
-        if (!enT || enT.mode !== 'disabled') fail(`${key} /campo/ pista EN mode=${enT?.mode}`);
-        if (!es.cueSheet) fail(`${key} /campo/ no hay regla ::cue`);
-        if (es.noPlayback) console.log(`~ ${key} /campo/ ES showing, EN disabled (sin mp4 en este motor; CI sí decodifica) ::cue`);
-        else if (!(esT.active.length > 0)) fail(`${key} /campo/ activeCues=0 t=${es.time}`);
-        else if (!ES_CUE.test(esT.active.join(' '))) fail(`${key} /campo/ cue inesperado: ${JSON.stringify(esT.active)}`);
-        else console.log(`✓ ${key} /campo/ ES showing cues=${JSON.stringify(esT.active)} ::cue`);
+    for (const path of ['/campo/', '/en/campo/']) {
+      const ctx = await browser.newContext({ viewport: vp });
+      const page = await ctx.newPage();
+      const media = [];
+      page.on('request', (req) => {
+        if (/\.(mp4|vtt)(\?|$)/i.test(req.url())) media.push(`${req.resourceType()} ${req.url()}`);
+      });
+      try {
+        await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle', timeout: 20000 });
+        await page.evaluate(() => document.querySelector('#video')?.scrollIntoView({ block: 'center' }));
+        await page.waitForLoadState('networkidle');
+        const info = await page.evaluate(() => ({
+          videos: document.querySelectorAll('video').length,
+          tracks: document.querySelectorAll('track').length,
+          mediaLinks: [...document.querySelectorAll('link[href], source[src]')]
+            .map((n) => n.getAttribute('href') || n.getAttribute('src') || '')
+            .filter((u) => /\.(mp4|vtt)(\?|$)/i.test(u)),
+          poster: document.querySelector('#video img[data-campo-poster]')?.getAttribute('src') ?? null,
+          posterAlt: document.querySelector('#video img[data-campo-poster]')?.getAttribute('alt') ?? '',
+          posterWidth: document.querySelector('#video img[data-campo-poster]')?.getAttribute('width') ?? null,
+          posterHeight: document.querySelector('#video img[data-campo-poster]')?.getAttribute('height') ?? null,
+          posterLoading: document.querySelector('#video img[data-campo-poster]')?.getAttribute('loading') ?? null,
+          transcript: document.querySelector('#video figcaption [data-campo-video-transcript]')?.textContent?.trim() ?? '',
+          videoObject: [...document.querySelectorAll('script[type="application/ld+json"]')].some((s) =>
+            /VideoObject|contentUrl/.test(s.textContent || '')
+          ),
+        }));
+        const problems = [];
+        if (info.videos !== 0) problems.push(`<video>=${info.videos}`);
+        if (info.tracks !== 0) problems.push(`<track>=${info.tracks}`);
+        if (media.length) problems.push(`pedidos mp4/vtt: ${JSON.stringify(media)}`);
+        if (info.mediaLinks.length) problems.push(`links a mp4/vtt: ${JSON.stringify(info.mediaLinks)}`);
+        if (!info.poster || !EXPECTED_POSTER[path].test(info.poster)) problems.push(`póster=${info.poster}`);
+        if (!info.posterAlt.trim()) problems.push('póster sin alt');
+        if (info.posterWidth !== '1280' || info.posterHeight !== '720') problems.push(`póster width/height=${info.posterWidth}/${info.posterHeight}`);
+        if (info.posterLoading !== 'lazy') problems.push(`póster loading=${info.posterLoading}`);
+        if (!info.transcript) problems.push('sin transcripción');
+        if (info.videoObject) problems.push('JSON-LD con VideoObject/contentUrl');
+        if (problems.length) fail(`${key} ${path}: ${problems.join('; ')}`);
+        else console.log(`✓ ${key} ${path}: 0 video, 0 mp4/vtt, póster ${info.poster}, transcripción ok`);
+      } catch (err) {
+        fail(`${key} ${path}: ${err.message.split('\n')[0]}`);
+      } finally {
+        await ctx.close();
       }
-
-      const en = await measure(page, '/en/campo/');
-      if (!en.ok) fail(`${key} /en/campo/ ${en.reason}`);
-      else {
-        const esT = en.tracks.find((t) => t.language === 'es' || t.language.startsWith('es'));
-        const enT = en.tracks.find((t) => t.language === 'en' || t.language.startsWith('en'));
-        if (!enT || enT.mode !== 'showing') fail(`${key} /en/campo/ pista EN mode=${enT?.mode}`);
-        if (!esT || esT.mode !== 'disabled') fail(`${key} /en/campo/ pista ES mode=${esT?.mode}`);
-        if (en.noPlayback) {
-          console.log(`~ ${key} /en/campo/ EN showing, ES disabled (sin decodificar mp4 en este motor)`);
-        } else if (!(enT.active.length > 0)) fail(`${key} /en/campo/ activeCues=0 t=${en.time}`);
-        else {
-          const text = enT.active.join(' ');
-          if (ES_CUE.test(text) || /[áéíóúñ¿¡]/.test(text)) fail(`${key} /en/campo/ cue ES en pantalla: ${JSON.stringify(enT.active)}`);
-          else console.log(`✓ ${key} /en/campo/ EN showing cues=${JSON.stringify(enT.active)}`);
-        }
-      }
-    } catch (err) {
-      fail(`${key}: ${err.message.split('\n')[0]}`);
-    } finally {
-      await ctx.close();
     }
   }
   await browser.close();
@@ -178,4 +131,4 @@ if (failures.length) {
   console.error(`\nFALLOS: ${failures.length}`);
   process.exit(1);
 }
-console.log('\nOK subtítulos Chromium+WebKit 320/1440');
+console.log('\nOK video oculto y .vtt como archivos · Chromium+WebKit 320/1440');
