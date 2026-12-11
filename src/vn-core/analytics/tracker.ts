@@ -8,8 +8,8 @@
  */
 
 import type { AnalyticsConfig, VNEvent, VNResult } from './types';
-import { canPushAnalytics, pushDataLayer } from './gtm';
-import { currentPageLocation, sanitizePagePath } from './url-sanitize';
+import { canPushAnalytics, pushDataLayer, syncGtagPageLocation } from './gtm';
+import { currentPageLocation, resolvePagePath } from './url-sanitize';
 
 declare global {
   interface Window {
@@ -109,7 +109,7 @@ export class VNTracker {
     // sesión perdería la atribución de Google Ads), pero pasa por el helper compartido: solo
     // utm_* / gclid / gbraid / wbraid; el resto de la query (PII) y el fragmento no-ruta se eliminan.
     const pageLocation = currentPageLocation();
-    const safePath = sanitizePagePath(path);
+    const safePath = resolvePagePath(path);
 
     const data: Record<string, unknown> = {
       event: 'page_view',
@@ -122,6 +122,7 @@ export class VNTracker {
     this.log('page_view', data);
     if (!this.config.enabled) return;
 
+    syncGtagPageLocation(); // B1 (#445): el Google tag del contenedor lee este `set`, no el page_view
     pushDataLayer(data);
 
     // N1 · sin aceptación no se emite por gtag (el page_view queda pendiente en pushDataLayer).

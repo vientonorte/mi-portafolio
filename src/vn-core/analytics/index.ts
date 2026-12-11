@@ -12,5 +12,8 @@ export {
   currentPageLocation,
   sanitizePageLocation,
   sanitizePagePath,
+  resolvePagePath,
+  safePageLocation,
   sanitizeQuery,
+  sanitizeReferrer,
 } from './url-sanitize';

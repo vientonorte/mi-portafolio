@@ -12,8 +12,8 @@
  * DIP: implementación en vn-core; lib/analytics.ts es adapter.
  */
 
-import { canPushAnalytics, pushDataLayer } from "./gtm";
-import { currentPageLocation, sanitizePagePath } from "./url-sanitize";
+import { canPushAnalytics, pushDataLayer, syncGtagPageLocation } from "./gtm";
+import { currentPageLocation, resolvePagePath } from "./url-sanitize";
 import { isConsentGranted } from "../../lib/consent";
 
 /**
@@ -205,8 +205,9 @@ export const trackPageView = (path: string, title?: string) => {
   if (typeof window === "undefined") return;
   const page_title = title ?? document.title;
   // Sprint 3 (MM-73) · helper compartido: sin PII en page_path / page_location.
-  const page_path = sanitizePagePath(path);
+  const page_path = resolvePagePath(path);
   const page_location = currentPageLocation();
+  syncGtagPageLocation(); // B1 (#445): refresca el `set` por cada page_view (rutas HashRouter)
   pushDataLayer({
     event: "page_view",
     page_path,

@@ -4,8 +4,11 @@ import {
   currentPageLocation,
   sanitizeAnalyticsUrlFields,
   sanitizePageLocation,
+  resolvePagePath,
+  safePageLocation,
   sanitizePagePath,
   sanitizeQuery,
+  sanitizeReferrer,
 } from "@/vn-core/analytics/url-sanitize";
 import { pushDataLayer } from "@/vn-core/analytics/gtm";
 import { trackPageView } from "@/vn-core/analytics/fo-events";
@@ -109,7 +112,91 @@ describe("sanitizePageLocation", () => {
   });
 });
 
+describe("endurecimiento del valor (N1 · TL review)", () => {
+  it("clave duplicada: solo el primer valor válido", () => {
+    expect(sanitizePageLocation(`${O}/?utm_source=x&utm_source=email=a@b.c&utm_source=z`)).toBe(`${O}/?utm_source=x`);
+  });
+  it("valor con @ / %40 se descarta; el siguiente valor válido de la misma clave sí entra", () => {
+    expect(sanitizePageLocation(`${O}/?utm_source=a@b.c&utm_medium=cpc`)).toBe(`${O}/?utm_medium=cpc`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a%40b.c`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a@b.c&utm_source=ok`)).toBe(`${O}/?utm_source=ok`);
+  });
+  it("valor de más de 256 caracteres se descarta", () => {
+    expect(sanitizePageLocation(`${O}/?gclid=${"a".repeat(257)}`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?gclid=${"a".repeat(256)}`)).toBe(`${O}/?gclid=${"a".repeat(256)}`);
+  });
+});
+
+describe("F4 (Hackdr) · caracteres de control en valores", () => {
+  it("%0d%0a, %00, %7f y control crudos → el parámetro se descarta", () => {
+    expect(sanitizePageLocation(`${O}/?utm_source=a%0d%0ab&utm_medium=cpc`)).toBe(`${O}/?utm_medium=cpc`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a%00b`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a%7Fb`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a%1Fb`)).toBe(`${O}/`);
+  });
+  it("PII dentro de un utm (correo, ';email=…') se descarta; valores normales con % válido pasan", () => {
+    expect(sanitizePageLocation(`${O}/?utm_content=test@example.com`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?utm_source=a;email=test@example.com`)).toBe(`${O}/`);
+    expect(sanitizePageLocation(`${O}/?utm_term=ux%20chile&utm_content=ad%2F1`)).toBe(`${O}/?utm_term=ux%20chile&utm_content=ad%2F1`);
+  });
+});
+
+describe("F1 (Hackdr) · resolvePagePath en HashRouter: el fragmento que el router convierte en path no pasa", () => {
+  const at = (url: string) => window.history.replaceState({}, "", url);
+  afterEach(() => at("/"));
+
+  it("/#frag=pii, /#access_token=abc123, /#reset/tok_ABC, /#contacto → pathname real", () => {
+    for (const [url, routerPath] of [
+      ["/?email=a@b.c&utm_source=x#frag=pii", "/frag=pii"],
+      ["/#access_token=abc123", "/access_token=abc123"],
+      ["/#reset/tok_ABC", "/reset/tok_ABC"],
+      ["/#contacto", "/contacto"],
+    ] as const) {
+      at(url);
+      const out = resolvePagePath(routerPath);
+      expect(out).not.toMatch(/frag|access_token|tok_ABC|contacto|a@b\.c|email/);
+      expect(out.startsWith("/")).toBe(true);
+    }
+    at("/?email=a@b.c&utm_source=x#frag=pii");
+    expect(resolvePagePath("/frag=pii")).toBe("/?utm_source=x");
+    at("/#access_token=abc123");
+    expect(resolvePagePath("/access_token=abc123")).toBe("/");
+  });
+
+  it("ruta hash real (#/…) o sin hash: se usa la ruta del router, saneada", () => {
+    at("/#/servicios?email=a@b.c&utm_source=x");
+    expect(resolvePagePath("/servicios?email=a@b.c&utm_source=x")).toBe("/servicios?utm_source=x");
+    at("/contacto/");
+    expect(resolvePagePath("/contacto/")).toBe("/contacto/");
+  });
+
+  it("página con router de historial y ancla in-page: /servicios/#precios → /servicios/", () => {
+    at("/servicios/?utm_medium=cpc&email=a@b.c#precios");
+    expect(resolvePagePath("/servicios/#precios")).toBe("/servicios/?utm_medium=cpc");
+  });
+});
+
+describe("page_referrer y fallback", () => {
+  it("referrer interno con query: se sanea; externo: allowlist; vacío: ''", () => {
+    expect(sanitizeReferrer(`${O}/servicios/?email=a@b.c&utm_source=x`)).toBe(`${O}/servicios/?utm_source=x`);
+    expect(sanitizeReferrer("https://www.google.com/search?q=secreto")).toBe("https://www.google.com/search");
+    expect(sanitizeReferrer("")).toBe("");
+    expect(sanitizeReferrer("android-app://com.google.android.gm/")).toBe("android-app://com.google.android.gm");
+    expect(sanitizeReferrer("nonsense")).toBe("");
+  });
+  it("safePageLocation nunca devuelve vacío y no filtra la query", () => {
+    window.history.replaceState({}, "", "/x/?email=a@b.c&utm_source=x");
+    expect(safePageLocation()).toBe(`${window.location.origin}/x/?utm_source=x`);
+    window.history.replaceState({}, "", "/");
+  });
+});
+
 describe("sanitizePagePath", () => {
+  it("N3 · con esquema no-http(s) → ''", () => {
+    expect(sanitizePagePath("javascript:alert(1)")).toBe("");
+    expect(sanitizePagePath("data:text/html,x")).toBe("");
+  });
+
   it("/servicios?email=a@b.c&utm_source=x → /servicios?utm_source=x", () => {
     expect(sanitizePagePath("/servicios?email=a@b.c&utm_source=x")).toBe("/servicios?utm_source=x");
   });
@@ -163,6 +250,14 @@ describe("sanitizeQuery / sanitizeAnalyticsUrlFields", () => {
     expect(sanitizeAnalyticsUrlFields(once)).toEqual(once);
     const bad = sanitizeAnalyticsUrlFields({ event: "page_view", page_location: "/rel?email=a@b.c", page_path: 5 });
     expect(bad).toEqual({ event: "page_view" });
+  });
+
+  it("N2 · también page_referrer y claves con otra capitalización", () => {
+    const out = sanitizeAnalyticsUrlFields({
+      Page_Location: `${O}/?email=a@b.c&utm_source=x`,
+      page_referrer: `${O}/a?token=1`,
+    });
+    expect(out).toEqual({ page_location: `${O}/?utm_source=x`, page_referrer: `${O}/a` });
   });
 });
 
