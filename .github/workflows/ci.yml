@@ -215,6 +215,12 @@ jobs:
         run: npm run qa:no-indexable-todo
       - name: Trayectoria — dist sin afirmaciones retiradas (SURA −40 %, 5+ países, 17 participantes, NPS 72, etnógrafo certificado)
         run: npm run qa:no-removed-claims
+      - name: Sin nombres reales de terceros en dist (denylist por hash; solo file:line:col + prefijo en el log)
+        run: npm run qa:no-third-party-names
+      - name: ro — build:ro con canonical propio, sin datos personales ni Edu21
+        run: |
+          npm run build:ro
+          npm run qa:ro
       - name: Bundle size check
         run: |
           BUNDLE=$(du -k dist/assets/*.js | sort -n | tail -1 | cut -f1)

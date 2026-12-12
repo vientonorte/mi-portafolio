@@ -40,6 +40,9 @@ function vnRoNoApp(): Plugin {
 
 export default defineConfig({
   ...base,
+  // En ro, el canonical de la ficha (SEOHead → canonicalFromPath('/sobre-mi')) es ro, no el apex.
+  // Solo existe en este build: el apex no define VITE_RO_CANONICAL y conserva https://vientonorte.io/sobre-mi/.
+  define: { ...base.define, 'import.meta.env.VITE_RO_CANONICAL': JSON.stringify('https://ro.vientonorte.io/') },
   plugins: [vnRoNoApp(), ...plugins],
   // Los assets de public/ se copian por referencia en scripts/build-ro.mjs (sin CV, sin sw.js, sin el sitio entero).
   publicDir: false,
