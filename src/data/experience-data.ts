@@ -105,7 +105,7 @@ const experienceCatalog: LocalizedExperience[] = [
     es: {
       company: "Viento Norte",
       position: "UX Manager · Jornada completa",
-      period: "Mar 2019 — Actualidad · 7 años 6 meses",
+      period: "Mar 2019 — Actualidad · 7 años 9 meses",
       location: "Gran Santiago, RM, Chile · Remoto",
       stage: "Consultoría · N2N",
       context:
@@ -123,7 +123,7 @@ const experienceCatalog: LocalizedExperience[] = [
     en: {
       company: "Viento Norte",
       position: "UX Manager · Full-time",
-      period: "Mar 2019 — Present · 7 yrs 6 mos",
+      period: "Mar 2019 — Present · 7 yrs 9 mos",
       location: "Greater Santiago, Chile · Remote",
       stage: "Consulting · N2N",
       context:
@@ -137,6 +137,36 @@ const experienceCatalog: LocalizedExperience[] = [
         "VN brand: consulting, demos, FO, and independent practice (poetry, photo, documentary)",
       ],
       tools: ["Web development", "Customer experience design", "Figma", "Design Ops"],
+    },
+  },
+  {
+    es: {
+      company: "Maas & Fruta.global",
+      position: "Design Researcher",
+      period: "Oct 2026 — Nov 2026",
+      location: "Chile",
+      stage: "Research · Movilidad",
+      context:
+        "Estudio «La movilidad de las personas en Chile» para Maas & Fruta.global.",
+      role: "Design Researcher del estudio, con dedicación de 6 semanas.",
+      impact: "Estudio «La movilidad de las personas en Chile», oct–nov 2026",
+      achievements: [
+        "Design Researcher en el estudio «La movilidad de las personas en Chile»",
+      ],
+    },
+    en: {
+      company: "Maas & Fruta.global",
+      position: "Design Researcher",
+      period: "Oct 2026 — Nov 2026",
+      location: "Chile",
+      stage: "Research · Mobility",
+      context:
+        "Study «La movilidad de las personas en Chile» for Maas & Fruta.global.",
+      role: "Design Researcher on the study, over 6 weeks.",
+      impact: "Study «La movilidad de las personas en Chile», Oct–Nov 2026",
+      achievements: [
+        "Design Researcher on the study «La movilidad de las personas en Chile»",
+      ],
     },
   },
   {
