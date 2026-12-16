@@ -134,3 +134,9 @@ dist-ro/
 
 # X1 · deps de los tests Miniflare: nunca versionar (symlink local)
 worker/integration/node_modules
+
+# QA automático (Sprint 5): salidas locales/CI, no se versionan
+lhci-report/
+.lighthouseci/
+qa-results/
+qa-visual/
