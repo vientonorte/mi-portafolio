@@ -118,7 +118,7 @@ Detalle y riesgos: hub `DEPLOY.md` § Migración CNAME.
 - [ ] Deploy main green  
 - [ ] Hub commit `deploy: Viento Norte SPA…`  
 - [ ] Apex 200 + asset hash nuevo  
-- [ ] `/ops/finanzas/` accesible si se bundleó ops  
+- [ ] `/ops/` no publicado: responde 4xx (lo verifica `scripts/qa-production.sh`)  
 - [ ] Contact OPTIONS 204 desde origen `.io`  
 - [ ] Sitemap en vivo: Actions → «Sitemap live (200 por loc)» verde (corre solo tras Deploy QA; manual con `target=prod`)  
 - [ ] Search Console: reenviar el sitemap (Rö, HU3)
