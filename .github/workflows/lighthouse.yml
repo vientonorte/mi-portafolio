@@ -1,12 +1,22 @@
 name: Lighthouse CI
 
+# Sprint 5: las 5 rutas clave (/, /servicios/, /campo/, /privacidad/, /sobre-mi/) sobre el build local.
+# Reporte como artifact de Actions con retención corta (7 días); sin temporary-public-storage ni storage público.
+# Build sin IDs de medición (GTM/GA4/Ads vacíos) y servido en localhost: el host-guard (#432) tampoco deja salir nada.
 on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
+    env:
+      VITE_GA_MEASUREMENT_ID: ""
+      VITE_GTM_ID: ""
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +34,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.VN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
       - run: npm run build
 
-      - name: Run Lighthouse CI
+      - name: Run Lighthouse CI (5 rutas clave)
         run: |
           npm install -g @lhci/cli serve wait-on
           mkdir -p preview-root
@@ -32,5 +42,12 @@ jobs:
           serve preview-root -p 3000 &
           wait-on http://localhost:3000/ --timeout 30000
           lhci autorun
-        env:
-          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+      - name: Reporte Lighthouse (artifact 7 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lhci-report/
+          retention-days: 7
+          if-no-files-found: ignore
