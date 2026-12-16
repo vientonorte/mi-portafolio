@@ -59,8 +59,33 @@ const experienceCatalog: LocalizedExperience[] = [
     logo: portfolioImages.brands.micro1,
     es: {
       company: "micro1",
+      position: "Instructor",
+      period: "Dic 2026 — Actualidad",
+      location: "Estados Unidos",
+      stage: "AI · Docencia",
+      context: "Instructor en micro1.",
+      role: "Instructor en micro1.",
+      impact: "Instructor en micro1, diciembre 2026",
+      achievements: ["Instructor en micro1, diciembre 2026"],
+    },
+    en: {
+      company: "micro1",
+      position: "Instructor",
+      period: "Dec 2026 — Present",
+      location: "United States",
+      stage: "AI · Teaching",
+      context: "Instructor at micro1.",
+      role: "Instructor at micro1.",
+      impact: "Instructor at micro1, December 2026",
+      achievements: ["Instructor at micro1, December 2026"],
+    },
+  },
+  {
+    logo: portfolioImages.brands.micro1,
+    es: {
+      company: "micro1",
       position: "AI Trainer / Gameplay Data Capture Specialist · Jornada parcial",
-      period: "Jul 2026 — Actualidad",
+      period: "Jul 2026 — Nov 2026",
       location: "Estados Unidos · Remoto",
       stage: "AI · Data capture",
       context:
@@ -78,7 +103,7 @@ const experienceCatalog: LocalizedExperience[] = [
     en: {
       company: "micro1",
       position: "AI Trainer / Gameplay Data Capture Specialist · Part-time",
-      period: "Jul 2026 — Present",
+      period: "Jul 2026 — Nov 2026",
       location: "United States · Remote",
       stage: "AI · Data capture",
       context:
@@ -105,7 +130,7 @@ const experienceCatalog: LocalizedExperience[] = [
     es: {
       company: "Viento Norte",
       position: "UX Manager · Jornada completa",
-      period: "Mar 2019 — Actualidad · 7 años 9 meses",
+      period: "Mar 2019 — Actualidad · 7 años 10 meses",
       location: "Gran Santiago, RM, Chile · Remoto",
       stage: "Consultoría · N2N",
       context:
@@ -123,7 +148,7 @@ const experienceCatalog: LocalizedExperience[] = [
     en: {
       company: "Viento Norte",
       position: "UX Manager · Full-time",
-      period: "Mar 2019 — Present · 7 yrs 9 mos",
+      period: "Mar 2019 — Present · 7 yrs 10 mos",
       location: "Greater Santiago, Chile · Remote",
       stage: "Consulting · N2N",
       context:

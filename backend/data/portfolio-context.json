@@ -2,8 +2,22 @@
   "experience": [
     {
       "company": "micro1",
+      "position": "Instructor",
+      "period": "Dic 2026 — Actualidad",
+      "location": "Estados Unidos",
+      "stage": "AI · Docencia",
+      "context": "Instructor en micro1.",
+      "role": "Instructor en micro1.",
+      "impact": "Instructor en micro1, diciembre 2026",
+      "achievements": [
+        "Instructor en micro1, diciembre 2026"
+      ],
+      "tools": []
+    },
+    {
+      "company": "micro1",
       "position": "AI Trainer / Gameplay Data Capture Specialist · Jornada parcial",
-      "period": "Jul 2026 — Actualidad",
+      "period": "Jul 2026 — Nov 2026",
       "location": "Estados Unidos · Remoto",
       "stage": "AI · Data capture",
       "context": "Entrenamiento de modelos y captura sistemática de gameplay en títulos AAA con herramientas in-house.",
@@ -23,7 +37,7 @@
     {
       "company": "Viento Norte",
       "position": "UX Manager · Jornada completa",
-      "period": "Mar 2019 — Actualidad · 7 años 9 meses",
+      "period": "Mar 2019 — Actualidad · 7 años 10 meses",
       "location": "Gran Santiago, RM, Chile · Remoto",
       "stage": "Consultoría · N2N",
       "context": "Consultora tecnológica: experiencia digital para negocios regulados y operaciones con cumplimiento por diseño.",

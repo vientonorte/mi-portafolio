@@ -82,7 +82,7 @@ export const about = {
       title: 'UX Manager · Viento Norte',
       subtitle: '7+ years craft · 3+ lead mobility→wealth',
       description:
-        'Now UX Manager at Viento Norte (n2n) and AI Trainer at micro1. Previously UX Lead at SURA Investments (Wealth, 7 markets, through Jun 2026). Research, Design Sprints, design systems, and onboarding from 15+ to 7–11 min.',
+        'Now UX Manager at Viento Norte (n2n) and Instructor at micro1. Previously AI Trainer at micro1 (Jul–Nov 2026) and UX Lead at SURA Investments (Wealth, 7 markets, through Jun 2026). Research, Design Sprints, design systems, and onboarding from 15+ to 7–11 min.',
       philosophy: {
         idea: {
           title: 'Idea',
