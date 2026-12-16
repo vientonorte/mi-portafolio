@@ -206,7 +206,7 @@ check_http "manifest" "$BASE_URL/manifest.json"
 check_http "profile photo" "$BASE_URL/profile-photo.jpg"
 check_http "ops noindex surface" "$BASE_URL/ops/"
 check_http "ops canvas-state" "$BASE_URL/ops/canvas-state.json"
-check_http "finanzas worker" "https://finanzas.vientonorte.io/"
+# finanzas.vientonorte.io: deprecado (Finanzas VN deprecado por Rö 16-dic); ya no se exige 200.
 # github.io often 301 → custom domain; both are healthy
 check_http "github.io host" "https://vientonorte.github.io/" "200|301|302"
 
