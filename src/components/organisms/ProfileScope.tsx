@@ -25,7 +25,7 @@ const PROOF = {
     {
       icon: Cpu,
       label: "Hoy",
-      detail: "UX Manager VN · AI Trainer micro1",
+      detail: "UX Manager VN · Instructor micro1",
     },
   ],
   en: [
@@ -42,7 +42,7 @@ const PROOF = {
     {
       icon: Cpu,
       label: "Now",
-      detail: "UX Manager VN · AI Trainer micro1",
+      detail: "UX Manager VN · Instructor micro1",
     },
   ],
 } as const;
