@@ -74,8 +74,8 @@ const STAT_CHIPS = {
 } as const;
 
 const LINE = {
-  es: "Interfaces de producto en empresas reales. Hoy: Viento Norte (n2n) y micro1 (AI data, EE.UU.). Antes: UX Lead SURA (regional, hasta jun. 2026).",
-  en: "Product interfaces for real companies. Now: Viento Norte (n2n) and micro1 (AI data, US). Before: UX Lead SURA (regional, through Jun 2026).",
+  es: "Interfaces de producto en empresas reales. Hoy: Viento Norte (n2n) e Instructor en micro1 (EE.UU.). Antes: AI Trainer en micro1 (jul–nov 2026) y UX Lead SURA (regional, hasta jun. 2026).",
+  en: "Product interfaces for real companies. Now: Viento Norte (n2n) and Instructor at micro1 (US). Before: AI Trainer at micro1 (Jul–Nov 2026) and UX Lead at SURA (regional, through Jun 2026).",
 } as const;
 
 const TITLE_ROLE = {
@@ -153,8 +153,8 @@ export function About() {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {es
-              ? "+ AI Trainer · micro1 (EE.UU. · jornada parcial)"
-              : "+ AI Trainer · micro1 (US · part-time)"}
+              ? "+ Instructor · micro1 (EE.UU.)"
+              : "+ Instructor · micro1 (US)"}
           </p>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
             {LINE[language]}

@@ -24,7 +24,7 @@ describe("VB-SOBRE-MI hero", () => {
   it("VB-2 SURA is past tense through Jun 2026", () => {
     wrap(<About />);
     expect(
-      screen.getByText(/Antes: UX Lead SURA \(regional, hasta jun\. 2026\)/)
+      screen.getByText(/Antes: AI Trainer en micro1 \(jul–nov 2026\) y UX Lead SURA \(regional, hasta jun\. 2026\)/)
     ).toBeInTheDocument();
   });
 
