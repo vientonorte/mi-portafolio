@@ -27,7 +27,8 @@
 import { json, strictAllowedOrigin } from '../lib/cors.js';
 import { requireAdmin } from '../lib/require-admin.js';
 import { verifyFintocSignature } from '../lib/fintoc-signature.js';
-import { checkPayStatusRateLimit, checkPayWebhookRateLimit } from '../lib/antibot.js';
+// El status usa solo un KV dedicado de límites; el webhook no tiene rate limit propio.
+import { checkPayStatusRateLimit } from '../lib/antibot.js';
 
 const FINTOC_PAYMENT_LINKS_URL = 'https://api.fintoc.com/v1/payment_links';
 const LINK_PREFIX = 'pay:link:';
@@ -39,6 +40,7 @@ const EVENT_TTL_SEC = 60 * 60 * 24 * 30;
 export const REFERENCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const LINK_ID_RE = /^[A-Za-z0-9_]{1,128}$/;
 const PRODUCT_RE = /^(vn|aruma)$/;
+export const MAX_EXPIRES_AFTER_SEC = 30 * 24 * 60 * 60;
 const DEFAULT_RETURN_BASE = 'https://vientonorte.io';
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
 
@@ -161,14 +163,20 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   if (typeof reference !== 'string' || !REFERENCE_RE.test(reference)) {
     return json({ ok: false, error: 'invalid_reference' }, 400, cors);
   }
-  if (expiresAfter !== undefined && (!Number.isInteger(expiresAfter) || expiresAfter < 60)) {
+  if (expiresAfter !== undefined && (!Number.isInteger(expiresAfter) || expiresAfter < 60 || expiresAfter > MAX_EXPIRES_AFTER_SEC)) {
     return json({ ok: false, error: 'invalid_expires_after_seconds' }, 400, cors);
   }
 
   const existing = await readJson(env, REF_PREFIX + reference);
   if (existing?.linkId) {
     const rec = await effectiveRecord(env, await readJson(env, LINK_PREFIX + existing.linkId));
-    if (rec) return json({ ok: true, reused: true, link: publicLink(rec) }, 200, cors);
+    if (rec) {
+      // Misma referencia con otro monto, producto o moneda: no se devuelve el link anterior.
+      if (rec.amount !== amount || rec.product !== product || rec.currency !== currency) {
+        return json({ ok: false, error: 'reference_conflict' }, 409, cors);
+      }
+      return json({ ok: true, reused: true, link: publicLink(rec) }, 200, cors);
+    }
   }
 
   // La API de Payment Links no tiene campo de URL de retorno (docs: payment-links-create).
@@ -197,7 +205,7 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
       body: JSON.stringify(payload),
     });
   } catch {
-    return json({ ok: false, error: 'fintoc_unreachable' }, 502, cors);
+    return json({ ok: false, error: 'fintoc_unreachable', reference }, 502, cors);
   }
   if (!res.ok) {
     const err = await res.json().catch(() => null);
@@ -205,7 +213,7 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     if ((res.status === 400 && code === 'invalid_idempotent_request') || (res.status === 503 && code === 'idempotency_unavailable')) {
       return json({ ok: false, error: 'reference_conflict_or_in_progress' }, 409, cors);
     }
-    return json({ ok: false, error: 'fintoc_error', status: res.status }, 502, cors);
+    return json({ ok: false, error: 'fintoc_error', status: res.status, reference }, 502, cors);
   }
   const link = await res.json().catch(() => null);
   if (!link?.id || !link?.url || !LINK_ID_RE.test(link.id)) {
@@ -238,27 +246,57 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   return json({ ok: true, ...(prev ? { reused: true } : {}), link: publicLink(out) }, prev ? 200 : 201, cors);
 }
 
-/** Id del link en el evento. Sin este id no se toca ningún registro (no hay coincidencia por referencia). */
+/**
+ * Id del link en el evento, si viene. El Payment Intent documentado no lo trae
+ * (docs: payment-intents-object), pero se usa si aparece.
+ * @returns {{ id: string | null, ambiguous: boolean }}
+ */
 function eventLinkId(event) {
   const d = event?.data ?? {};
   const pi = d?.payment_resource?.payment_intent ?? {};
   const candidates = [d.payment_link, d.payment_link_id, pi.payment_link, pi.payment_link_id, d?.payment_resource?.payment_link];
   const ids = [...new Set(candidates.map((c) => (c && typeof c === 'object' ? c.id : c)).filter((c) => typeof c === 'string'))];
-  // Más de un id distinto en el mismo evento = ambiguo: no se usa.
-  return ids.length === 1 && LINK_ID_RE.test(ids[0]) ? ids[0] : null;
+  if (ids.length > 1) return { id: null, ambiguous: true };
+  return { id: ids.length === 1 && LINK_ID_RE.test(ids[0]) ? ids[0] : null, ambiguous: false };
 }
 
+/** Campos del evento. En payment_intent.* data es el Payment Intent; en checkout_session.* es la sesión. */
 function eventFields(event) {
   const d = event?.data ?? {};
   const pi = d?.payment_resource?.payment_intent;
   const src = pi ?? d;
+  const meta = src?.metadata && Object.keys(src.metadata).length ? src.metadata : d?.metadata ?? {};
   return {
     amount: src?.amount,
     currency: src?.currency,
-    reference: src?.metadata?.reference ?? d?.metadata?.reference,
-    product: src?.metadata?.product ?? d?.metadata?.product,
+    reference: meta?.reference,
+    product: meta?.product,
     mode: src?.mode ?? d?.mode ?? event?.mode,
   };
+}
+
+async function recordByReference(env, reference) {
+  if (typeof reference !== 'string' || !REFERENCE_RE.test(reference)) return null;
+  const idx = await readJson(env, REF_PREFIX + reference);
+  return idx?.linkId ? readJson(env, LINK_PREFIX + idx.linkId) : null;
+}
+
+/**
+ * Ubica el cobro:
+ * - con id de link: por ese id; si la referencia apunta a otro cobro, ambiguo.
+ * - sin id de link: por metadata.reference (referencia de servidor, 128 bits).
+ * @returns {Promise<{ rec: object | null, via: 'link' | 'reference' | null, ambiguous: boolean }>}
+ */
+async function resolveRecord(env, event, f) {
+  const link = eventLinkId(event);
+  if (link.ambiguous) return { rec: null, via: null, ambiguous: true };
+  const byRef = await recordByReference(env, f.reference);
+  if (link.id) {
+    const byLink = await readJson(env, LINK_PREFIX + link.id);
+    if (byLink && byRef && byRef.linkId !== byLink.linkId) return { rec: null, via: null, ambiguous: true };
+    return { rec: byLink, via: byLink ? 'link' : null, ambiguous: false };
+  }
+  return { rec: byRef, via: byRef ? 'reference' : null, ambiguous: false };
 }
 
 const STATUS_BY_EVENT = {
@@ -267,11 +305,19 @@ const STATUS_BY_EVENT = {
   'checkout_session.expired': 'expired',
 };
 
-/** Coincidencia exacta con el registro guardado: referencia, producto (si viene), monto y moneda. */
-export function matchesRecord(rec, f, { requireAmount }) {
+/**
+ * Coincidencia exacta con el registro guardado: referencia, producto, monto y moneda.
+ * Por referencia (sin id de link) el producto y el modo test son obligatorios.
+ */
+export function matchesRecord(rec, f, { requireAmount, via = 'link' }) {
   if (f.reference !== rec.reference) return false;
-  if (f.product !== undefined && f.product !== rec.product) return false;
-  if (requireAmount) {
+  if (via === 'reference') {
+    if (f.product !== rec.product) return false;
+    if (f.mode !== 'test') return false;
+  } else if (f.product !== undefined && f.product !== rec.product) {
+    return false;
+  }
+  if (requireAmount || via === 'reference') {
     if (!Number.isInteger(f.amount) || f.amount !== rec.amount) return false;
     if (typeof f.currency !== 'string' || f.currency.toUpperCase() !== rec.currency) return false;
   }
@@ -281,10 +327,6 @@ export function matchesRecord(rec, f, { requireAmount }) {
 export async function handleFintocWebhook(request, env, deps = {}) {
   if (!env.FINTOC_WEBHOOK_SECRET || !env.ADMIN_KV) {
     return json({ ok: false, error: 'webhook_not_configured' }, 503);
-  }
-  const rl = await checkPayWebhookRateLimit(env, request);
-  if (rl.limited) {
-    return json({ ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(rl.retryAfter) });
   }
   // Rechazo temprano por Content-Length y medición en bytes reales.
   const declared = Number(request.headers.get('Content-Length'));
@@ -323,10 +365,11 @@ export async function handleFintocWebhook(request, env, deps = {}) {
   const next = STATUS_BY_EVENT[event.type];
   let matched = false;
   let mismatch = false;
-  const linkId = next ? eventLinkId(event) : null;
-  const rec = linkId ? await readJson(env, LINK_PREFIX + linkId) : null;
+  const found = next ? await resolveRecord(env, event, f) : { rec: null, via: null, ambiguous: false };
+  const rec = found.rec;
+  if (found.ambiguous) mismatch = true;
   if (rec) {
-    const ok = matchesRecord(rec, f, { requireAmount: next === 'paid' });
+    const ok = matchesRecord(rec, f, { requireAmount: next === 'paid', via: found.via });
     const at = new Date().toISOString();
     if (!ok) {
       mismatch = true;
@@ -357,7 +400,8 @@ export async function handleFintocWebhook(request, env, deps = {}) {
 
 export async function handlePaymentStatus(request, env, cors, url) {
   const headers = { ...cors, ...NOINDEX };
-  const rl = await checkPayStatusRateLimit(env, request);
+  // Sin RATE_LIMIT_KV dedicado no se cuenta: el límite nunca escribe en ADMIN_KV.
+  const rl = env.RATE_LIMIT_KV ? await checkPayStatusRateLimit({ ...env, ADMIN_KV: undefined }, request) : { limited: false };
   if (rl.limited) {
     return json({ ok: false, error: 'rate_limited' }, 429, { ...headers, 'Retry-After': String(rl.retryAfter) });
   }

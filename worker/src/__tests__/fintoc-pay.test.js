@@ -84,6 +84,11 @@ function fakeFintoc({ mode = 'test', status = 201, errorBody } = {}) {
 
 const ctx = { waitUntil() {} };
 
+/**
+ * Forma documentada por Fintoc: en payment_intent.* el campo data es el Payment Intent
+ * (payment-intents-object): id, object, amount, currency, metadata, mode, status, reference_id…
+ * No trae id del link de pago. La metadata es la del link (guía payment-links).
+ */
 const event = (id, type = 'payment_intent.succeeded', over = {}) => ({
   id,
   object: 'event',
@@ -92,12 +97,13 @@ const event = (id, type = 'payment_intent.succeeded', over = {}) => ({
   data: {
     id: 'pi_fixture',
     object: 'payment_intent',
-    mode: 'test',
-    status: type === 'payment_intent.succeeded' ? 'succeeded' : 'failed',
     amount: 1234,
     currency: 'CLP',
-    payment_link: LINK,
     metadata: { reference: REF, product: 'vn' },
+    mode: 'test',
+    status: type === 'payment_intent.succeeded' ? 'succeeded' : 'failed',
+    reference_id: null,
+    payment_type: 'bank_transfer',
     ...over,
   },
 });
@@ -191,6 +197,9 @@ describe('POST /api/pay/link', () => {
     expect(init.headers.Authorization).toBe(TEST_KEY);
     expect(init.headers['Idempotency-Key']).toBe(idempotencyKeyFor(REF));
     expect(JSON.parse(init.body)).toMatchObject({ amount: 1234, currency: 'CLP', max_completed_sessions: 1, metadata: { reference: REF, product: 'vn' } });
+    // Sin producto explícito, el link igual se crea con metadata.product.
+    await worker.fetch(linkRequest({ amount: 50 }, await adminCookie(env)), env, ctx);
+    expect(JSON.parse(fetch.mock.calls[1][1].body).metadata).toMatchObject({ product: 'vn' });
     expect(JSON.stringify(data)).not.toContain(TEST_KEY);
   });
 
@@ -206,6 +215,37 @@ describe('POST /api/pay/link', () => {
     const ids = [(await a.json()).link.linkId, (await b.json()).link.linkId];
     expect(ids).toEqual([LINK, LINK]);
     expect([...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:link:'))).toEqual(['pay:link:' + LINK]);
+  });
+
+  it('TL nit: reusar una referencia con otro monto o producto → 409', async () => {
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    await worker.fetch(linkRequest({ amount: 1234, product: 'vn', reference: REF }, cookie), env, ctx);
+    expect((await worker.fetch(linkRequest({ amount: 999, product: 'vn', reference: REF }, cookie), env, ctx)).status).toBe(409);
+    expect((await worker.fetch(linkRequest({ amount: 1234, product: 'aruma', reference: REF }, cookie), env, ctx)).status).toBe(409);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('TL nit: expiresAfterSeconds tiene máximo (30 días)', async () => {
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    expect((await worker.fetch(linkRequest({ amount: 100, expiresAfterSeconds: 30 * 24 * 3600 + 1 }, cookie), env, ctx)).status).toBe(400);
+    expect((await worker.fetch(linkRequest({ amount: 100, expiresAfterSeconds: 30 * 24 * 3600 }, cookie), env, ctx)).status).toBe(201);
+  });
+
+  it('N3: si Fintoc falla, la respuesta trae la referencia para reintentar con la misma Idempotency-Key', async () => {
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
+    const res = await worker.fetch(linkRequest({ amount: 100 }, cookie), env, ctx);
+    expect(res.status).toBe(502);
+    const { reference } = await res.json();
+    expect(reference).toMatch(/^[0-9a-f]{32}$/);
+    vi.stubGlobal('fetch', fakeFintoc());
+    const retry = await worker.fetch(linkRequest({ amount: 100, reference }, cookie), env, ctx);
+    expect(retry.status).toBe(201);
+    expect((await retry.json()).link.reference).toBe(reference);
+    expect(fetch.mock.calls[0][1].headers['Idempotency-Key']).toBe(idempotencyKeyFor(reference));
   });
 
   it('es idempotente por referencia en llamadas seguidas: la segunda no llama a Fintoc', async () => {
@@ -278,10 +318,13 @@ describe('POST /api/pay/webhook', () => {
     expect((await worker.fetch(req, env, ctx)).status).toBe(413);
   });
 
-  it('rate limit por IP en el webhook → 429', async () => {
-    const env = makeEnv({ PAY_WEBHOOK_RATE_LIMIT: '2', PAY_WEBHOOK_RATE_WINDOW_SEC: '600' });
-    for (let i = 0; i < 2; i++) expect((await worker.fetch(await signedWebhook(event('evt_rl' + i), { ip: '203.0.113.7' }), env, ctx)).status).toBe(200);
-    expect((await worker.fetch(await signedWebhook(event('evt_rl3'), { ip: '203.0.113.7' }), env, ctx)).status).toBe(429);
+  it('N1: webhooks sin firma válida no leen ni escriben KV', async () => {
+    const env = makeEnv();
+    for (let i = 0; i < 5; i++) expect((await worker.fetch(await signedWebhook(event('evt_bad' + i), { tamper: true, ip: '203.0.113.7' }), env, ctx)).status).toBe(400);
+    const noHeader = new Request('https://contact.vientonorte.io/api/pay/webhook', { method: 'POST', body: '{}' });
+    expect((await worker.fetch(noHeader, env, ctx)).status).toBe(400);
+    expect(env.ADMIN_KV.get).not.toHaveBeenCalled();
+    expect(env.ADMIN_KV.put).not.toHaveBeenCalled();
   });
 
   it('marca el pago como recibido y es idempotente ante reintentos secuenciales', async () => {
@@ -294,7 +337,7 @@ describe('POST /api/pay/webhook', () => {
     expect(await retry.json()).toMatchObject({ ok: true, duplicate: true });
   });
 
-  it('M1: dos webhooks iguales en paralelo dejan una sola marca de pago, escrita una vez', async () => {
+  it('M1: dos webhooks iguales en paralelo dejan una sola marca de pago (cuenta las escrituras)', async () => {
     const env = makeEnv();
     await seed(env);
     const [a, b] = await Promise.all([
@@ -306,6 +349,13 @@ describe('POST /api/pay/webhook', () => {
     const paidKey = 'pay:paid:' + LINK;
     expect(env.ADMIN_KV.store.has(paidKey)).toBe(true);
     expect([...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:paid:'))).toEqual([paidKey]);
+    const writes = env.ADMIN_KV.put.mock.calls.filter(([k]) => k === paidKey).length;
+    // KV no es atómico: dos entregas concurrentes pueden escribir la misma marca; nunca dos marcas distintas.
+    expect(writes).toBeGreaterThanOrEqual(1);
+    expect(writes).toBeLessThanOrEqual(2);
+    // Un reintento posterior no vuelve a escribir la marca.
+    await worker.fetch(await signedWebhook(event('evt_par_1')), env, ctx);
+    expect(env.ADMIN_KV.put.mock.calls.filter(([k]) => k === paidKey).length).toBe(writes);
   });
 
   it('M1: failed en paralelo con paid no pisa el pago', async () => {
@@ -335,26 +385,77 @@ describe('POST /api/pay/webhook', () => {
       { amount: 1233 },
       { amount: '1234' },
       { currency: 'MXN' },
-      { metadata: { reference: 'ref0otro000000000001', product: 'vn' } },
-      { metadata: { reference: REF, product: 'aruma' } },
+            { metadata: { reference: REF, product: 'aruma' } },
       { metadata: {} },
     ];
     for (const [i, over] of cases.entries()) {
       const env = makeEnv();
       await seed(env);
       const res = await worker.fetch(await signedWebhook(event('evt_mm' + i, 'payment_intent.succeeded', over)), env, ctx);
-      expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+      // Con un cobro ubicado y datos distintos: mismatch. Sin metadata no se ubica ningún cobro.
+      const expected = Object.keys(over.metadata ?? { x: 1 }).length ? { matched: false, mismatch: true } : { matched: false };
+      expect(await res.json()).toMatchObject(expected);
       expect(await statusOf(env)).toBe('created');
       expect(env.ADMIN_KV.store.has('pay:paid:' + LINK)).toBe(false);
     }
   });
 
-  it('TL: sin id de link no hay coincidencia por metadata.reference', async () => {
+  it('B4: evento con la forma documentada (sin id de link) marca pagado por metadata.reference', async () => {
     const env = makeEnv();
     await seed(env);
-    const ev = event('evt_noref');
-    delete ev.data.payment_link;
+    const ev = event('evt_doc_ok');
+    expect(ev.data.payment_link).toBeUndefined();
     const res = await worker.fetch(await signedWebhook(ev), env, ctx);
+    expect(await res.json()).toMatchObject({ ok: true, matched: true });
+    expect(await statusOf(env)).toBe('paid');
+  });
+
+  it('B4: misma forma documentada con monto equivocado no marca pagado', async () => {
+    const env = makeEnv();
+    await seed(env);
+    const res = await worker.fetch(await signedWebhook(event('evt_doc_bad', 'payment_intent.succeeded', { amount: 1 })), env, ctx);
+    expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+    expect(await statusOf(env)).toBe('created');
+  });
+
+  it('B4: por referencia el producto es obligatorio y el modo test también', async () => {
+    for (const over of [{ metadata: { reference: REF } }, { mode: undefined }]) {
+      const env = makeEnv();
+      await seed(env);
+      const ev = event('evt_req', 'payment_intent.succeeded', over);
+      if (over.mode === undefined && 'mode' in over) { delete ev.mode; }
+      const res = await worker.fetch(await signedWebhook(ev), env, ctx);
+      expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+      expect(await statusOf(env)).toBe('created');
+    }
+  });
+
+  it('por id de link también marca pagado', async () => {
+    const env = makeEnv();
+    await seed(env);
+    const res = await worker.fetch(await signedWebhook(event('evt_bylink', 'payment_intent.succeeded', { payment_link: LINK })), env, ctx);
+    expect(await res.json()).toMatchObject({ matched: true });
+    expect(await statusOf(env)).toBe('paid');
+  });
+
+  it('si el id de link y la referencia apuntan a cobros distintos, es ambiguo y no se aplica', async () => {
+    const env = makeEnv();
+    await seed(env);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 'plink_fixture2', object: 'payment_link', mode: 'test', url: 'https://pay.fintoc.com/plink_fixture2' }), { status: 201 })));
+    const other = await worker.fetch(linkRequest({ amount: 1234, reference: 'ref0kickoff0000000002' }, await adminCookie(env)), env, ctx);
+    const otherId = (await other.json()).link.linkId;
+    vi.unstubAllGlobals();
+    expect(otherId).not.toBe(LINK);
+    const res = await worker.fetch(await signedWebhook(event('evt_cross', 'payment_intent.succeeded', { payment_link: otherId })), env, ctx);
+    expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+    expect(await statusOf(env)).toBe('created');
+    expect(await statusOf(env, 'ref0kickoff0000000002')).toBe('created');
+  });
+
+  it('referencia desconocida: no se aplica nada', async () => {
+    const env = makeEnv();
+    await seed(env);
+    const res = await worker.fetch(await signedWebhook(event('evt_unknown_ref', 'payment_intent.succeeded', { metadata: { reference: 'ref0desconocida00001', product: 'vn' } })), env, ctx);
     expect(await res.json()).toMatchObject({ matched: false });
     expect(await statusOf(env)).toBe('created');
   });
@@ -393,14 +494,25 @@ describe('GET /api/pay/status y registro admin', () => {
     expect(await statusOf(env, 'corta0001')).toBe(404);
   });
 
-  it('L3: rate limit por IP en status → 429 con Retry-After', async () => {
-    const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '2', PAY_STATUS_RATE_WINDOW_SEC: '600' });
+  it('L3: rate limit por IP en status → 429 con Retry-After, contado en RATE_LIMIT_KV y no en ADMIN_KV', async () => {
+    const rlKv = makeKv();
+    const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '2', PAY_STATUS_RATE_WINDOW_SEC: '600', RATE_LIMIT_KV: rlKv });
     const req = () => new Request('https://contact.vientonorte.io/api/pay/status?ref=' + REF, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.4' } });
     await worker.fetch(req(), env, ctx);
     await worker.fetch(req(), env, ctx);
     const res = await worker.fetch(req(), env, ctx);
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBeTruthy();
+    expect(rlKv.put).toHaveBeenCalled();
+    expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('rl:'))).toBe(false);
+  });
+
+  it('sin RATE_LIMIT_KV, status no cuenta límites en ADMIN_KV', async () => {
+    const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '1' });
+    const req = () => new Request('https://contact.vientonorte.io/api/pay/status?ref=' + REF, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.5' } });
+    await worker.fetch(req(), env, ctx);
+    expect((await worker.fetch(req(), env, ctx)).status).not.toBe(429);
+    expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('rl:'))).toBe(false);
   });
 
   it('registro admin: Origin estricto, sesión, borrador sin envío y estado efectivo', async () => {

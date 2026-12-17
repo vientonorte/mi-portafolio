@@ -31,9 +31,6 @@ export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
 export const PAY_STATUS_RATE_LIMIT_PREFIX = 'rl:paystatus:';
 export const DEFAULT_PAY_STATUS_RATE_LIMIT = 30;
 export const DEFAULT_PAY_STATUS_RATE_WINDOW_SEC = 600;
-export const PAY_WEBHOOK_RATE_LIMIT_PREFIX = 'rl:paywebhook:';
-export const DEFAULT_PAY_WEBHOOK_RATE_LIMIT = 300;
-export const DEFAULT_PAY_WEBHOOK_RATE_WINDOW_SEC = 600;
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -116,17 +113,6 @@ export function checkPayStatusRateLimit(env, request, now = Date.now()) {
     windowRaw: env.PAY_STATUS_RATE_WINDOW_SEC,
     defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
     defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
-  });
-}
-
-/** #465 · límite por IP para POST /api/pay/webhook (generoso: Fintoc reintenta). */
-export function checkPayWebhookRateLimit(env, request, now = Date.now()) {
-  return checkRateLimit(env, request, now, {
-    prefix: PAY_WEBHOOK_RATE_LIMIT_PREFIX,
-    limitRaw: env.PAY_WEBHOOK_RATE_LIMIT,
-    windowRaw: env.PAY_WEBHOOK_RATE_WINDOW_SEC,
-    defLimit: DEFAULT_PAY_WEBHOOK_RATE_LIMIT,
-    defWindow: DEFAULT_PAY_WEBHOOK_RATE_WINDOW_SEC,
   });
 }
 
