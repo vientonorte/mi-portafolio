@@ -368,13 +368,12 @@ describe('POST /api/pay/webhook', () => {
     expect(await statusOf(env)).toBe('paid');
   });
 
-  it('M1: failed y expired después de paid no revierten el pago; la primera marca no se reescribe', async () => {
+  it('M1: failed después de paid no revierten el pago; la primera marca no se reescribe', async () => {
     const env = makeEnv();
     await seed(env);
     await worker.fetch(await signedWebhook(event('evt_paid_a')), env, ctx);
     const first = env.ADMIN_KV.store.get('pay:paid:' + LINK);
     await worker.fetch(await signedWebhook(event('evt_failed', 'payment_intent.failed')), env, ctx);
-    await worker.fetch(await signedWebhook(event('evt_exp', 'checkout_session.expired')), env, ctx);
     await worker.fetch(await signedWebhook(event('evt_paid_b')), env, ctx);
     expect(await statusOf(env)).toBe('paid');
     expect(env.ADMIN_KV.store.get('pay:paid:' + LINK)).toBe(first);
@@ -393,7 +392,8 @@ describe('POST /api/pay/webhook', () => {
       await seed(env);
       const res = await worker.fetch(await signedWebhook(event('evt_mm' + i, 'payment_intent.succeeded', over)), env, ctx);
       // Con un cobro ubicado y datos distintos: mismatch. Sin metadata no se ubica ningún cobro.
-      const expected = Object.keys(over.metadata ?? { x: 1 }).length ? { matched: false, mismatch: true } : { matched: false };
+      // Sin metadata no se ubica ningún cobro: 503 para que Fintoc reintente.
+      const expected = Object.keys(over.metadata ?? { x: 1 }).length ? { matched: false, mismatch: true } : { ok: false, error: 'record_not_found' };
       expect(await res.json()).toMatchObject(expected);
       expect(await statusOf(env)).toBe('created');
       expect(env.ADMIN_KV.store.has('pay:paid:' + LINK)).toBe(false);
@@ -452,18 +452,75 @@ describe('POST /api/pay/webhook', () => {
     expect(await statusOf(env, 'ref0kickoff0000000002')).toBe('created');
   });
 
-  it('referencia desconocida: no se aplica nada', async () => {
+  it('Bugbot: referencia que no está en KV → 503, sin pay:evt, y la reentrega aplica cuando ya existe el registro', async () => {
+    const env = makeEnv();
+    const ev = event('evt_early', 'payment_intent.succeeded', { metadata: { reference: 'ref0temprana00000001', product: 'vn' } });
+    const res = await worker.fetch(await signedWebhook(ev), env, ctx);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ ok: false, retry: true });
+    expect(env.ADMIN_KV.store.has('pay:evt:evt_early')).toBe(false);
+    // El registro aparece después (creación tardía o KV consistente más tarde).
+    vi.stubGlobal('fetch', fakeFintoc());
+    expect((await worker.fetch(linkRequest({ amount: 1234, reference: 'ref0temprana00000001' }, await adminCookie(env)), env, ctx)).status).toBe(201);
+    vi.unstubAllGlobals();
+    const again = await worker.fetch(await signedWebhook(ev), env, ctx);
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ matched: true });
+    expect(await statusOf(env, 'ref0temprana00000001')).toBe('paid');
+    expect(env.ADMIN_KV.store.has('pay:evt:evt_early')).toBe(true);
+  });
+
+  it('Bugbot: id de link que no está en KV → 503 y sin pay:evt', async () => {
     const env = makeEnv();
     await seed(env);
-    const res = await worker.fetch(await signedWebhook(event('evt_unknown_ref', 'payment_intent.succeeded', { metadata: { reference: 'ref0desconocida00001', product: 'vn' } })), env, ctx);
-    expect(await res.json()).toMatchObject({ matched: false });
+    const res = await worker.fetch(await signedWebhook(event('evt_nolink', 'payment_intent.succeeded', { payment_link: 'plink_noexiste' })), env, ctx);
+    expect(res.status).toBe(503);
+    expect(env.ADMIN_KV.store.has('pay:evt:evt_nolink')).toBe(false);
+    expect(await statusOf(env)).toBe('created');
+  });
+
+  it('Bugbot: failed sin registro también pide reintento; un tipo no manejado responde 200 sin procesar', async () => {
+    const env = makeEnv();
+    const failed = await worker.fetch(await signedWebhook(event('evt_f_early', 'payment_intent.failed', { metadata: { reference: 'ref0noexiste00000001', product: 'vn' } })), env, ctx);
+    expect(failed.status).toBe(503);
+    expect(env.ADMIN_KV.store.has('pay:evt:evt_f_early')).toBe(false);
+    const other = await worker.fetch(await signedWebhook(event('evt_other', 'checkout_session.finished')), env, ctx);
+    expect(other.status).toBe(200);
+    expect(await other.json()).toMatchObject({ ignored: 'unhandled_type' });
+    expect(env.ADMIN_KV.store.has('pay:evt:evt_other')).toBe(false);
+  });
+
+  it('Bugbot: checkout_session.expired no cambia ningún registro (no hay campo documentado que una la sesión al link)', async () => {
+    const env = makeEnv();
+    await seed(env);
+    const ev = { id: 'evt_cs_exp', object: 'event', type: 'checkout_session.expired', mode: 'test', data: { id: 'cs_fixture', object: 'checkout_session', mode: 'test', status: 'expired', amount: 1234, currency: 'CLP', metadata: { reference: REF, product: 'vn' } } };
+    const res = await worker.fetch(await signedWebhook(ev), env, ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ignored: 'unhandled_type' });
+    expect(await statusOf(env)).toBe('created');
+  });
+
+  it('Bugbot: un link con expires_at pasado se muestra como expirado al leer; pagado manda sobre vencido', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: LINK, object: 'payment_link', mode: 'test', url: 'https://pay.fintoc.com/' + LINK, expires_at: '2020-01-01T00:00:00Z' }), { status: 201 })));
+    expect((await worker.fetch(linkRequest({ amount: 1234, reference: REF, expiresAfterSeconds: 3600 }, await adminCookie(env)), env, ctx)).status).toBe(201);
+    vi.unstubAllGlobals();
+    expect(JSON.parse(env.ADMIN_KV.store.get('pay:link:' + LINK)).expiresAt).toBe('2020-01-01T00:00:00Z');
+    expect(await statusOf(env)).toBe('expired');
+    await worker.fetch(await signedWebhook(event('evt_paid_late')), env, ctx);
+    expect(await statusOf(env)).toBe('paid');
+  });
+
+  it('sin expires_at, el link no vence', async () => {
+    const env = makeEnv();
+    await seed(env);
     expect(await statusOf(env)).toBe('created');
   });
 
   it('TL: ids de link distintos en el mismo evento = ambiguo, no se aplica', async () => {
     const env = makeEnv();
     await seed(env);
-    const ev = event('evt_amb', 'payment_intent.succeeded', { payment_link_id: 'plink_otro' });
+    const ev = event('evt_amb', 'payment_intent.succeeded', { payment_link: LINK, payment_link_id: 'plink_otro' });
     const res = await worker.fetch(await signedWebhook(ev), env, ctx);
     expect(await res.json()).toMatchObject({ matched: false });
     expect(await statusOf(env)).toBe('created');
@@ -536,6 +593,53 @@ describe('GET /api/pay/status y registro admin', () => {
     const d = buildConfirmationDraft({ status: 'paid', product: 'aruma', reference: 'abc12345', amount: 999 });
     expect(d.subject).toContain('Arüma');
     expect(d.text).not.toContain('999');
+  });
+});
+
+describe('Bugbot · registro admin paginado', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function fill(env, n) {
+    for (let i = 0; i < n; i++) {
+      env.ADMIN_KV.store.set('pay:link:plink_p' + String(i).padStart(5, '0'), JSON.stringify({ linkId: 'plink_p' + i, reference: 'ref' + String(i).padStart(16, '0'), product: 'vn', amount: 1, currency: 'CLP', mode: 'test', status: 'created', events: [] }));
+    }
+  }
+
+  function paginate(env, pageSize) {
+    const all = [...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:link:')).sort();
+    env.ADMIN_KV.list = vi.fn(async ({ prefix, cursor } = {}) => {
+      const keys = [...env.ADMIN_KV.store.keys()].filter((k) => !prefix || k.startsWith(prefix)).sort();
+      const start = cursor ? Number(cursor) : 0;
+      const slice = keys.slice(start, start + pageSize);
+      const done = start + pageSize >= keys.length;
+      return { keys: slice.map((name) => ({ name })), list_complete: done, ...(done ? {} : { cursor: String(start + pageSize) }) };
+    });
+    return all.length;
+  }
+
+  async function listAdmin(env) {
+    const cookie = await adminCookie(env);
+    const res = await worker.fetch(new Request('https://contact.vientonorte.io/api/admin/pay/records', { headers: { Origin: ORIGIN, Cookie: cookie } }), env, ctx);
+    return res.json();
+  }
+
+  it('sigue el cursor de KV y devuelve todos los registros', async () => {
+    const env = makeEnv();
+    await fill(env, 450);
+    paginate(env, 100);
+    const data = await listAdmin(env);
+    expect(data.records).toHaveLength(450);
+    expect(data.truncated).toBe(false);
+    expect(env.ADMIN_KV.list.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('con más de 1000 registros corta en el tope y marca truncated', async () => {
+    const env = makeEnv();
+    await fill(env, 1200);
+    paginate(env, 300);
+    const data = await listAdmin(env);
+    expect(data.records).toHaveLength(1000);
+    expect(data.truncated).toBe(true);
   });
 });
 

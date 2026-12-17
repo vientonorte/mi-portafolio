@@ -32,6 +32,7 @@ import { checkPayStatusRateLimit } from '../lib/antibot.js';
 
 const FINTOC_PAYMENT_LINKS_URL = 'https://api.fintoc.com/v1/payment_links';
 const LINK_PREFIX = 'pay:link:';
+export const MAX_LIST_RECORDS = 1000;
 const REF_PREFIX = 'pay:ref:';
 const PAID_PREFIX = 'pay:paid:';
 const EVENT_PREFIX = 'pay:evt:';
@@ -80,10 +81,14 @@ async function writeJson(env, key, value, opts) {
 }
 
 /** Estado efectivo: la marca write-once de pago manda sobre el estado guardado en el registro. */
-async function effectiveRecord(env, rec) {
+async function effectiveRecord(env, rec, now = Date.now()) {
   if (!rec) return null;
   const paid = await readJson(env, PAID_PREFIX + rec.linkId);
-  return paid ? { ...rec, status: 'paid', paidAt: paid.at } : rec;
+  if (paid) return { ...rec, status: 'paid', paidAt: paid.at };
+  // El vencimiento del link se evalúa al leer: si expires_at ya pasó, se muestra «expired».
+  const exp = rec.expiresAt ? Date.parse(rec.expiresAt) : NaN;
+  if (Number.isFinite(exp) && exp <= now && rec.status !== 'expired') return { ...rec, status: 'expired' };
+  return rec;
 }
 
 function missingConfig(env) {
@@ -232,6 +237,7 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     currency,
     url: link.url,
     returnUrl,
+    expiresAt: typeof link.expires_at === 'string' ? link.expires_at : null,
     mode: 'test',
     status: 'created',
     createdAt: now,
@@ -260,7 +266,7 @@ function eventLinkId(event) {
   return { id: ids.length === 1 && LINK_ID_RE.test(ids[0]) ? ids[0] : null, ambiguous: false };
 }
 
-/** Campos del evento. En payment_intent.* data es el Payment Intent; en checkout_session.* es la sesión. */
+/** Campos del evento. En payment_intent.* data es el Payment Intent. */
 function eventFields(event) {
   const d = event?.data ?? {};
   const pi = d?.payment_resource?.payment_intent;
@@ -299,10 +305,11 @@ async function resolveRecord(env, event, f) {
   return { rec: byRef, via: byRef ? 'reference' : null, ambiguous: false };
 }
 
+// checkout_session.expired no se mapea: la sesión documentada no trae un campo que la una al link,
+// y la metadata de la sesión no es la del link. El vencimiento se evalúa por expires_at al leer.
 const STATUS_BY_EVENT = {
   'payment_intent.succeeded': 'paid',
   'payment_intent.failed': 'failed',
-  'checkout_session.expired': 'expired',
 };
 
 /**
@@ -363,11 +370,18 @@ export async function handleFintocWebhook(request, env, deps = {}) {
   }
 
   const next = STATUS_BY_EVENT[event.type];
+  // Tipos que no manejamos: 200 sin procesar y sin marcar el evento.
+  if (!next) return json({ ok: true, ignored: 'unhandled_type' }, 200);
   let matched = false;
   let mismatch = false;
-  const found = next ? await resolveRecord(env, event, f) : { rec: null, via: null, ambiguous: false };
+  const found = await resolveRecord(env, event, f);
   const rec = found.rec;
   if (found.ambiguous) mismatch = true;
+  if (!rec && !found.ambiguous) {
+    // Registro no encontrado (p. ej. KV todavía no lo muestra): no se marca pay:evt y se pide
+    // reintento a Fintoc con un no-2xx. Sin datos del evento en la respuesta ni en logs.
+    return json({ ok: false, error: 'record_not_found', retry: true }, 503);
+  }
   if (rec) {
     const ok = matchesRecord(rec, f, { requireAmount: next === 'paid', via: found.via });
     const at = new Date().toISOString();
@@ -387,7 +401,7 @@ export async function handleFintocWebhook(request, env, deps = {}) {
       await writeJson(env, LINK_PREFIX + rec.linkId, rec);
     } else {
       matched = true;
-      // failed/expired solo cambian el registro; si existe pay:paid, el estado leído sigue «paid».
+      // failed solo cambia el registro; si existe pay:paid, el estado leído sigue «paid».
       rec.status = next;
       rec.events = [...(rec.events || []), { id: event.id, type: event.type }].slice(-20);
       rec.updatedAt = at;
@@ -419,11 +433,25 @@ export async function handleListPaymentRecords(request, env, cors) {
   if (!strictAllowedOrigin(request, env)) return json({ ok: false, error: 'forbidden_origin' }, 403, cors);
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
-  if (!env.ADMIN_KV) return json({ ok: true, records: [] }, 200, cors);
-  const list = await env.ADMIN_KV.list({ prefix: LINK_PREFIX });
+  if (!env.ADMIN_KV) return json({ ok: true, records: [], truncated: false }, 200, cors);
+  // Pagina con el cursor de KV hasta agotar las claves o llegar al tope.
+  const names = [];
+  let cursor;
+  let truncated = false;
+  for (;;) {
+    const page = await env.ADMIN_KV.list({ prefix: LINK_PREFIX, ...(cursor ? { cursor } : {}) });
+    for (const k of page.keys ?? []) names.push(k.name);
+    if (names.length >= MAX_LIST_RECORDS) {
+      truncated = !page.list_complete || names.length > MAX_LIST_RECORDS;
+      names.length = Math.min(names.length, MAX_LIST_RECORDS);
+      break;
+    }
+    if (page.list_complete !== false || !page.cursor) break;
+    cursor = page.cursor;
+  }
   const records = [];
-  for (const k of list.keys.slice(0, 200)) {
-    const rec = await effectiveRecord(env, await readJson(env, k.name));
+  for (const k of names) {
+    const rec = await effectiveRecord(env, await readJson(env, k));
     if (rec) {
       records.push({
         ...publicLink(rec),
@@ -434,5 +462,5 @@ export async function handleListPaymentRecords(request, env, cors) {
       });
     }
   }
-  return json({ ok: true, records }, 200, cors);
+  return json({ ok: true, records, truncated }, 200, cors);
 }
