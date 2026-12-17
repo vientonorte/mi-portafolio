@@ -44,7 +44,11 @@ Staging thumbs se mantienen como espejo en `docs/staging/mobiliario-edu-pack/thu
 **Permiso registrado:** ✅ GO Rö  
 **Fecha:** 2026-07-21  
 **Canal:** instrucción explícita en sesión de trabajo  
-**Restricciones:** sin cotizaciones/presupuestos; sin KPIs inventados  
+**Restricciones:** sin cotizaciones/presupuestos; sin KPIs inventados
+
+## Nombre público (2026-12-17)
+
+Rö pidió publicar el caso como **Edu 21**. El id y las imágenes siguen en `mobiliario-edu`. No se agregan cotizaciones ni KPIs nuevos. El punto de partida SEO (15,4 s, «Deficiente») ya estaba en la ficha.  
 
 ## Tras GO (hecho)
 

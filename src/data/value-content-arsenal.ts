@@ -531,17 +531,17 @@ export const VALUE_PROOF_ITEMS: ValueProofItem[] = [
     bundleId: "radar",
     copy: {
       es: {
-        kindLabel: "Pyme de mobiliario educacional · E1",
+        kindLabel: "Edu 21 · E1",
         title: "Heurística del sitio web",
         outcome:
-          "Auditoría heurística del sitio web de una pyme de mobiliario educacional: hallazgos priorizados para mejorar la experiencia del catálogo y la web.",
+          "Auditoría heurística del sitio web de Edu 21: hallazgos priorizados para mejorar la experiencia del catálogo y la web.",
         metric: "Heurística",
       },
       en: {
-        kindLabel: "Pyme de mobiliario educacional · S1",
+        kindLabel: "Edu 21 · S1",
         title: "Website heuristic review",
         outcome:
-          "Heuristic audit of an educational furniture SME site: prioritized findings to improve catalog and web experience.",
+          "Heuristic audit of the Edu 21 site: prioritized findings to improve catalog and web experience.",
         metric: "Heuristic",
       },
     },
@@ -554,17 +554,17 @@ export const VALUE_PROOF_ITEMS: ValueProofItem[] = [
     bundleId: "marco",
     copy: {
       es: {
-        kindLabel: "Pyme de mobiliario educacional · E2",
+        kindLabel: "Edu 21 · E2",
         title: "Estrategia de servicios",
         outcome:
-          "Taller de diseño de servicios para una pyme de mobiliario educacional: estrategia de productos y servicios educativos con método documentado.",
+          "Taller de diseño de servicios para Edu 21: estrategia de productos y servicios educativos con método documentado.",
         metric: "Service design",
       },
       en: {
-        kindLabel: "Pyme de mobiliario educacional · S2",
+        kindLabel: "Edu 21 · S2",
         title: "Service strategy",
         outcome:
-          "Service design workshop for an educational furniture SME: education product/service strategy with documented method.",
+          "Service design workshop for Edu 21: education product/service strategy with documented method.",
         metric: "Service design",
       },
     },
@@ -577,17 +577,17 @@ export const VALUE_PROOF_ITEMS: ValueProofItem[] = [
     bundleId: "marco",
     copy: {
       es: {
-        kindLabel: "Pyme de mobiliario educacional · E3",
+        kindLabel: "Edu 21 · E3",
         title: "Pitch y herramientas comerciales",
         outcome:
-          "Simulación de pitch y kit comercial para una pyme de mobiliario educacional: de la estrategia a la conversación de venta.",
+          "Simulación de pitch y kit comercial para Edu 21: de la estrategia a la conversación de venta.",
         metric: "Pitch",
       },
       en: {
-        kindLabel: "Pyme de mobiliario educacional · S3",
+        kindLabel: "Edu 21 · S3",
         title: "Pitch & sales tools",
         outcome:
-          "Pitch simulation and commercial kit for an educational furniture SME: from strategy to the sales conversation.",
+          "Pitch simulation and commercial kit for Edu 21: from strategy to the sales conversation.",
         metric: "Pitch",
       },
     },
@@ -600,17 +600,17 @@ export const VALUE_PROOF_ITEMS: ValueProofItem[] = [
     bundleId: "ops",
     copy: {
       es: {
-        kindLabel: "Pyme de mobiliario educacional · Video",
+        kindLabel: "Edu 21 · Video",
         title: "Storyboard corporativo",
         outcome:
-          "Storyboard de video corporativo para una pyme de mobiliario educacional: narrativa visual para enablement y marca.",
+          "Storyboard de video corporativo para Edu 21: narrativa visual para enablement y marca.",
         metric: "Storyboard",
       },
       en: {
-        kindLabel: "Pyme de mobiliario educacional · Video",
+        kindLabel: "Edu 21 · Video",
         title: "Corporate storyboard",
         outcome:
-          "Corporate video storyboard for an educational furniture SME: visual narrative for enablement and brand.",
+          "Corporate video storyboard for Edu 21: visual narrative for enablement and brand.",
         metric: "Storyboard",
       },
     },

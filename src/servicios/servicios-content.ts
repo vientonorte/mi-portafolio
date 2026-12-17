@@ -240,7 +240,7 @@ export const BRAND_CASES: readonly BrandCase[] = [
   },
   {
     id: "mobiliario-edu",
-    client: "Pyme de mobiliario educacional",
+    client: "Edu 21",
     kicker: "Freelance · Viento Norte",
     problem: "El servicio se explicaba en piezas sueltas y el camino de la familia no se veía.",
     whatWeDid: "Heurística, storyboard del servicio y benchmark. El mismo embudo.",
@@ -577,16 +577,18 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
       },
       {
         id: "mobiliario-edu",
-        name: "Pyme de mobiliario educacional",
+        name: "Edu 21",
         casoHref: "/casos/mobiliario-edu/",
         tags: { rubro: "Edtech", servicio: "Diseño" },
-        addressBar: "mobiliario-edu · estrategia",
+        addressBar: "edu 21 · estrategia",
         mockupFit: "contain",
-        // Brief vn-productos-grilla-2026-10-01 §2; etapas en docs/staging/mobiliario-edu-pack/PERMISO.md L26-28.
+        // Brief vn-productos-grilla-2026-10-01 §2; etapas en docs/staging/mobiliario-edu-pack/PERMISO.md.
+        // Nombre público Edu 21: instrucción de Rö, 17 dic 2026. El id y las imágenes siguen en mobiliario-edu.
         summary: "Taller de diseño de servicios en tres etapas: heurística, estrategia y herramientas comerciales.",
         findings: [
           "Heurística del sitio web",
-          "Benchmark de la competencia",
+          "Benchmark de competidores: CTA, rotulación y sitios desactualizados",
+          "Chatbot sin árbol de respuestas, con correo integrado",
           "Estrategia de servicios y productos",
           "Pitch comercial y storyboard del servicio",
         ],
@@ -595,9 +597,55 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
         startingPoint: "Informe SEO del sitio (junio de 2022): carga de 15,4 s y SEO «Deficiente».",
         image: {
           png: "images/cases/mobiliario-edu/03-service-strategy.png",
-          alt: "Mapa de estrategia de servicio (detalle difuminado por confidencialidad).",
+          alt: "Mapa de estrategia de servicio de Edu 21 (detalle difuminado por confidencialidad).",
           width: 1200,
           height: 672,
+        },
+      },
+      {
+        id: "coworking",
+        name: "Coworking",
+        tags: { rubro: "Espacios de trabajo", servicio: "Diseño" },
+        addressBar: "coworking · embudo",
+        mockupFit: "contain",
+        // Hallazgos ya publicados en el arsenal (method-funnel-structure, a11y, i18n, service-discovery).
+        // Nombre en la grilla: instrucción de Rö, 17 dic 2026. Imagen en cases/coworking, no en method/.
+        summary:
+          "Diagnóstico del sitio y de las redes: el embudo, el idioma y la oferta no estaban listos para el prospecto.",
+        findings: [
+          "El embudo tiene pasos, pero están mal aplicados al prospecto.",
+          "Falta un segundo idioma y el texto no está pensado para quien no es local.",
+          "El contraste y la lectura fallan.",
+          "Los servicios están escondidos y hay poca información de cara al prospecto.",
+        ],
+        image: {
+          png: "images/cases/coworking/funnel-structure.png",
+          alt: "Hallazgo de embudo de un coworking: pasos suficientes, mal aplicados al prospecto.",
+          width: 825,
+          height: 1400,
+        },
+      },
+      {
+        id: "pasos-de-gigante",
+        name: "Pasos de Gigante",
+        tags: { rubro: "Ciudad", servicio: "Diseño" },
+        addressBar: "pasos de gigante · propuesta",
+        mockupFit: "contain",
+        // Propuesta docx, 15 ene 2022. Equipo Rodrigo Gaete y Carlos Fontecilla. No es un producto lanzado.
+        summary:
+          "Propuesta de 2022 para el concurso de innovación ciudadana de Providencia. No es un producto lanzado.",
+        findings: [
+          "Personas mayores con movilidad reducida en la comuna.",
+          "Cartografía social, encuesta y un manual de servicios co-diseñado.",
+          "Equipo: Rodrigo Gaete y Carlos Fontecilla.",
+          "Canvas: app accesible, juntas de vecinos, web, móvil y WhatsApp.",
+        ],
+        startingPoint: "Concurso de innovación ciudadana, Municipalidad de Providencia, 15 de enero de 2022.",
+        image: {
+          png: "images/cases/pasos-de-gigante/canvas.png",
+          alt: "Canvas de Pasos de Gigante: propuesta de valor, canales y personas con movilidad reducida.",
+          width: 1600,
+          height: 1038,
         },
       },
       {

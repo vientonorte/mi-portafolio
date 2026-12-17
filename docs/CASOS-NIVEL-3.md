@@ -17,7 +17,7 @@ Cada pieza muestra una selección de 3 a 5 láminas con pie, nunca el archivo co
 
 Rö decidió que estos casos van con nombre: SURA, Transvip, Karri, Claro y Monitas/Coworking. El resto usa la etiqueta según PERMISO.md (anónimo o con nombre).
 
-1. Pyme de mobiliario educacional (`mobiliario-edu` / `pitch-ventas`) — este piloto, anónimo.
+1. Edu 21 (`mobiliario-edu` / `pitch-ventas`) — nombre público desde el 17 dic 2026. El id sigue en mobiliario-edu.
 2. SURA RIA
 3. SURA Tutoría CO
 4. Transvip

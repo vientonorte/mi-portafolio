@@ -28,15 +28,16 @@ describe("casos nivel 3 · datos", () => {
     }
   });
 
-  it("el piloto es anónimo y no guarda nodos de Figma", () => {
+  it("el piloto se publica como Edu 21 y no guarda nodos de Figma", () => {
     const piece = CASOS[0].pieces[0];
-    expect(piece.clientLabel).toBe("Pyme de mobiliario educacional");
+    expect(piece.clientLabel).toBe("Edu 21");
+    expect(CASOS[0].title).toBe("Edu 21");
     expect(piece.role).toBe("Service UX Designer");
     expect(piece.year).toBe("2023");
     expect(piece.title).toBe("Pitch de ventas y simulación");
     expect(piece.whatIDid).toContain("once preguntas para explorar dolores");
     const blob = JSON.stringify(CASOS);
-    expect(blob).not.toMatch(/edu[ _-]?21/i);
+    expect(blob).toMatch(/Edu 21/);
     const source = readFileSync("src/data/casos.ts", "utf8");
     expect(source).not.toMatch(/\b\d+:\d+\b/);
     const map = readFileSync("docs/staging/mobiliario-edu-pack/SOURCE_MAP.md", "utf8");

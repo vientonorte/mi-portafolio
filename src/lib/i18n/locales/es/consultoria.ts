@@ -384,11 +384,11 @@ export const consultoria = {
             embedTitle: 'Social & ads',
           },
           'mobiliario-edu-edu': {
-            projectName: 'Pyme de mobiliario educacional',
+            projectName: 'Edu 21',
             approach:
               'Estrategia y pitch de producto educativo: heurística, benchmark y narrativa comercial.',
             highlights: ['Educación', 'Estrategia', 'Pitch'],
-            embedTitle: 'Pyme de mobiliario educacional',
+            embedTitle: 'Edu 21',
           },
         },
       },

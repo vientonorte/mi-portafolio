@@ -167,7 +167,9 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     expect(byGroup["consultoria-ux"]).toEqual([
       "X|CMS · Da Pleisë",
       "CFO Dashboard · Ratio Irarrázaval",
-      "Pyme de mobiliario educacional",
+      "Edu 21",
+      "Coworking",
+      "Pasos de Gigante",
       "Dashboard de consultoría estratégica",
     ]);
     if (SERVICIOS_SHOW_VN_WCAG_CASE) expect(byGroup["revision-gratis"]).toEqual(["vientonorte.io · contraste WCAG"]);
@@ -192,9 +194,11 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     expect(text).not.toContain("No son clientes de Viento Norte");
     expect(text).not.toContain("Quién está detrás");
     expect(text).not.toContain("Cómo trabajamos");
-    for (const name of ["Transvip", "SURA", "Karri", "Pareti", "Coworking"]) {
+    for (const name of ["Transvip", "SURA", "Karri", "Pareti"]) {
       expect(casos.textContent ?? "", name).not.toContain(name);
     }
+    expect(casos.textContent ?? "").toContain("Coworking");
+    expect(casos.textContent ?? "").toContain("Pasos de Gigante");
     const conceptos = doc.getElementById("conceptos");
     expect(conceptos?.textContent).toContain("Transvip");
     expect(doc.getElementById("experiencias")?.textContent).toContain("Experiencia y método en práctica");
@@ -203,7 +207,8 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
     const rest = text.replace(conceptos?.textContent ?? "", "");
     expect(rest).not.toMatch(/Transvip|SURA Investments|Karri|Pareti/);
     expect(html).not.toContain("method/coworking/");
-    expect(casos.querySelector('[data-vn-case="coworking"]')).toBeNull();
+    expect(casos.querySelector('[data-vn-case="coworking"]')).not.toBeNull();
+    expect(casos.querySelector('[data-vn-case="pasos-de-gigante"]')).not.toBeNull();
   });
 
   it("sin GEES, nombres ni montos; sin gees-dashboard, pos-mobile ni clientes.png en /servicios/", () => {
