@@ -586,8 +586,7 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
         // Nombre público Edu 21: instrucción de Rö, 17 dic 2026. El id y las imágenes siguen en mobiliario-edu.
         summary: "Taller de diseño de servicios en tres etapas: heurística, estrategia y herramientas comerciales.",
         findings: [
-          "Heurística del sitio web",
-          "Benchmark de competidores: CTA, rotulación y sitios desactualizados",
+          "Heurística del sitio web: CTA, rotulación y contenido desactualizado",
           "Chatbot sin árbol de respuestas, con correo integrado",
           "Estrategia de servicios y productos",
           "Pitch comercial y storyboard del servicio",
