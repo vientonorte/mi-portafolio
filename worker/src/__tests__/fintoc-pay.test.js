@@ -21,8 +21,16 @@ function makeKv() {
   const store = new Map();
   return {
     store,
-    get: vi.fn(async (k) => {
+    get: vi.fn(async (k, opts) => {
       await tick();
+      if (Array.isArray(k)) {
+        const m = new Map();
+        for (const key of k) {
+          const v = store.get(key);
+          if (v !== undefined) m.set(key, opts?.type === 'json' ? JSON.parse(v) : v);
+        }
+        return m;
+      }
       return store.get(k) ?? null;
     }),
     put: vi.fn(async (k, v) => {
@@ -248,6 +256,17 @@ describe('POST /api/pay/link', () => {
     expect(fetch.mock.calls[0][1].headers['Idempotency-Key']).toBe(idempotencyKeyFor(reference));
   });
 
+  it('F4: reusar la referencia de un link vencido → 409 reference_expired', async () => {
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: LINK, object: 'payment_link', mode: 'test', url: 'https://pay.fintoc.com/' + LINK, expires_at: '2020-01-01T00:00:00Z' }), { status: 201 })));
+    expect((await worker.fetch(linkRequest({ amount: 1234, reference: REF }, cookie), env, ctx)).status).toBe(201);
+    const res = await worker.fetch(linkRequest({ amount: 1234, reference: REF }, cookie), env, ctx);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('reference_expired');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('es idempotente por referencia en llamadas seguidas: la segunda no llama a Fintoc', async () => {
     const env = makeEnv();
     const cookie = await adminCookie(env);
@@ -391,9 +410,9 @@ describe('POST /api/pay/webhook', () => {
       const env = makeEnv();
       await seed(env);
       const res = await worker.fetch(await signedWebhook(event('evt_mm' + i, 'payment_intent.succeeded', over)), env, ctx);
-      // Con un cobro ubicado y datos distintos: mismatch. Sin metadata no se ubica ningún cobro.
-      // Sin metadata no se ubica ningún cobro: 503 para que Fintoc reintente.
-      const expected = Object.keys(over.metadata ?? { x: 1 }).length ? { matched: false, mismatch: true } : { ok: false, error: 'record_not_found' };
+      // Producto distinto (aruma aún no está en la lista) o sin metadata: se ignora con 200.
+      const ignored = over.metadata && over.metadata.product !== 'vn';
+      const expected = ignored ? { ok: true, ignored: 'not_ours' } : { matched: false, mismatch: true };
       expect(await res.json()).toMatchObject(expected);
       expect(await statusOf(env)).toBe('created');
       expect(env.ADMIN_KV.store.has('pay:paid:' + LINK)).toBe(false);
@@ -423,9 +442,11 @@ describe('POST /api/pay/webhook', () => {
       const env = makeEnv();
       await seed(env);
       const ev = event('evt_req', 'payment_intent.succeeded', over);
+      const expectIgnored = !('mode' in over);
       if (over.mode === undefined && 'mode' in over) { delete ev.mode; }
       const res = await worker.fetch(await signedWebhook(ev), env, ctx);
-      expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+      // Sin producto: 200 ignorado. Con producto nuestro y modo ausente: mismatch.
+      expect(await res.json()).toMatchObject(expectIgnored ? { ok: true, ignored: 'not_ours' } : { matched: false, mismatch: true });
       expect(await statusOf(env)).toBe('created');
     }
   });
@@ -450,6 +471,73 @@ describe('POST /api/pay/webhook', () => {
     expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
     expect(await statusOf(env)).toBe('created');
     expect(await statusOf(env, 'ref0kickoff0000000002')).toBe('created');
+  });
+
+  describe('TL #466: filtro por producto antes del 503', () => {
+    const writes = (env) => env.ADMIN_KV.put.mock.calls.length;
+
+    it('otro producto → 200 ignorado, sin escrituras', async () => {
+      const env = makeEnv();
+      await seed(env);
+      const before = writes(env);
+      const res = await worker.fetch(await signedWebhook(event('evt_other_prod', 'payment_intent.succeeded', { metadata: { reference: 'ref0desconocida00001', product: 'otro' } })), env, ctx);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ignored: 'not_ours' });
+      expect(writes(env)).toBe(before);
+      expect(await statusOf(env)).toBe('created');
+    });
+
+    it('sin metadata → 200 ignorado, sin escrituras', async () => {
+      const env = makeEnv();
+      await seed(env);
+      const before = writes(env);
+      const res = await worker.fetch(await signedWebhook(event('evt_nometa', 'payment_intent.succeeded', { metadata: {} })), env, ctx);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ignored: 'not_ours' });
+      expect(writes(env)).toBe(before);
+    });
+
+    it('F3: el 503 deja un console.warn mínimo, sin referencia ni monto', async () => {
+      const env = makeEnv();
+      await seed(env);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const res = await worker.fetch(await signedWebhook(event('evt_warn', 'payment_intent.succeeded', { metadata: { reference: 'ref0desconocida00001', product: 'vn' } })), env, ctx);
+      expect(res.status).toBe(503);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = warn.mock.calls[0][0];
+      expect(JSON.parse(line)).toEqual({ evt: 'pay_webhook_record_not_found', type: 'payment_intent.succeeded', via: 'reference' });
+      expect(line).not.toContain('ref0desconocida00001');
+      expect(line).not.toContain('1234');
+      warn.mockRestore();
+    });
+
+    it('producto nuestro con referencia desconocida de formato válido → 503 sin pay:evt', async () => {
+      const env = makeEnv();
+      await seed(env);
+      const res = await worker.fetch(await signedWebhook(event('evt_ours_unknown', 'payment_intent.succeeded', { metadata: { reference: 'ref0desconocida00001', product: 'vn' } })), env, ctx);
+      expect(res.status).toBe(503);
+      expect(env.ADMIN_KV.store.has('pay:evt:evt_ours_unknown')).toBe(false);
+    });
+
+    it('producto nuestro con referencia de formato inválido o ausente → 200 ignorado, sin escrituras', async () => {
+      for (const metadata of [{ reference: 'corta', product: 'vn' }, { product: 'vn' }]) {
+        const env = makeEnv();
+        await seed(env);
+        const before = writes(env);
+        const res = await worker.fetch(await signedWebhook(event('evt_badref', 'payment_intent.succeeded', { metadata })), env, ctx);
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({ ignored: 'not_ours' });
+        expect(writes(env)).toBe(before);
+      }
+    });
+
+    it('con id de link presente se mantiene la ambigüedad aunque la referencia no calce', async () => {
+      const env = makeEnv();
+      await seed(env);
+      const res = await worker.fetch(await signedWebhook(event('evt_amb2', 'payment_intent.succeeded', { payment_link: LINK, payment_link_id: 'plink_otro' })), env, ctx);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ matched: false, mismatch: true });
+    });
   });
 
   it('Bugbot: referencia que no está en KV → 503, sin pay:evt, y la reentrega aplica cuando ya existe el registro', async () => {
@@ -509,6 +597,22 @@ describe('POST /api/pay/webhook', () => {
     expect(await statusOf(env)).toBe('expired');
     await worker.fetch(await signedWebhook(event('evt_paid_late')), env, ctx);
     expect(await statusOf(env)).toBe('paid');
+  });
+
+  it('nit TL: sin expires_at de Fintoc, se calcula creación + expiresAfterSeconds', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', fakeFintoc());
+    const before = Date.now();
+    expect((await worker.fetch(linkRequest({ amount: 1234, reference: REF, expiresAfterSeconds: 3600 }, await adminCookie(env)), env, ctx)).status).toBe(201);
+    vi.unstubAllGlobals();
+    const rec = JSON.parse(env.ADMIN_KV.store.get('pay:link:' + LINK));
+    const exp = Date.parse(rec.expiresAt);
+    expect(exp).toBeGreaterThanOrEqual(before + 3600 * 1000 - 1000);
+    expect(exp).toBeLessThanOrEqual(Date.now() + 3600 * 1000 + 1000);
+    expect(await statusOf(env)).toBe('created');
+    // Pasado el plazo, se muestra expirado.
+    env.ADMIN_KV.store.set('pay:link:' + LINK, JSON.stringify({ ...rec, expiresAt: new Date(Date.now() - 1000).toISOString() }));
+    expect(await statusOf(env)).toBe('expired');
   });
 
   it('sin expires_at, el link no vence', async () => {
@@ -641,6 +745,32 @@ describe('Bugbot · registro admin paginado', () => {
     expect(data.records).toHaveLength(1000);
     expect(data.truncated).toBe(true);
   });
+  it('F1: con 600 registros el listado queda bajo 1000 operaciones KV', async () => {
+    const env = makeEnv();
+    for (let i = 0; i < 600; i++) {
+      const id = 'plink_b' + String(i).padStart(5, '0');
+      env.ADMIN_KV.store.set('pay:link:' + id, JSON.stringify({ linkId: id, reference: 'ref' + String(i).padStart(16, '0'), product: 'vn', amount: 1, currency: 'CLP', mode: 'test', status: 'created', events: [] }));
+      if (i % 3 === 0) env.ADMIN_KV.store.set('pay:paid:' + id, JSON.stringify({ eventId: 'e' + i, at: '2026-12-17T00:00:00Z' }));
+    }
+    const all = [...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:link:')).sort();
+    env.ADMIN_KV.list = vi.fn(async ({ cursor } = {}) => {
+      const start = cursor ? Number(cursor) : 0;
+      const slice = all.slice(start, start + 250);
+      const done = start + 250 >= all.length;
+      return { keys: slice.map((name) => ({ name })), list_complete: done, ...(done ? {} : { cursor: String(start + 250) }) };
+    });
+    const data = await listAdmin(env);
+    expect(data.records).toHaveLength(600);
+    expect(data.truncated).toBe(false);
+    expect(data.records.filter((r) => r.status === 'paid')).toHaveLength(200);
+    const ops = env.ADMIN_KV.list.mock.calls.length + env.ADMIN_KV.get.mock.calls.length;
+    expect(ops).toBeLessThan(1000);
+    for (const [k] of env.ADMIN_KV.get.mock.calls) {
+      if (Array.isArray(k)) expect(k.length).toBeLessThanOrEqual(100);
+    }
+    expect(env.ADMIN_KV.get.mock.calls.some(([k]) => Array.isArray(k))).toBe(true);
+  });
+
 });
 
 describe('L6 · sesión con comparación en tiempo constante', () => {

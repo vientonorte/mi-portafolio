@@ -33,6 +33,19 @@ import { checkPayStatusRateLimit } from '../lib/antibot.js';
 const FINTOC_PAYMENT_LINKS_URL = 'https://api.fintoc.com/v1/payment_links';
 const LINK_PREFIX = 'pay:link:';
 export const MAX_LIST_RECORDS = 1000;
+export const MAX_LIST_PAGES = 20;
+const BULK_GET_SIZE = 100;
+
+/** Lee claves en lotes de 100 con get(keys[], { type: 'json' }). Devuelve los valores en el orden pedido. */
+async function bulkGetJson(env, keys) {
+  const out = [];
+  for (let i = 0; i < keys.length; i += BULK_GET_SIZE) {
+    const batch = keys.slice(i, i + BULK_GET_SIZE);
+    const res = await env.ADMIN_KV.get(batch, { type: 'json' });
+    for (const k of batch) out.push(res instanceof Map ? res.get(k) ?? null : res?.[k] ?? null);
+  }
+  return out;
+}
 const REF_PREFIX = 'pay:ref:';
 const PAID_PREFIX = 'pay:paid:';
 const EVENT_PREFIX = 'pay:evt:';
@@ -41,6 +54,8 @@ const EVENT_TTL_SEC = 60 * 60 * 24 * 30;
 export const REFERENCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const LINK_ID_RE = /^[A-Za-z0-9_]{1,128}$/;
 const PRODUCT_RE = /^(vn|aruma)$/;
+// Productos que este webhook procesa. Agregar 'aruma' cuando tenga cobros.
+export const KNOWN_PAY_PRODUCTS = ['vn'];
 export const MAX_EXPIRES_AFTER_SEC = 30 * 24 * 60 * 60;
 const DEFAULT_RETURN_BASE = 'https://vientonorte.io';
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
@@ -87,7 +102,7 @@ async function effectiveRecord(env, rec, now = Date.now()) {
   if (paid) return { ...rec, status: 'paid', paidAt: paid.at };
   // El vencimiento del link se evalúa al leer: si expires_at ya pasó, se muestra «expired».
   const exp = rec.expiresAt ? Date.parse(rec.expiresAt) : NaN;
-  if (Number.isFinite(exp) && exp <= now && rec.status !== 'expired') return { ...rec, status: 'expired' };
+  if (Number.isFinite(exp) && exp <= now) return { ...rec, status: 'expired' };
   return rec;
 }
 
@@ -180,6 +195,10 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
       if (rec.amount !== amount || rec.product !== product || rec.currency !== currency) {
         return json({ ok: false, error: 'reference_conflict' }, 409, cors);
       }
+      // Un link vencido no se devuelve para reusar: hay que crear uno con otra referencia.
+      if (rec.status === 'expired') {
+        return json({ ok: false, error: 'reference_expired' }, 409, cors);
+      }
       return json({ ok: true, reused: true, link: publicLink(rec) }, 200, cors);
     }
   }
@@ -237,7 +256,13 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     currency,
     url: link.url,
     returnUrl,
-    expiresAt: typeof link.expires_at === 'string' ? link.expires_at : null,
+    // Respaldo: si Fintoc no devuelve expires_at y se pidió expiresAfterSeconds, creación + ese plazo.
+    expiresAt:
+      typeof link.expires_at === 'string'
+        ? link.expires_at
+        : expiresAfter !== undefined
+          ? new Date(Date.parse(now) + expiresAfter * 1000).toISOString()
+          : null,
     mode: 'test',
     status: 'created',
     createdAt: now,
@@ -374,12 +399,23 @@ export async function handleFintocWebhook(request, env, deps = {}) {
   if (!next) return json({ ok: true, ignored: 'unhandled_type' }, 200);
   let matched = false;
   let mismatch = false;
+  const link = eventLinkId(event);
+  // Filtro previo al 503: solo eventos de un producto nuestro pueden pedir reintento.
+  // Sin metadata.product, o con un producto fuera de la lista, se ignora con 200 y sin escribir nada.
+  if (typeof f.product !== 'string' || !KNOWN_PAY_PRODUCTS.includes(f.product)) {
+    return json({ ok: true, ignored: 'not_ours' }, 200);
+  }
   const found = await resolveRecord(env, event, f);
   const rec = found.rec;
   if (found.ambiguous) mismatch = true;
   if (!rec && !found.ambiguous) {
+    // Sin id de link y con referencia de formato inválido: no puede ser un cobro nuestro, 200 sin escribir.
+    if (!link.id && (typeof f.reference !== 'string' || !REFERENCE_RE.test(f.reference))) {
+      return json({ ok: true, ignored: 'not_ours' }, 200);
+    }
     // Registro no encontrado (p. ej. KV todavía no lo muestra): no se marca pay:evt y se pide
-    // reintento a Fintoc con un no-2xx. Sin datos del evento en la respuesta ni en logs.
+    // reintento a Fintoc con un no-2xx. Log mínimo: tipo y vía, sin referencia ni monto.
+    console.warn(JSON.stringify({ evt: 'pay_webhook_record_not_found', type: event.type, via: link.id ? 'link' : 'reference' }));
     return json({ ok: false, error: 'record_not_found', retry: true }, 503);
   }
   if (rec) {
@@ -434,33 +470,52 @@ export async function handleListPaymentRecords(request, env, cors) {
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
   if (!env.ADMIN_KV) return json({ ok: true, records: [], truncated: false }, 200, cors);
-  // Pagina con el cursor de KV hasta agotar las claves o llegar al tope.
+  // Pagina con el cursor de KV hasta agotar las claves, el tope de registros o el tope de páginas.
   const names = [];
   let cursor;
   let truncated = false;
+  let pages = 0;
   for (;;) {
     const page = await env.ADMIN_KV.list({ prefix: LINK_PREFIX, ...(cursor ? { cursor } : {}) });
+    pages += 1;
     for (const k of page.keys ?? []) names.push(k.name);
+    const more = page.list_complete === false && Boolean(page.cursor);
     if (names.length >= MAX_LIST_RECORDS) {
-      truncated = !page.list_complete || names.length > MAX_LIST_RECORDS;
+      truncated = more || names.length > MAX_LIST_RECORDS;
       names.length = Math.min(names.length, MAX_LIST_RECORDS);
       break;
     }
-    if (page.list_complete !== false || !page.cursor) break;
+    if (!more) break;
+    if (pages >= MAX_LIST_PAGES) {
+      truncated = true;
+      break;
+    }
     cursor = page.cursor;
   }
+  // Lecturas en lote (hasta 100 claves por llamada) para no pasar el límite de operaciones KV
+  // por invocación: 1000 registros = 10 lotes de pay:link + 10 de pay:paid + páginas de list.
+  const linkValues = await bulkGetJson(env, names);
+  const paidValues = await bulkGetJson(env, names.map((k) => PAID_PREFIX + k.slice(LINK_PREFIX.length)));
+  const now = Date.now();
   const records = [];
-  for (const k of names) {
-    const rec = await effectiveRecord(env, await readJson(env, k));
-    if (rec) {
-      records.push({
-        ...publicLink(rec),
-        createdAt: rec.createdAt,
-        paidAt: rec.paidAt ?? null,
-        mismatches: (rec.events || []).filter((e) => e.mismatch).length,
-        draft: buildConfirmationDraft(rec),
-      });
+  names.forEach((k, i) => {
+    const raw = linkValues[i];
+    if (!raw || typeof raw !== 'object') return;
+    let rec = raw;
+    const paid = paidValues[i];
+    if (paid) {
+      rec = { ...rec, status: 'paid', paidAt: paid.at };
+    } else {
+      const exp = rec.expiresAt ? Date.parse(rec.expiresAt) : NaN;
+      if (Number.isFinite(exp) && exp <= now) rec = { ...rec, status: 'expired' };
     }
-  }
+    records.push({
+      ...publicLink(rec),
+      createdAt: rec.createdAt,
+      paidAt: rec.paidAt ?? null,
+      mismatches: (rec.events || []).filter((e) => e.mismatch).length,
+      draft: buildConfirmationDraft(rec),
+    });
+  });
   return json({ ok: true, records, truncated }, 200, cors);
 }
