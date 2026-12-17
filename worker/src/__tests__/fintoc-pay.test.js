@@ -225,12 +225,26 @@ describe('POST /api/pay/link', () => {
     expect([...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:link:'))).toEqual(['pay:link:' + LINK]);
   });
 
-  it('TL nit: reusar una referencia con otro monto o producto → 409', async () => {
+  it('F5: crear link con aruma (producto no habilitado) → 400 product_not_enabled, sin llamar a Fintoc', async () => {
+    const env = makeEnv();
+    const res = await worker.fetch(linkRequest({ amount: 1234, product: 'aruma' }, await adminCookie(env)), env, ctx);
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('product_not_enabled');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('F5: crear link con vn sigue OK', async () => {
+    const env = makeEnv();
+    const res = await worker.fetch(linkRequest({ amount: 1234, product: 'vn' }, await adminCookie(env)), env, ctx);
+    expect(res.status).toBe(201);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('TL nit: reusar una referencia con otro monto → 409', async () => {
     const env = makeEnv();
     const cookie = await adminCookie(env);
     await worker.fetch(linkRequest({ amount: 1234, product: 'vn', reference: REF }, cookie), env, ctx);
     expect((await worker.fetch(linkRequest({ amount: 999, product: 'vn', reference: REF }, cookie), env, ctx)).status).toBe(409);
-    expect((await worker.fetch(linkRequest({ amount: 1234, product: 'aruma', reference: REF }, cookie), env, ctx)).status).toBe(409);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -764,7 +778,7 @@ describe('Bugbot · registro admin paginado', () => {
     expect(data.truncated).toBe(false);
     expect(data.records.filter((r) => r.status === 'paid')).toHaveLength(200);
     const ops = env.ADMIN_KV.list.mock.calls.length + env.ADMIN_KV.get.mock.calls.length;
-    expect(ops).toBeLessThan(1000);
+    expect(ops).toBeLessThanOrEqual(20);
     for (const [k] of env.ADMIN_KV.get.mock.calls) {
       if (Array.isArray(k)) expect(k.length).toBeLessThanOrEqual(100);
     }

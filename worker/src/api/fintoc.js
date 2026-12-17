@@ -53,7 +53,6 @@ export const MAX_WEBHOOK_BYTES = 64 * 1024;
 const EVENT_TTL_SEC = 60 * 60 * 24 * 30;
 export const REFERENCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const LINK_ID_RE = /^[A-Za-z0-9_]{1,128}$/;
-const PRODUCT_RE = /^(vn|aruma)$/;
 // Productos que este webhook procesa. Agregar 'aruma' cuando tenga cobros.
 export const KNOWN_PAY_PRODUCTS = ['vn'];
 export const MAX_EXPIRES_AFTER_SEC = 30 * 24 * 60 * 60;
@@ -179,7 +178,10 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     return json({ ok: false, error: 'invalid_amount' }, 400, cors);
   }
   if (currency !== 'CLP') return json({ ok: false, error: 'unsupported_currency' }, 400, cors);
-  if (!PRODUCT_RE.test(product)) return json({ ok: false, error: 'invalid_product' }, 400, cors);
+  // F5: misma lista que el webhook; un producto no habilitado no crea links que el webhook ignoraría.
+  if (typeof product !== 'string' || !KNOWN_PAY_PRODUCTS.includes(product)) {
+    return json({ ok: false, error: 'product_not_enabled' }, 400, cors);
+  }
   if (typeof reference !== 'string' || !REFERENCE_RE.test(reference)) {
     return json({ ok: false, error: 'invalid_reference' }, 400, cors);
   }
