@@ -7,9 +7,23 @@ import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
 
+/**
+ * Una referencia. El portafolio público no muestra nombres reales de terceros (regla de Rö, 17-nov):
+ * los datos traen solo cargo (`role`) y organización (`company`). `author` queda opcional por si un
+ * texto futuro lleva un nombre autorizado; sin él, el cargo pasa a ser la línea principal.
+ */
+interface TestimonialItem {
+  quote: string;
+  author?: string;
+  role: string;
+  company: string;
+  context?: string;
+}
+
 export function Testimonials() {
   const { language } = useLanguage();
   const t = useTranslation(language).testimonials;
+  const items: readonly TestimonialItem[] = t.items;
 
   return (
     <PageSection
@@ -28,9 +42,9 @@ export function Testimonials() {
         />
 
         <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-          {t.items.map((item, index) => (
+          {items.map((item, index) => (
             <motion.article
-              key={item.author}
+              key={`${item.company}-${index}`}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -44,10 +58,19 @@ export function Testimonials() {
                   </blockquote>
                   <footer className="border-t border-[color:var(--logo-surface-border)] pt-4">
                     <cite className="not-italic">
-                      <div className="font-semibold text-foreground">{item.author}</div>
-                      <div className="mt-0.5 text-sm text-muted-foreground">
-                        {item.role} · {item.company}
-                      </div>
+                      {item.author ? (
+                        <>
+                          <div className="font-semibold text-foreground">{item.author}</div>
+                          <div className="mt-0.5 text-sm text-muted-foreground">
+                            {item.role} · {item.company}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="font-semibold text-foreground">{item.role}</div>
+                          <div className="mt-0.5 text-sm text-muted-foreground">{item.company}</div>
+                        </>
+                      )}
                       {item.context && (
                         <div className="mt-1 text-xs text-muted-foreground/70">
                           {item.context}

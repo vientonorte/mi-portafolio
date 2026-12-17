@@ -7,6 +7,7 @@ import { MetodoRoEvidence } from '../components/organisms/MetodoRoEvidence';
 import { Testimonials } from '../components/organisms/Testimonials';
 import { Contact } from '../components/organisms/Contact';
 import { NavigablePrototypes } from '../components/organisms/NavigablePrototypes';
+import { CareerPrototypes } from '../components/organisms/CareerPrototypes';
 import { ProcessNavigation } from '../components/molecules/ProcessNavigation';
 import { Breadcrumbs } from '../components/molecules/Breadcrumbs';
 
@@ -33,7 +34,7 @@ const SobreMi = () => {
     { id: 'experiencia', number: '04', label: es ? 'Trayecto' : 'Timeline' },
     { id: 'voluntariado', number: '05', label: es ? 'Voluntariado' : 'Volunteer' },
     { id: 'evidencia-vn', number: '06', label: es ? 'Casos' : 'Cases' },
-    { id: 'prototipos', number: '07', label: es ? 'Prototipos' : 'Prototypes' },
+    { id: 'prototipos-carrera', number: '07', label: es ? 'Prototipos' : 'Prototypes' },
     { id: 'testimonios', number: '08', label: es ? 'Voces' : 'Voices' },
     { id: 'contacto', number: '09', label: es ? 'Contacto' : 'Contact' },
   ];
@@ -78,6 +79,7 @@ const SobreMi = () => {
         L2 Método + alcance
         L3 Timeline (VN con CTA a casos; micro1 queda en el trayecto) + voluntariado
         L4 Evidencia VN anclada al cargo
+        L5 Prototipos de trayectoria (previos a VN; solo capturas)
         Enterprise employment SURA/Transvip → /proyectos
       */}
       <About />
@@ -86,6 +88,7 @@ const SobreMi = () => {
       <Experience />
       <Volunteer />
       <MetodoRoEvidence />
+      <CareerPrototypes />
       <NavigablePrototypes />
       <Testimonials />
       <Contact />
