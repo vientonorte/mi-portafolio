@@ -28,6 +28,9 @@ export const DEFAULT_CONTACT_RATE_LIMIT = 5;
 export const DEFAULT_CONTACT_RATE_WINDOW_SEC = 600;
 export const DEFAULT_LEADS_RATE_LIMIT = 5;
 export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
+export const PAY_STATUS_RATE_LIMIT_PREFIX = 'rl:paystatus:';
+export const DEFAULT_PAY_STATUS_RATE_LIMIT = 30;
+export const DEFAULT_PAY_STATUS_RATE_WINDOW_SEC = 600;
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -99,6 +102,17 @@ export function checkLeadsRateLimit(env, request, now = Date.now()) {
     windowRaw: env.LEADS_RATE_WINDOW_SEC,
     defLimit: DEFAULT_LEADS_RATE_LIMIT,
     defWindow: DEFAULT_LEADS_RATE_WINDOW_SEC,
+  });
+}
+
+/** L3 (#465) · límite por IP para GET /api/pay/status (consulta pública de estado de cobro). */
+export function checkPayStatusRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: PAY_STATUS_RATE_LIMIT_PREFIX,
+    limitRaw: env.PAY_STATUS_RATE_LIMIT,
+    windowRaw: env.PAY_STATUS_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
+    defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
   });
 }
 

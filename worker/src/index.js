@@ -40,6 +40,12 @@ import {
 import { handleMcp } from './mcp/server.js';
 import { handleShare } from './api/share.js';
 import { handleDemoHeatIngest, handleDemoHeatRead } from './api/demo-heat.js';
+import {
+  handleCreatePaymentLink,
+  handleFintocWebhook,
+  handlePaymentStatus,
+  handleListPaymentRecords,
+} from './api/fintoc.js';
 
 // QR FRUTA retirado. No cuenta, no lee ni escribe KV, no reenvía la query (claves).
 const QR_REDIRECT = 'https://vientonorte.io/contacto/';
@@ -98,6 +104,11 @@ export default {
       return qrGone();
     }
 
+    // Fintoc webhook (modo prueba): servidor a servidor, sin CORS; autenticado por firma.
+    if (path === '/api/pay/webhook' && request.method === 'POST') {
+      return handleFintocWebhook(request, env);
+    }
+
     if (path === '/admin-gate' && request.method === 'GET') {
       return handleBootstrapPage();
     }
@@ -152,6 +163,17 @@ export default {
     }
     if (path === '/api/demo/heat' && request.method === 'POST') {
       return handleDemoHeatIngest(request, env, cors);
+    }
+
+    // ── Cobro Fintoc (modo prueba) ──
+    if (path === '/api/pay/link' && request.method === 'POST') {
+      return handleCreatePaymentLink(request, env, cors);
+    }
+    if (path === '/api/pay/status' && request.method === 'GET') {
+      return handlePaymentStatus(request, env, cors, url);
+    }
+    if (path === '/api/admin/pay/records' && request.method === 'GET') {
+      return handleListPaymentRecords(request, env, cors);
     }
 
     // ── MCP (JSON-RPC) ──
