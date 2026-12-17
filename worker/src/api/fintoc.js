@@ -1,11 +1,20 @@
 /**
  * Fintoc · cobro en modo prueba (Sprint integración Fintoc).
  *
- * - POST /api/pay/link     (solo admin): crea un Payment Link de prueba en Fintoc
- *                           (POST https://api.fintoc.com/v1/payment_links) y guarda el registro.
- * - POST /api/pay/webhook  (Fintoc): verifica `Fintoc-Signature`, es idempotente y actualiza el registro.
- * - GET  /api/pay/status   (público, mínimo): estado de un cobro por referencia opaca.
- * - GET  /api/admin/pay/records (solo admin): registro de pagos.
+ * - POST /api/pay/link     (solo admin, Origin estricto): crea un Payment Link de prueba en Fintoc
+ *                           (POST https://api.fintoc.com/v1/payment_links) con Idempotency-Key.
+ * - POST /api/pay/webhook  (Fintoc): verifica `Fintoc-Signature`, deduplica y aplica el evento.
+ * - GET  /api/pay/status   (público, mínimo, con rate limit): estado por referencia opaca.
+ * - GET  /api/admin/pay/records (solo admin, Origin estricto): registro de pagos.
+ *
+ * Modelo en KV (sin bindings nuevos):
+ * - pay:link:<linkId>  registro del link (created / failed / expired + eventos).
+ * - pay:ref:<ref>      índice referencia → linkId.
+ * - pay:paid:<linkId>  marca write-once del pago. Si existe, el estado es «paid» y ningún
+ *                      evento posterior (failed/expired) lo cambia, aunque llegue en paralelo.
+ * - pay:evt:<eventId>  dedupe de eventos (TTL 30 días).
+ * KV no es atómico: la precedencia de pay:paid al leer y la Idempotency-Key en Fintoc cubren
+ * la carrera de webhooks concurrentes y de creaciones repetidas con la misma referencia.
  *
  * Reglas:
  * - Solo modo prueba: la llave debe empezar por `sk_test_`; cualquier otra se rechaza (503).
@@ -13,32 +22,48 @@
  * - El monto es un parámetro (entero CLP); no hay precios fijos en el código.
  * - No se envía ningún correo: solo se genera un borrador de plantilla.
  * Docs: https://docs.fintoc.com/guides/payments/payment-links · https://docs.fintoc.com/docs/webhooks-validating
+ *       https://docs.fintoc.com/reference/idempotent-requests
  */
-import { json } from '../lib/cors.js';
+import { json, strictAllowedOrigin } from '../lib/cors.js';
 import { requireAdmin } from '../lib/require-admin.js';
 import { verifyFintocSignature } from '../lib/fintoc-signature.js';
+import { checkPayStatusRateLimit, checkPayWebhookRateLimit } from '../lib/antibot.js';
 
 const FINTOC_PAYMENT_LINKS_URL = 'https://api.fintoc.com/v1/payment_links';
 const LINK_PREFIX = 'pay:link:';
 const REF_PREFIX = 'pay:ref:';
+const PAID_PREFIX = 'pay:paid:';
 const EVENT_PREFIX = 'pay:evt:';
-const MAX_BODY_BYTES = 64 * 1024;
+export const MAX_WEBHOOK_BYTES = 64 * 1024;
 const EVENT_TTL_SEC = 60 * 60 * 24 * 30;
-const REFERENCE_RE = /^[A-Za-z0-9_-]{1,64}$/;
+export const REFERENCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const LINK_ID_RE = /^[A-Za-z0-9_]{1,128}$/;
 const PRODUCT_RE = /^(vn|aruma)$/;
+const DEFAULT_RETURN_BASE = 'https://vientonorte.io';
+const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
 
 export function isTestSecretKey(key) {
   return typeof key === 'string' && key.startsWith('sk_test_') && key.length > 'sk_test_'.length;
 }
 
-function randomRef() {
+/** Referencia opaca generada en el servidor: 128 bits, 32 caracteres hex. */
+export function randomRef() {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Clave de idempotencia para Fintoc, derivada solo de la referencia. */
+export function idempotencyKeyFor(reference) {
+  return `vn-pay-link:${reference}`;
+}
+
+export function returnUrlFor(env, reference) {
+  const base = (env.PAY_RETURN_BASE || DEFAULT_RETURN_BASE).replace(/\/+$/, '');
+  return `${base}/pago/recibido/?ref=${encodeURIComponent(reference)}`;
+}
+
 async function readJson(env, key) {
-  if (!env.ADMIN_KV) return null;
   const raw = await env.ADMIN_KV.get(key);
   if (!raw) return null;
   try {
@@ -49,8 +74,14 @@ async function readJson(env, key) {
 }
 
 async function writeJson(env, key, value, opts) {
-  if (!env.ADMIN_KV) return;
   await env.ADMIN_KV.put(key, JSON.stringify(value), opts);
+}
+
+/** Estado efectivo: la marca write-once de pago manda sobre el estado guardado en el registro. */
+async function effectiveRecord(env, rec) {
+  if (!rec) return null;
+  const paid = await readJson(env, PAID_PREFIX + rec.linkId);
+  return paid ? { ...rec, status: 'paid', paidAt: paid.at } : rec;
 }
 
 function missingConfig(env) {
@@ -66,27 +97,39 @@ function missingConfig(env) {
 export function buildConfirmationDraft(record) {
   const estado = {
     paid: 'Pago recibido',
-    pending: 'Pago pendiente',
     failed: 'Pago no completado',
     expired: 'Link vencido',
     created: 'Link creado',
   }[record.status] || 'Estado del pago';
+  const lines = ['Hola,', '', `${estado} para la referencia ${record.reference}.`];
+  if (record.returnUrl) lines.push(`Puedes revisar el estado aquí: ${record.returnUrl}`);
+  lines.push('Este es un borrador generado en modo de prueba: no se envía automáticamente.', '', 'Viento Norte');
   return {
     subject: `${estado} · ${record.product === 'aruma' ? 'Arüma' : 'Viento Norte'} · ref ${record.reference}`,
-    text: [
-      'Hola,',
-      '',
-      `${estado} para la referencia ${record.reference}.`,
-      'Este es un borrador generado en modo de prueba: no se envía automáticamente.',
-      '',
-      'Viento Norte',
-    ].join('\n'),
+    text: lines.join('\n'),
     draft: true,
     sent: false,
   };
 }
 
+function publicLink(rec) {
+  if (!rec) return null;
+  return {
+    linkId: rec.linkId,
+    reference: rec.reference,
+    product: rec.product,
+    amount: rec.amount,
+    currency: rec.currency,
+    url: rec.url,
+    returnUrl: rec.returnUrl,
+    mode: rec.mode,
+    status: rec.status,
+  };
+}
+
 export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
+  // Origin exacto de ALLOWED_ORIGIN (sin comodín localhost): acción con cookie admin.
+  if (!strictAllowedOrigin(request, env)) return json({ ok: false, error: 'forbidden_origin' }, 403, cors);
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
 
@@ -104,6 +147,8 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   const amount = body?.amount;
   const currency = body?.currency ?? 'CLP';
   const product = body?.product ?? 'vn';
+  // Referencia generada en el servidor. Solo se acepta una del cliente para reintentar
+  // una creación ya hecha, y debe tener 16+ caracteres opacos.
   const reference = body?.reference ?? randomRef();
   const description = typeof body?.description === 'string' ? body.description.slice(0, 140) : undefined;
   const expiresAfter = body?.expiresAfterSeconds;
@@ -121,11 +166,14 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   }
 
   const existing = await readJson(env, REF_PREFIX + reference);
-  if (existing) {
-    const rec = await readJson(env, LINK_PREFIX + existing.linkId);
-    return json({ ok: true, reused: true, link: publicLink(rec) }, 200, cors);
+  if (existing?.linkId) {
+    const rec = await effectiveRecord(env, await readJson(env, LINK_PREFIX + existing.linkId));
+    if (rec) return json({ ok: true, reused: true, link: publicLink(rec) }, 200, cors);
   }
 
+  // La API de Payment Links no tiene campo de URL de retorno (docs: payment-links-create).
+  // La URL de estado queda en el registro, en la respuesta y en el borrador de correo.
+  const returnUrl = returnUrlFor(env, reference);
   const payload = {
     amount,
     currency,
@@ -140,21 +188,34 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   try {
     res = await fetchImpl(FINTOC_PAYMENT_LINKS_URL, {
       method: 'POST',
-      headers: { Authorization: env.FINTOC_SECRET_KEY, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: env.FINTOC_SECRET_KEY,
+        'Content-Type': 'application/json',
+        // Dos creaciones con la misma referencia (carrera o reintento) devuelven el mismo link.
+        'Idempotency-Key': idempotencyKeyFor(reference),
+      },
       body: JSON.stringify(payload),
     });
   } catch {
     return json({ ok: false, error: 'fintoc_unreachable' }, 502, cors);
   }
   if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    const code = err?.error?.code ?? err?.code;
+    if ((res.status === 400 && code === 'invalid_idempotent_request') || (res.status === 503 && code === 'idempotency_unavailable')) {
+      return json({ ok: false, error: 'reference_conflict_or_in_progress' }, 409, cors);
+    }
     return json({ ok: false, error: 'fintoc_error', status: res.status }, 502, cors);
   }
   const link = await res.json().catch(() => null);
-  if (!link?.id || !link?.url) return json({ ok: false, error: 'fintoc_bad_response' }, 502, cors);
+  if (!link?.id || !link?.url || !LINK_ID_RE.test(link.id)) {
+    return json({ ok: false, error: 'fintoc_bad_response' }, 502, cors);
+  }
   if (link.mode && link.mode !== 'test') {
     return json({ ok: false, error: 'non_test_mode_rejected' }, 502, cors);
   }
 
+  const now = new Date().toISOString();
   const record = {
     linkId: link.id,
     reference,
@@ -162,28 +223,41 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     amount,
     currency,
     url: link.url,
+    returnUrl,
     mode: 'test',
     status: 'created',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
     events: [],
   };
-  await writeJson(env, LINK_PREFIX + link.id, record);
+  // Con Idempotency-Key, una creación repetida recibe el mismo link.id: no queda un segundo registro.
+  const prev = await readJson(env, LINK_PREFIX + link.id);
+  if (!prev) await writeJson(env, LINK_PREFIX + link.id, record);
   await writeJson(env, REF_PREFIX + reference, { linkId: link.id });
-  return json({ ok: true, link: publicLink(record) }, 201, cors);
+  const out = await effectiveRecord(env, prev ?? record);
+  return json({ ok: true, ...(prev ? { reused: true } : {}), link: publicLink(out) }, prev ? 200 : 201, cors);
 }
 
-function publicLink(rec) {
-  if (!rec) return null;
+/** Id del link en el evento. Sin este id no se toca ningún registro (no hay coincidencia por referencia). */
+function eventLinkId(event) {
+  const d = event?.data ?? {};
+  const pi = d?.payment_resource?.payment_intent ?? {};
+  const candidates = [d.payment_link, d.payment_link_id, pi.payment_link, pi.payment_link_id, d?.payment_resource?.payment_link];
+  const ids = [...new Set(candidates.map((c) => (c && typeof c === 'object' ? c.id : c)).filter((c) => typeof c === 'string'))];
+  // Más de un id distinto en el mismo evento = ambiguo: no se usa.
+  return ids.length === 1 && LINK_ID_RE.test(ids[0]) ? ids[0] : null;
+}
+
+function eventFields(event) {
+  const d = event?.data ?? {};
+  const pi = d?.payment_resource?.payment_intent;
+  const src = pi ?? d;
   return {
-    linkId: rec.linkId,
-    reference: rec.reference,
-    product: rec.product,
-    amount: rec.amount,
-    currency: rec.currency,
-    url: rec.url,
-    mode: rec.mode,
-    status: rec.status,
+    amount: src?.amount,
+    currency: src?.currency,
+    reference: src?.metadata?.reference ?? d?.metadata?.reference,
+    product: src?.metadata?.product ?? d?.metadata?.product,
+    mode: src?.mode ?? d?.mode ?? event?.mode,
   };
 }
 
@@ -193,36 +267,33 @@ const STATUS_BY_EVENT = {
   'checkout_session.expired': 'expired',
 };
 
-function eventReference(event) {
-  const d = event?.data ?? {};
-  return d?.metadata?.reference ?? d?.payment_resource?.payment_intent?.metadata?.reference ?? null;
-}
-
-function eventLinkId(event) {
-  const d = event?.data ?? {};
-  return d?.payment_link ?? d?.payment_link_id ?? d?.payment_resource?.payment_link ?? null;
-}
-
-async function findRecord(env, event) {
-  const linkId = eventLinkId(event);
-  if (typeof linkId === 'string') {
-    const rec = await readJson(env, LINK_PREFIX + linkId);
-    if (rec) return rec;
+/** Coincidencia exacta con el registro guardado: referencia, producto (si viene), monto y moneda. */
+export function matchesRecord(rec, f, { requireAmount }) {
+  if (f.reference !== rec.reference) return false;
+  if (f.product !== undefined && f.product !== rec.product) return false;
+  if (requireAmount) {
+    if (!Number.isInteger(f.amount) || f.amount !== rec.amount) return false;
+    if (typeof f.currency !== 'string' || f.currency.toUpperCase() !== rec.currency) return false;
   }
-  const ref = eventReference(event);
-  if (typeof ref === 'string' && REFERENCE_RE.test(ref)) {
-    const idx = await readJson(env, REF_PREFIX + ref);
-    if (idx?.linkId) return readJson(env, LINK_PREFIX + idx.linkId);
-  }
-  return null;
+  return true;
 }
 
 export async function handleFintocWebhook(request, env, deps = {}) {
   if (!env.FINTOC_WEBHOOK_SECRET || !env.ADMIN_KV) {
     return json({ ok: false, error: 'webhook_not_configured' }, 503);
   }
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return json({ ok: false, error: 'payload_too_large' }, 413);
+  const rl = await checkPayWebhookRateLimit(env, request);
+  if (rl.limited) {
+    return json({ ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(rl.retryAfter) });
+  }
+  // Rechazo temprano por Content-Length y medición en bytes reales.
+  const declared = Number(request.headers.get('Content-Length'));
+  if (Number.isFinite(declared) && declared > MAX_WEBHOOK_BYTES) {
+    return json({ ok: false, error: 'payload_too_large' }, 413);
+  }
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > MAX_WEBHOOK_BYTES) return json({ ok: false, error: 'payload_too_large' }, 413);
+  const raw = new TextDecoder().decode(buf);
 
   const verdict = await verifyFintocSignature(
     raw,
@@ -238,57 +309,86 @@ export async function handleFintocWebhook(request, env, deps = {}) {
   } catch {
     return json({ ok: false, error: 'invalid_json' }, 400);
   }
-  if (!event?.id || typeof event.id !== 'string' || !event?.type) {
+  if (!event?.id || typeof event.id !== 'string' || event.id.length > 128 || !event?.type) {
     return json({ ok: false, error: 'invalid_event' }, 400);
   }
+  const f = eventFields(event);
   // Solo modo prueba en este sprint.
-  const mode = event?.data?.mode ?? event?.mode;
-  if (mode && mode !== 'test') return json({ ok: true, ignored: 'non_test_mode' }, 200);
+  if (f.mode !== undefined && f.mode !== 'test') return json({ ok: true, ignored: 'non_test_mode' }, 200);
 
   if (await env.ADMIN_KV.get(EVENT_PREFIX + event.id)) {
     return json({ ok: true, duplicate: true }, 200);
   }
 
-  const nextStatus = STATUS_BY_EVENT[event.type];
+  const next = STATUS_BY_EVENT[event.type];
   let matched = false;
-  if (nextStatus) {
-    const rec = await findRecord(env, event);
-    if (rec) {
+  let mismatch = false;
+  const linkId = next ? eventLinkId(event) : null;
+  const rec = linkId ? await readJson(env, LINK_PREFIX + linkId) : null;
+  if (rec) {
+    const ok = matchesRecord(rec, f, { requireAmount: next === 'paid' });
+    const at = new Date().toISOString();
+    if (!ok) {
+      mismatch = true;
+      rec.events = [...(rec.events || []), { id: event.id, type: event.type, mismatch: true }].slice(-20);
+      rec.updatedAt = at;
+      await writeJson(env, LINK_PREFIX + rec.linkId, rec);
+    } else if (next === 'paid') {
       matched = true;
-      // Un pago confirmado no retrocede por un evento posterior de fallo o vencimiento.
-      if (!(rec.status === 'paid' && nextStatus !== 'paid')) {
-        rec.status = nextStatus;
+      // Write-once: la primera marca de pago queda; las siguientes no la reescriben.
+      if (!(await env.ADMIN_KV.get(PAID_PREFIX + rec.linkId))) {
+        await writeJson(env, PAID_PREFIX + rec.linkId, { eventId: event.id, at });
       }
-      rec.updatedAt = new Date().toISOString();
       rec.events = [...(rec.events || []), { id: event.id, type: event.type }].slice(-20);
-      if (nextStatus === 'paid') rec.paidAt = rec.updatedAt;
+      rec.updatedAt = at;
+      await writeJson(env, LINK_PREFIX + rec.linkId, rec);
+    } else {
+      matched = true;
+      // failed/expired solo cambian el registro; si existe pay:paid, el estado leído sigue «paid».
+      rec.status = next;
+      rec.events = [...(rec.events || []), { id: event.id, type: event.type }].slice(-20);
+      rec.updatedAt = at;
       await writeJson(env, LINK_PREFIX + rec.linkId, rec);
     }
   }
   await env.ADMIN_KV.put(EVENT_PREFIX + event.id, '1', { expirationTtl: EVENT_TTL_SEC });
-  return json({ ok: true, received: true, matched }, 200);
+  return json({ ok: true, received: true, matched, ...(mismatch ? { mismatch: true } : {}) }, 200);
 }
 
 export async function handlePaymentStatus(request, env, cors, url) {
+  const headers = { ...cors, ...NOINDEX };
+  const rl = await checkPayStatusRateLimit(env, request);
+  if (rl.limited) {
+    return json({ ok: false, error: 'rate_limited' }, 429, { ...headers, 'Retry-After': String(rl.retryAfter) });
+  }
   const reference = url.searchParams.get('ref') || '';
-  if (!REFERENCE_RE.test(reference) || reference.length < 8) {
-    return json({ ok: false, error: 'not_found' }, 404, cors);
+  if (!REFERENCE_RE.test(reference) || !env.ADMIN_KV) {
+    return json({ ok: false, error: 'not_found' }, 404, headers);
   }
   const idx = await readJson(env, REF_PREFIX + reference);
-  const rec = idx?.linkId ? await readJson(env, LINK_PREFIX + idx.linkId) : null;
-  if (!rec) return json({ ok: false, error: 'not_found' }, 404, cors);
-  return json({ ok: true, status: rec.status, product: rec.product, mode: rec.mode }, 200, cors);
+  const rec = idx?.linkId ? await effectiveRecord(env, await readJson(env, LINK_PREFIX + idx.linkId)) : null;
+  if (!rec) return json({ ok: false, error: 'not_found' }, 404, headers);
+  return json({ ok: true, status: rec.status, product: rec.product, mode: rec.mode }, 200, headers);
 }
 
 export async function handleListPaymentRecords(request, env, cors) {
+  if (!strictAllowedOrigin(request, env)) return json({ ok: false, error: 'forbidden_origin' }, 403, cors);
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
   if (!env.ADMIN_KV) return json({ ok: true, records: [] }, 200, cors);
   const list = await env.ADMIN_KV.list({ prefix: LINK_PREFIX });
   const records = [];
   for (const k of list.keys.slice(0, 200)) {
-    const rec = await readJson(env, k.name);
-    if (rec) records.push({ ...publicLink(rec), createdAt: rec.createdAt, paidAt: rec.paidAt ?? null, draft: buildConfirmationDraft(rec) });
+    const rec = await effectiveRecord(env, await readJson(env, k.name));
+    if (rec) {
+      records.push({
+        ...publicLink(rec),
+        createdAt: rec.createdAt,
+        paidAt: rec.paidAt ?? null,
+        mismatches: (rec.events || []).filter((e) => e.mismatch).length,
+        draft: buildConfirmationDraft(rec),
+      });
+    }
   }
   return json({ ok: true, records }, 200, cors);
 }
