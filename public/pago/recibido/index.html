@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Estado de tu pago · Viento Norte</title>
+    <!-- Página de confirmación (modo prueba). Copy provisional: PO revisa textos. -->
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f7f7f8; color: #1b1b1f; }
+      main { max-width: 32rem; margin: 12vh auto; padding: 2rem; background: #fff; border-radius: 16px; box-shadow: 0 2px 16px rgba(0,0,0,.06); }
+      h1 { font-size: 1.5rem; margin: 0 0 .75rem; }
+      p { line-height: 1.5; }
+      .muted { color: #5b5b66; font-size: .9rem; }
+      a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <main aria-live="polite">
+      <h1 id="titulo">Revisando tu pago…</h1>
+      <p id="detalle" class="muted">Estamos consultando el estado. Esto puede tardar unos segundos.</p>
+      <p class="muted"><a href="/servicios/">Volver a Servicios</a></p>
+    </main>
+    <script>
+      (function () {
+        var API = 'https://contact.vientonorte.io/api/pay/status?ref=';
+        var titulo = document.getElementById('titulo');
+        var detalle = document.getElementById('detalle');
+        var textos = {
+          paid: ['Pago recibido', 'Gracias. Registramos tu pago. Te enviaremos los siguientes pasos.'],
+          created: ['Pago pendiente', 'Todavía no registramos el pago. Si ya pagaste, espera un momento y recarga esta página.'],
+          pending: ['Pago pendiente', 'Tu pago está en proceso de aprobación.'],
+          failed: ['Pago no completado', 'El pago no se completó. Puedes intentarlo otra vez con el mismo link.'],
+          expired: ['Link vencido', 'Este link de pago venció. Escríbenos para recibir uno nuevo.']
+        };
+        var ref = new URLSearchParams(location.search).get('ref') || '';
+        function show(key) {
+          var t = textos[key] || ['No pudimos confirmar el estado', 'Si ya pagaste, te confirmaremos por correo.'];
+          titulo.textContent = t[0];
+          detalle.textContent = t[1];
+        }
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(ref)) { show('none'); return; }
+        fetch(API + encodeURIComponent(ref), { credentials: 'omit' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { show(d && d.ok ? d.status : 'none'); })
+          .catch(function () { show('none'); });
+      })();
+    </script>
+  </body>
+</html>
