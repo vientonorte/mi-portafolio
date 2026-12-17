@@ -637,7 +637,7 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
           "Personas mayores con movilidad reducida en la comuna.",
           "Cartografía social, encuesta y un manual de servicios co-diseñado.",
           "Equipo: Rodrigo Gaete y Carlos Fontecilla.",
-          "Canvas: app accesible, juntas de vecinos, web, móvil y WhatsApp.",
+          "Canvas: app accesible, juntas de vecinos, web, móvil y mensajería.",
         ],
         startingPoint: "Concurso de innovación ciudadana, Municipalidad de Providencia, 15 de enero de 2022.",
         image: {
