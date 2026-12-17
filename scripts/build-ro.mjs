@@ -4,7 +4,9 @@
  * npm run build:ro → dist-ro/ : la ficha /sobre-mi/ sola, para ro.vientonorte.io (vercel ro-portafolio, output public/).
  *
  * 1. vite build --config vite.ro.config.ts (entrada única sobre-mi; no importa App).
- * 2. Prerender de la ficha con src/sobre-mi/entry-server.tsx (igual que el apex) y dist-ro/sobre-mi/index.html → dist-ro/index.html.
+ * 2. Prerender de la ficha con src/sobre-mi/entry-server.tsx (igual que el apex) y dist-ro/sobre-mi/index.html → dist-ro/index.html,
+ *    con canonical / og:url / twitter:url / JSON-LD / enlaces propios reescritos a https://ro.vientonorte.io/ (scripts/ro-canonical.mjs).
+ *    El SEOHead del cliente toma ese mismo URL por `define` en vite.ro.config.ts (import.meta.env.VITE_RO_CANONICAL).
  * 3. Copia desde public/ solo lo referenciado por el HTML/JS/CSS emitido, más public/ar/ (/ar).
  *    No van CV, sw.js, manifest, sitemap ni el resto del sitio.
  *
@@ -16,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { injectOutlet, assertSingleDocumentHead, OUTLET } from './prerender-servicios.mjs';
+import { retargetRoHtml, assertRoCanonical } from './ro-canonical.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'dist-ro');
@@ -65,8 +68,11 @@ try {
   if (!app.includes('id="habilidades"') || !app.includes('UX Manager')) {
     throw new Error('build-ro · la ficha no renderizó (falta #habilidades / UX Manager)');
   }
-  const html = injectOutlet(shell, app);
+  // El shell y el SEOHead nacen con el URL del apex (/sobre-mi/): en ro el canonical, og:url,
+  // twitter:url, JSON-LD y los enlaces propios tienen que ser https://ro.vientonorte.io/.
+  const html = retargetRoHtml(injectOutlet(shell, app));
   assertSingleDocumentHead(html, '/ (ro)');
+  assertRoCanonical(html, 'dist-ro/index.html');
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
   fs.rmSync(path.join(outDir, 'sobre-mi'), { recursive: true, force: true });
 } finally {
