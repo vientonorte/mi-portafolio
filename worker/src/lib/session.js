@@ -25,9 +25,20 @@ async function sign(payload, secret) {
   return toBase64Url(new Uint8Array(sig));
 }
 
+/** L6: comparación en tiempo constante (no corta en el primer carácter distinto). */
+export function constantTimeEqual(a, b) {
+  const enc = new TextEncoder();
+  const x = enc.encode(String(a));
+  const y = enc.encode(String(b));
+  let diff = x.length ^ y.length;
+  const len = Math.max(x.length, y.length);
+  for (let i = 0; i < len; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
 async function verify(payload, signature, secret) {
   const expected = await sign(payload, secret);
-  return expected === signature;
+  return constantTimeEqual(expected, signature);
 }
 
 export async function createSessionCookie(user, env) {
