@@ -157,15 +157,15 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.heuristicWeb",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Heurística web",
     "cases/mobiliario-edu/01-heuristic-web.png",
     portfolioImages.mobiliarioEdu.heuristicWeb,
-    "pyme de mobiliario educacional · heurística sitio web (E1)"
+    "Edu 21 · heurística sitio web (E1)"
   ),
   entry(
     "mobiliarioEdu.serviceStrategy",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Estrategia de servicios",
     "cases/mobiliario-edu/03-service-strategy.png",
     portfolioImages.mobiliarioEdu.serviceStrategy,
@@ -173,31 +173,31 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.salesPitch",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Pitch comercial",
     "cases/mobiliario-edu/04-sales-pitch.png",
     portfolioImages.mobiliarioEdu.salesPitch,
-    "pyme de mobiliario educacional · pitch / herramientas comerciales (E3)"
+    "Edu 21 · pitch / herramientas comerciales (E3)"
   ),
   entry(
     "mobiliarioEdu.storyboard",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Storyboard video",
     "cases/mobiliario-edu/05-storyboard.png",
     portfolioImages.mobiliarioEdu.storyboard,
-    "pyme de mobiliario educacional · storyboard video corporativo (E3)"
+    "Edu 21 · storyboard video corporativo (E3)"
   ),
   entry(
     "mobiliarioEdu.performanceSeo",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Performance / SEO",
     "cases/mobiliario-edu/06-performance-seo.png",
     portfolioImages.mobiliarioEdu.performanceSeo,
-    "pyme de mobiliario educacional · speed / performance report"
+    "Edu 21 · speed / performance report"
   ),
   entry(
     "mobiliarioEdu.pitchPortada",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Portada del guion de acting",
     "cases/mobiliario-edu/pitch-ventas/01-portada-guion-acting.png",
     portfolioImages.mobiliarioEdu.pitchPortada,
@@ -205,7 +205,7 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.pitchFlujoSimulacion",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Flujo de la simulación",
     "cases/mobiliario-edu/pitch-ventas/02-flujo-simulacion.png",
     portfolioImages.mobiliarioEdu.pitchFlujoSimulacion,
@@ -213,7 +213,7 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.pitchBioPersona",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Bio de la persona con tiempo",
     "cases/mobiliario-edu/pitch-ventas/03-bio-persona-con-tiempo.png",
     portfolioImages.mobiliarioEdu.pitchBioPersona,
@@ -221,7 +221,7 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.pitchFlujoEntrada",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Flujo del pitch de entrada",
     "cases/mobiliario-edu/pitch-ventas/04-flujo-pitch-de-entrada.png",
     portfolioImages.mobiliarioEdu.pitchFlujoEntrada,
@@ -229,7 +229,7 @@ export const IMAGE_REGISTRY: ImageRegistryEntry[] = [
   ),
   entry(
     "mobiliarioEdu.pitchExploracion",
-    "pyme de mobiliario educacional",
+    "Edu 21",
     "Exploración de dolores",
     "cases/mobiliario-edu/pitch-ventas/05-exploracion-de-dolores.png",
     portfolioImages.mobiliarioEdu.pitchExploracion,

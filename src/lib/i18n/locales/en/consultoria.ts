@@ -384,11 +384,11 @@ export const consultoria = {
             embedTitle: 'Social & ads',
           },
           'mobiliario-edu-edu': {
-            projectName: 'Educational furniture SME',
+            projectName: 'Edu 21',
             approach:
               'Edtech strategy and pitch: heuristics, benchmark, and commercial narrative.',
             highlights: ['Education', 'Strategy', 'Pitch'],
-            embedTitle: 'Educational furniture SME',
+            embedTitle: 'Edu 21',
           },
         },
       },

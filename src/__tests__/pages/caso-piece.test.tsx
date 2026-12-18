@@ -17,7 +17,7 @@ describe("casos nivel 3 · página", () => {
     expect(todos).toHaveLength(6);
     expect(new Set(todos.map((node) => node.textContent))).toHaveLength(6);
     expect(document.body.innerHTML).not.toMatch(/alt="[^"]*\[TODO/);
-    expect(document.body.textContent).not.toMatch(/edu[ _-]?21/i);
+    expect(screen.getAllByText("Edu 21").length).toBeGreaterThan(0);
     expect(renderCasoHead("mobiliario-edu", "pitch-ventas")).toContain('content="noindex"');
     expect(renderCasoHead("mobiliario-edu")).toContain("index, follow");
   });

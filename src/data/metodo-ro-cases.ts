@@ -45,14 +45,14 @@ export const METODO_RO_CASES: MetodoRoCase[] = [
   {
     id: "mobiliario-edu-heuristic",
     src: portfolioImages.mobiliarioEdu.heuristicWeb,
-    caseName: { es: "Pyme de mobiliario educacional", en: "Educational furniture SME" },
+    caseName: { es: "Edu 21", en: "Edu 21" },
     artifact: { es: "Heurística web", en: "Web heuristic" },
     phase: { es: "Entender", en: "Understand" },
   },
   {
     id: "mobiliario-edu-story",
     src: portfolioImages.mobiliarioEdu.storyboard,
-    caseName: { es: "Pyme de mobiliario educacional", en: "Educational furniture SME" },
+    caseName: { es: "Edu 21", en: "Edu 21" },
     artifact: { es: "Storyboard de servicio", en: "Service storyboard" },
     phase: { es: "Explorar", en: "Explore" },
   },

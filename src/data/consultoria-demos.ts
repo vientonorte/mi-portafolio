@@ -64,7 +64,7 @@ export const CONSULTORIA_DEMO_KARRI = {
 
 export const CONSULTORIA_DEMO_MOBILIARIO_EDU = {
   id: "mobiliario-edu-edu",
-  label: "Pyme de mobiliario educacional",
+  label: "Edu 21",
   poster: "mobiliarioEduPitch",
 } as const satisfies ConsultoriaDemoConfig;
 

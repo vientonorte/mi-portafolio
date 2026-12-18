@@ -9,8 +9,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { checkTrees } from "./check-apex-unredacted-images.mjs";
 
+// 2026-12-17: salió el bigrama del nombre público autorizado en
+// docs/staging/mobiliario-edu-pack/PERMISO.md. El resto de la lista sigue.
 export const DENY_HASHES = [
-  "b8b9d5d91dc6b98ea0d5eeea0e95e96f6c1201e2ba1740c8773eaf39b25c9881",
   "3c1163420b32a1b11465ce534a2fe7b9c819d9d8109df9e023f0185e279e48f9",
   "ad8f7dd43df6350a473cd754710f8ca271a5cc69e6be560bca85f653e517559d",
   "a4339da23c4e489645407f9011b73bf861787d509cb55335bb27a97fdcf78ae3",
