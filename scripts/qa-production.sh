@@ -207,10 +207,7 @@ check_http "profile photo" "$BASE_URL/profile-photo.jpg"
 # /ops (ledgers, notas internas) NO se publica: deploy.yml lo bloquea en dist y en el hub → debe dar 4xx.
 check_missing "ops no publicado" "$BASE_URL/ops/"
 check_missing "ops canvas-state no publicado" "$BASE_URL/ops/canvas-state.json"
-# Worker de finanzas: servicio aparte (no lo despliega este repo). Solo si se pide explícito.
-if [ "${QA_CHECK_FINANZAS:-0}" = "1" ]; then
-  check_http "finanzas worker" "https://finanzas.vientonorte.io/"
-fi
+# finanzas.vientonorte.io: deprecado (Finanzas VN deprecado por Rö 16-dic); ya no se exige 200.
 # github.io often 301 → custom domain; both are healthy
 check_http "github.io host" "https://vientonorte.github.io/" "200|301|302"
 
