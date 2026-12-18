@@ -12,6 +12,10 @@ export const SITE_CONTACT = {
   github: 'https://github.com/vientonorte',
 } as const;
 
+/** Portafolio público de Direct-Response Copywriting (Google Docs). */
+export const COPYWRITING_PORTFOLIO_URL =
+  'https://docs.google.com/document/d/1Ik0Vwd9WKrZ_MwEdycoijIJ9jT7vlGSf25JshyaxLVk/edit';
+
 /**
  * URL de agenda de videollamada (partner edu, etc.).
  * Override: VITE_VIDEO_CALL_URL

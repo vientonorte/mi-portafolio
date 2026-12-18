@@ -15,6 +15,7 @@ import {
   Equal,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   Timer,
   Layers2,
 } from "lucide-react";
@@ -23,7 +24,11 @@ import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
 import { analytics } from "../../lib/analytics";
-import { getCvDocxUrl, getCvDownloadUrl } from "../../lib/site-contact";
+import {
+  COPYWRITING_PORTFOLIO_URL,
+  getCvDocxUrl,
+  getCvDownloadUrl,
+} from "../../lib/site-contact";
 import { cn } from "../../lib/utils";
 import {
   PERFIL_CYCLE,
@@ -181,52 +186,66 @@ export function About() {
             })}
           </ul>
 
-          <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-start sm:gap-3">
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                analytics.downloadCV();
-                window.open(getCvDownloadUrl(language), "_blank", "noopener,noreferrer");
-              }}
-              className="border-2 group min-h-11"
+          <div className="mt-4 flex flex-col items-center gap-2 sm:items-start">
+            <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-start sm:gap-3">
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  analytics.downloadCV();
+                  window.open(getCvDownloadUrl(language), "_blank", "noopener,noreferrer");
+                }}
+                className="border-2 group min-h-11"
+              >
+                <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                PDF
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  analytics.downloadCV();
+                  window.open(getCvDocxUrl(language), "_blank", "noopener,noreferrer");
+                }}
+                className="border-2 group min-h-11"
+              >
+                <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                Word (ATS)
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                aria-expanded={showQuote}
+                onClick={() => setShowQuote((v) => !v)}
+              >
+                {showQuote
+                  ? es
+                    ? "Ocultar cita"
+                    : "Hide quote"
+                  : es
+                    ? "Cita de trabajo"
+                    : "Working quote"}
+                {showQuote ? (
+                  <ChevronUp className="ml-1 h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden />
+                )}
+              </Button>
+            </div>
+            <a
+              href={COPYWRITING_PORTFOLIO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
-              <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-              PDF
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                analytics.downloadCV();
-                window.open(getCvDocxUrl(language), "_blank", "noopener,noreferrer");
-              }}
-              className="border-2 group min-h-11"
-            >
-              <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-              Word (ATS)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground"
-              aria-expanded={showQuote}
-              onClick={() => setShowQuote((v) => !v)}
-            >
-              {showQuote
-                ? es
-                  ? "Ocultar cita"
-                  : "Hide quote"
-                : es
-                  ? "Cita de trabajo"
-                  : "Working quote"}
-              {showQuote ? (
-                <ChevronUp className="ml-1 h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden />
-              )}
-            </Button>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {es ? "Portafolio Copywriting" : "Copywriting Portfolio"}
+              <span className="sr-only">
+                {es ? "(se abre en una pestaña nueva)" : "(opens in a new tab)"}
+              </span>
+            </a>
           </div>
 
           {showQuote && (
