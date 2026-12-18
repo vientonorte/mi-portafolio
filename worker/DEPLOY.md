@@ -41,3 +41,11 @@ No crear ni rotar `QR_VIEW_KEY` ni `QR_STATS_TOKEN`. Este PR no los borra. Si si
 No borrar el namespace `ADMIN_KV`. Lo comparten leads, admin e imágenes. Las claves `qr:*` que ya existan se dejan.
 
 Rutas, custom domain y bindings de `wrangler.toml` (`EMAIL`, `ADMIN_KV`, `IMAGES_BUCKET`) no cambian.
+
+## Entorno `qa` (sin deploy en este archivo)
+
+`wrangler.toml` tiene `[env.qa]` (worker `mi-portafolio-contact-qa`, sin rutas, KV propio, `EMAIL` solo hacia `qa@vientonorte.io`). Pasos, secrets y E2E: [`QA-E2E.md`](QA-E2E.md).
+
+- Prod no cambia: el comando canónico de arriba sigue igual. Wrangler ahora avisa «Multiple environments are defined…»; es solo un warning. Para silenciarlo, `--env=""` apunta al nivel superior (prod).
+- `CONTACT_INBOX` de prod y de qa son secrets distintos (`secret put CONTACT_INBOX` y `secret put CONTACT_INBOX --env qa`). Los escribe Rö.
+- El placeholder `REPLACE_WITH_QA_KV_NAMESPACE_ID` hace fallar el deploy de qa hasta que haya un KV real: no puede apuntar al KV de prod.
