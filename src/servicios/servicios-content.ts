@@ -630,13 +630,12 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
         tags: { rubro: "Ciudad", servicio: "Diseño" },
         addressBar: "pasos de gigante · propuesta",
         mockupFit: "contain",
-        // Propuesta docx, 15 ene 2022. Equipo Rodrigo Gaete y Carlos Fontecilla. No es un producto lanzado.
+        // Propuesta docx, 15 ene 2022. Equipo Rodrigo Gaete. No es un producto lanzado.
         summary:
           "Propuesta de 2022 para el concurso de innovación ciudadana de Providencia. No es un producto lanzado.",
         findings: [
           "Personas mayores con movilidad reducida en la comuna.",
           "Cartografía social, encuesta y un manual de servicios co-diseñado.",
-          "Equipo: Rodrigo Gaete y Carlos Fontecilla.",
           "Canvas: app accesible, juntas de vecinos, web, móvil y mensajería.",
         ],
         startingPoint: "Concurso de innovación ciudadana, Municipalidad de Providencia, 15 de enero de 2022.",
