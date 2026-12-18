@@ -40,6 +40,11 @@ function vnRoNoApp(): Plugin {
 
 export default defineConfig({
   ...base,
+  // El apex no define este flag: el pill de copywriting no entra en dist/sobre-mi/.
+  define: {
+    ...(typeof base.define === 'object' && base.define ? base.define : {}),
+    'import.meta.env.VITE_RO_PORTFOLIO': JSON.stringify('1'),
+  },
   plugins: [vnRoNoApp(), ...plugins],
   // Los assets de public/ se copian por referencia en scripts/build-ro.mjs (sin CV, sin sw.js, sin el sitio entero).
   publicDir: false,

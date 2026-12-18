@@ -34,6 +34,8 @@ const PUBLIC_ENV = {
   VITE_GOOGLE_FORM_ENTRY_SOURCE: 'entry.453244438',
   VITE_GOOGLE_FORM_ENTRY_LANGUAGE: 'entry.366145820',
   VITE_A11Y_FREE_SCHEDULE_URL: 'https://calendar.app.google/NvXgpHrpSnJ2186X7',
+  // Mismo flag que vite.ro.config.ts: el prerender de dist-ro/ incluye el pill.
+  VITE_RO_PORTFOLIO: '1',
 };
 const env = { ...process.env };
 for (const [k, v] of Object.entries(PUBLIC_ENV)) if (!env[k]) env[k] = v;

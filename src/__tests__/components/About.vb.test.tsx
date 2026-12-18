@@ -1,5 +1,5 @@
 import React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { About } from "@/components/organisms/About";
@@ -20,7 +20,12 @@ function wrap(ui: React.ReactNode) {
 
 afterEach(() => {
   localStorage.removeItem("language");
+  vi.unstubAllEnvs();
 });
+
+function asRoPortfolio() {
+  vi.stubEnv("VITE_RO_PORTFOLIO", "1");
+}
 
 describe("VB-SOBRE-MI hero", () => {
   it("VB-1 title is UX Manager · Viento Norte, not current Lead UX SURA", () => {
@@ -42,7 +47,17 @@ describe("VB-SOBRE-MI hero", () => {
     expect(screen.getByText("3+ lead")).toBeInTheDocument();
   });
 
+  it("does not render the copywriting pill on the apex build", () => {
+    vi.stubEnv("VITE_RO_PORTFOLIO", "");
+    wrap(<About />);
+    expect(screen.queryByRole("link", { name: /Portafolio Copywriting|Copywriting Portfolio/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(COPYWRITING_PORTFOLIO_URL)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "PDF" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Word (ATS)" })).toBeInTheDocument();
+  });
+
   it("links the Direct-Response Copywriting portfolio as a secondary hero action", () => {
+    asRoPortfolio();
     wrap(<About />);
     const pdf = screen.getByRole("button", { name: "PDF" });
     expect(screen.getByRole("button", { name: "Word (ATS)" })).toBeInTheDocument();
@@ -55,6 +70,7 @@ describe("VB-SOBRE-MI hero", () => {
   });
 
   it("labels the copywriting portfolio link in English", () => {
+    asRoPortfolio();
     localStorage.setItem("language", "en");
     wrap(<About />);
     const link = screen.getByRole("link", { name: /Copywriting Portfolio/ });

@@ -28,6 +28,7 @@ import {
   COPYWRITING_PORTFOLIO_URL,
   getCvDocxUrl,
   getCvDownloadUrl,
+  isRoPortfolioSite,
 } from "../../lib/site-contact";
 import { cn } from "../../lib/utils";
 import {
@@ -234,18 +235,20 @@ export function About() {
                 )}
               </Button>
             </div>
-            <a
-              href={COPYWRITING_PORTFOLIO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {es ? "Portafolio Copywriting" : "Copywriting Portfolio"}
-              <span className="sr-only">
-                {es ? "(se abre en una pestaña nueva)" : "(opens in a new tab)"}
-              </span>
-            </a>
+            {isRoPortfolioSite() && (
+              <a
+                href={COPYWRITING_PORTFOLIO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                {es ? "Portafolio Copywriting" : "Copywriting Portfolio"}
+                <span className="sr-only">
+                  {es ? "(se abre en una pestaña nueva)" : "(opens in a new tab)"}
+                </span>
+              </a>
+            )}
           </div>
 
           {showQuote && (

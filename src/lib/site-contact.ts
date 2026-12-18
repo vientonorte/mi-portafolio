@@ -16,6 +16,11 @@ export const SITE_CONTACT = {
 export const COPYWRITING_PORTFOLIO_URL =
   'https://docs.google.com/document/d/1Ik0Vwd9WKrZ_MwEdycoijIJ9jT7vlGSf25JshyaxLVk/edit';
 
+/** True solo en el build estático de ro.vientonorte.io. El apex no define el flag. */
+export function isRoPortfolioSite(): boolean {
+  return import.meta.env.VITE_RO_PORTFOLIO === '1';
+}
+
 /**
  * URL de agenda de videollamada (partner edu, etc.).
  * Override: VITE_VIDEO_CALL_URL
