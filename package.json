@@ -116,6 +116,7 @@
     "qa:no-leaks-ocr": "node scripts/check-dist-no-leaks-ocr.mjs dist",
     "qa:no-indexable-todo": "node scripts/check-dist-no-indexable-todo.mjs dist",
     "qa:no-removed-claims": "node scripts/check-dist-no-removed-claims.mjs dist",
+    "qa:apex-no-client-figma": "node scripts/qa-apex-no-client-figma.mjs dist",
     "qa:sobre-mi-rail": "node scripts/qa-sobre-mi-rail.mjs http://127.0.0.1:4173",
     "qa:sitemap": "SITEMAP_REQUIRE_DIST=1 vitest run src/__tests__/lib/sitemap-gate.test.ts",
     "ci": "npm run lint && npm run type-check && npm run test && npm run build",

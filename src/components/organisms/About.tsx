@@ -15,7 +15,6 @@ import {
   Equal,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
   Timer,
   Layers2,
 } from "lucide-react";
@@ -24,12 +23,9 @@ import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
 import { analytics } from "../../lib/analytics";
-import {
-  COPYWRITING_PORTFOLIO_URL,
-  getCvDocxUrl,
-  getCvDownloadUrl,
-  isRoPortfolioSite,
-} from "../../lib/site-contact";
+import { getCvDocxUrl, getCvDownloadUrl, isRoPortfolioSite } from "../../lib/site-contact";
+import { RoHero } from "../../ro/RoHero";
+import { RoProfileTabs } from "../../ro/RoProfileTabs";
 import { cn } from "../../lib/utils";
 import {
   PERFIL_CYCLE,
@@ -95,6 +91,7 @@ export function About() {
   const { language } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const es = language === "es";
+  const ro = isRoPortfolioSite();
   const roleList = roles[language];
   const equation = PERFIL_EQUATION[language];
   const fields = PERFIL_FIELDS[language];
@@ -125,8 +122,15 @@ export function About() {
       padding="compact"
       width="content"
       tone="muted"
-      aria-labelledby="about-heading"
+      aria-labelledby={ro ? "ro-hero-heading" : "about-heading"}
     >
+      {ro ? (
+        <>
+          <RoHero />
+          <RoProfileTabs />
+        </>
+      ) : (
+        <>
       <SectionHeader
         badge={es ? "Sobre mí" : "About me"}
         badgeIcon={User}
@@ -139,7 +143,7 @@ export function About() {
         }
       />
 
-      {/* ── Ficha reclutador (denso bajo) ── */}
+      {/* ── Ficha reclutador (denso bajo) — solo apex ── */}
       <motion.div
         {...fadeUp}
         className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-[160px_1fr] sm:items-start sm:gap-8"
@@ -235,20 +239,6 @@ export function About() {
                 )}
               </Button>
             </div>
-            {isRoPortfolioSite() && (
-              <a
-                href={COPYWRITING_PORTFOLIO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 w-fit max-w-full items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-sm font-medium text-foreground no-underline transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {es ? "Portafolio Copywriting" : "Copywriting Portfolio"}
-                <span className="sr-only">
-                  {es ? "(se abre en una pestaña nueva)" : "(opens in a new tab)"}
-                </span>
-              </a>
-            )}
           </div>
 
           {showQuote && (
@@ -292,6 +282,8 @@ export function About() {
           </ul>
         </div>
       </motion.div>
+        </>
+      )}
 
       {/* ── Ciclo: dots + un detalle (práctica: un paso a la vez) ── */}
       <div

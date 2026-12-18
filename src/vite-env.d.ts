@@ -18,7 +18,7 @@ interface ImportMetaEnv {
   readonly VITE_UMAMI_WEBSITE_ID?: string;
   /**
    * "1" solo en el build de ro.vientonorte.io (`vite.ro.config.ts` → dist-ro/).
-   * El apex (`vite.config.ts` → dist/sobre-mi/) no lo define.
+   * El apex (`vite.config.ts`) lo fija en cadena vacía para que el entorno no lo encienda.
    */
   readonly VITE_RO_PORTFOLIO?: string;
 }

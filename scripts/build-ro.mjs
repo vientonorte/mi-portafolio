@@ -17,6 +17,24 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { injectOutlet, assertSingleDocumentHead, OUTLET } from './prerender-servicios.mjs';
 
+const RO_ORIGIN = 'https://ro.vientonorte.io/';
+
+/** Canonical y og:url del shell apuntan al apex. En dist-ro/ pasan a la raíz de ro. */
+function applyRoDocument(html) {
+  const withCanon = html.replace(
+    /(<link\s+rel="canonical"\s+href=")https:\/\/vientonorte\.io\/sobre-mi\/("\s*\/?>)/,
+    `$1${RO_ORIGIN}$2`,
+  );
+  const withOg = withCanon.replace(
+    /(<meta\s+property="og:url"\s+content=")https:\/\/vientonorte\.io\/sobre-mi\/("\s*\/?>)/g,
+    `$1${RO_ORIGIN}$2`,
+  );
+  return withOg.replace(
+    '<html lang="es" data-nav="subpage">',
+    '<html lang="es" data-nav="subpage" data-ro-portfolio="1">',
+  );
+}
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'dist-ro');
 const ssrDir = path.join(root, '.vn-ssr-ro');
@@ -67,7 +85,7 @@ try {
   if (!app.includes('id="habilidades"') || !app.includes('UX Manager')) {
     throw new Error('build-ro · la ficha no renderizó (falta #habilidades / UX Manager)');
   }
-  const html = injectOutlet(shell, app);
+  const html = applyRoDocument(injectOutlet(shell, app));
   assertSingleDocumentHead(html, '/ (ro)');
   fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
   fs.rmSync(path.join(outDir, 'sobre-mi'), { recursive: true, force: true });

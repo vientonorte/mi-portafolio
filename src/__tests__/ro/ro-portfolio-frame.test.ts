@@ -40,6 +40,7 @@ describe("build:ro · marco de la ficha sin App", () => {
     expect(cfg).toContain("sobreMi: path.resolve(__dirname, 'sobre-mi/index.html')");
     expect(cfg).toContain("vn-prerender-servicios");
     expect(cfg).toContain("src/ro/app-shim.ts");
+    expect(cfg).toContain("vn-ro-prototypes");
     expect(JSON.parse(read("package.json")).scripts["build:ro"]).toContain("scripts/build-ro.mjs");
   });
 });
