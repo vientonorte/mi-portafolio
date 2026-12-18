@@ -3,11 +3,25 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { About } from "@/components/organisms/About";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { getExperiences } from "@/data/experience-data";
+import { RO_PUBLIC_FIGMA_LINKS } from "@/ro/ro-public-figma";
 import { RO_STATIC_PROTOTYPES, RO_UX_TOOL_IMAGES } from "@/ro/ro-static-prototypes";
+import { VIENTO_NORTE_LINKS } from "@/lib/viento-norte-links";
+
+/** File keys that must not ship from the profile tabs. */
+const INTERNAL_FIGMA_KEYS = [
+  "h5663L39FoCWJ3vup0Qp3d",
+  "31Krz3o3QKftMZxJLOgakk",
+  "UeFKuIVdcUcHEUw2NG9grC",
+  "Ihb2NtY0rBWoAJgdEi7TPn",
+  "XHlBZYksezyvxKCYAUON92",
+  "OR8iCIpokgaPKjerCyZAKy",
+  "GkKsVobp04RD2rjGPJN7tv",
+] as const;
 
 const root = path.resolve(__dirname, "../../..");
 
@@ -47,6 +61,30 @@ describe("apex isolation · hero de ro y KPIs", () => {
     const ro = getExperiences("es");
     expect(ro.some((item) => /Fruta|Maas/.test(item.company))).toBe(false);
     expect(ro.some((item) => item.company === "SURA Investments")).toBe(true);
+  });
+
+  it("the ux tools tab lists only the four public figma files", async () => {
+    vi.stubEnv("VITE_RO_PORTFOLIO", "1");
+    wrap(<About />);
+    const tab = screen.getByRole("tab", { name: "UX Tools y Figma" });
+    await userEvent.click(tab);
+    const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+    expect(panel).not.toBeNull();
+    const hrefs = [...panel!.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
+    const figmaHrefs = hrefs.filter((href) => href?.includes("figma.com"));
+    expect(figmaHrefs).toEqual(RO_PUBLIC_FIGMA_LINKS.map((item) => item.href));
+    expect(hrefs).toContain(VIENTO_NORTE_LINKS.uxtools);
+    expect(RO_PUBLIC_FIGMA_LINKS).toHaveLength(4);
+
+    const shipped = [
+      readFileSync(path.join(root, "src/ro/RoProfileTabs.tsx"), "utf8"),
+      readFileSync(path.join(root, "src/ro/ro-public-figma.ts"), "utf8"),
+      panel!.innerHTML,
+    ].join("\n");
+    expect(shipped).not.toContain("figma-assets-ssot");
+    for (const key of INTERNAL_FIGMA_KEYS) {
+      expect(shipped).not.toContain(key);
+    }
   });
 
   it("los prototipos y las cartas de UX Tools existen en public/", () => {

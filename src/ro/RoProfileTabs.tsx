@@ -1,11 +1,10 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { ExternalLink } from "lucide-react";
-import { FIGMA_ASSETS, isFigmaLinkOut } from "../data/figma-assets-ssot";
-import { FIGJAM_UX_TESTING_CRITICA } from "../data/figma-embeds";
 import { MARKETING_KPIS_2020 } from "../data/pareti-kpi-2020";
 import { useLanguage } from "../lib/LanguageContext";
 import { COPYWRITING_PORTFOLIO_URL } from "../lib/site-contact";
 import { VIENTO_NORTE_LINKS } from "../lib/viento-norte-links";
+import { RO_PUBLIC_FIGMA_LINKS } from "./ro-public-figma";
 import {
   publicAssetHref,
   RO_STATIC_PROTOTYPES,
@@ -79,16 +78,10 @@ function PrototypesPanel({ es }: { es: boolean }) {
 }
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
-  const figmaFiles = FIGMA_ASSETS.filter(
-    (asset) => asset.category === "vn" && isFigmaLinkOut(asset) && Boolean(asset.url)
-  );
   return (
     <div className="flex flex-col gap-6">
       <ExternalAnchor href={VIENTO_NORTE_LINKS.uxtools} es={es}>
         {es ? "UX Tools en vientonorte.io" : "UX Tools on vientonorte.io"}
-      </ExternalAnchor>
-      <ExternalAnchor href={FIGJAM_UX_TESTING_CRITICA.shareUrl} es={es}>
-        {FIGJAM_UX_TESTING_CRITICA.copy[language].title}
       </ExternalAnchor>
       <ul className="grid list-none gap-3 p-0 sm:grid-cols-2">
         {RO_UX_TOOL_IMAGES.map((item) => (
@@ -110,10 +103,10 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
         ))}
       </ul>
       <ul className="flex list-none flex-col gap-2 p-0">
-        {figmaFiles.map((asset) => (
-          <li key={asset.id}>
-            <ExternalAnchor href={asset.url as string} es={es}>
-              {asset.name[language]}
+        {RO_PUBLIC_FIGMA_LINKS.map((item) => (
+          <li key={item.id}>
+            <ExternalAnchor href={item.href} es={es}>
+              {item.label[language]}
             </ExternalAnchor>
           </li>
         ))}
