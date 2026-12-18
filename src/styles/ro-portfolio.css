@@ -1,0 +1,67 @@
+/**
+ * Superficies de ro.vientonorte.io. Solo aplican con data-ro-portfolio="1"
+ * (entry-client + shell de dist-ro). El apex no marca el atributo.
+ *
+ * Contraste de la bajada (#4a5568 sobre #fcfcfc) ≈ 7,3:1, por encima de 4,5:1.
+ * Acento de texto #9e4f00 ≈ 5,9:1 sobre #fcfcfc.
+ */
+html[data-ro-portfolio="1"],
+html[data-ro-portfolio="1"].dark {
+  color-scheme: light;
+  --background: #fcfcfc;
+  --foreground: #171717;
+  --card: #fcfcfc;
+  --card-foreground: #171717;
+  --popover: #fcfcfc;
+  --popover-foreground: #171717;
+  --muted-foreground: #4a5568;
+  --primary: #9e4f00;
+  --primary-foreground: #fcfcfc;
+  --secondary-foreground: #171717;
+  --accent-foreground: #171717;
+  background-color: #fcfcfc;
+  color: #171717;
+}
+
+html[data-ro-portfolio="1"] body {
+  background-color: #fcfcfc;
+  color: #171717;
+}
+
+html[data-ro-portfolio="1"] .bg-white,
+html[data-ro-portfolio="1"] .bg-background {
+  background-color: #fcfcfc;
+}
+
+html[data-ro-portfolio="1"] .text-white {
+  color: #fcfcfc;
+}
+
+html[data-ro-portfolio="1"] .bg-black {
+  background-color: #171717;
+}
+
+html[data-ro-portfolio="1"] .text-black {
+  color: #171717;
+}
+
+html[data-ro-portfolio="1"] .ro-hero {
+  padding-bottom: calc(var(--bottom-nav-total, 4rem) + 1.25rem);
+}
+
+@media (min-width: 768px) {
+  html[data-ro-portfolio="1"] .ro-hero {
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ro-portfolio="1"] .ro-hero,
+  html[data-ro-portfolio="1"] .ro-hero *,
+  html[data-ro-portfolio="1"] .ro-profile-tabs,
+  html[data-ro-portfolio="1"] .ro-profile-tabs * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

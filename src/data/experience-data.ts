@@ -1,5 +1,6 @@
 import { portfolioImages } from "../lib/portfolio-image-urls";
 import type { Language } from "../lib/i18n";
+import { isRoPortfolioSite } from "../lib/site-contact";
 import type { UpcomingFigmaLink } from "./upcoming-cases";
 
 /**
@@ -823,8 +824,13 @@ const experienceCatalog: LocalizedExperience[] = [
   },
 ];
 
+const FRUTA_COMPANY = "Maas & Fruta.global";
+
 export function getExperiences(language: Language): ExperienceEntry[] {
-  return experienceCatalog.map((item) => ({
+  const catalog = isRoPortfolioSite()
+    ? experienceCatalog.filter((item) => item.es.company !== FRUTA_COMPANY)
+    : experienceCatalog;
+  return catalog.map((item) => ({
     ...item[language],
     logo: item.logo,
     companyId: item.companyId,

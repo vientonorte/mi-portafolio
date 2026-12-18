@@ -1,0 +1,83 @@
+import { ProfileAvatar } from "../components/atoms/ProfileAvatar";
+import { useLanguage } from "../lib/LanguageContext";
+import { RO_PROOF_BAR } from "../data/pareti-kpi-2020";
+
+const HERO_TITLE = "UX Lead & Product/AI builder";
+
+const SUBTITLE = {
+  es: "Instructor en micro1 · Fundador de Viento Norte. Diseño experiencias de producto con research, sistemas e IA. Antes, UX Lead en SURA Investments.",
+  en: "Instructor at micro1 · Founder of Viento Norte. I design product experiences with research, systems, and AI. Previously, UX Lead at SURA Investments.",
+} as const;
+
+const CTA = {
+  es: { work: "Ver trabajo ↓", contact: "Contacto" },
+  en: { work: "View work ↓", contact: "Contact" },
+} as const;
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e4f00]";
+
+/**
+ * Hero de ro.vientonorte.io. Sin animación de entrada (nada parte en opacity: 0).
+ * Dos CTAs y la barra de prueba. El apex no monta este componente.
+ */
+export function RoHero() {
+  const { language } = useLanguage();
+  const es = language === "es";
+  const cta = CTA[language];
+  const proofLabel = es ? "Resultados verificados" : "Verified results";
+
+  return (
+    <header id="ro-hero" className="ro-hero">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_148px] md:gap-10">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3 md:block">
+            <div
+              className="h-14 w-14 shrink-0 overflow-hidden rounded-full ring-1 ring-border/60 md:hidden"
+              aria-hidden="true"
+            >
+              <ProfileAvatar alt="" />
+            </div>
+            <p className="text-sm font-semibold tracking-wide text-[#4a5568]">Rodrigo Gaete</p>
+          </div>
+          <h1
+            id="ro-hero-heading"
+            className="mt-3 max-w-[18ch] text-[1.75rem] font-semibold leading-tight tracking-tight text-[#171717] sm:text-4xl"
+          >
+            {HERO_TITLE}
+          </h1>
+          <p className="mt-3 max-w-prose text-base leading-relaxed text-[#4a5568]">{SUBTITLE[language]}</p>
+          <ul className="mt-5 flex list-none flex-col gap-2 p-0" aria-label={proofLabel}>
+            {RO_PROOF_BAR[language].map((item) => (
+              <li
+                key={item}
+                className="rounded-lg border border-[#4a5568]/25 bg-[#fcfcfc] px-3 py-2 text-sm leading-snug text-[#171717]"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a
+              href="#explora"
+              className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-[#9e4f00] px-5 text-base font-semibold text-[#fcfcfc] no-underline ${focusRing}`}
+            >
+              {cta.work}
+            </a>
+            <a
+              href="#contacto"
+              className={`inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-[#171717] bg-[#fcfcfc] px-5 text-base font-semibold text-[#171717] no-underline ${focusRing}`}
+            >
+              {cta.contact}
+            </a>
+          </div>
+        </div>
+        <div className="mx-auto hidden w-full max-w-[148px] md:mx-0 md:block">
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl ring-1 ring-border/60">
+            <ProfileAvatar alt={es ? "Retrato de Rodrigo Gaete" : "Portrait of Rodrigo Gaete"} />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

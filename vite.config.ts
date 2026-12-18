@@ -82,6 +82,10 @@
   const isSsrChild = Boolean(process.env.VN_SSR_CHILD);
 
   export default defineConfig({
+    // El build del apex nunca hereda VITE_RO_PORTFOLIO del entorno: el hero de ro no entra en dist/.
+    define: {
+      'import.meta.env.VITE_RO_PORTFOLIO': JSON.stringify(''),
+    },
     plugins: [vnArSlash(), vnPublicDirIndex(), react(), tailwindcss(), vnPrerenderServicios()],
     resolve: {
       dedupe: ['react', 'react-dom'],

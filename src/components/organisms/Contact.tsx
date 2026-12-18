@@ -14,7 +14,8 @@ import { toast } from "sonner";
 import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { ContactAssistant } from "./ContactAssistant";
-import { SITE_CONTACT, getContactMailtoUrl } from "../../lib/site-contact";
+import { SITE_CONTACT, getContactMailtoUrl, isRoPortfolioSite } from "../../lib/site-contact";
+import { RoCvLinks } from "../../ro/RoCvLinks";
 import {
   consultingMotiveMessage,
   type ContactMotive,
@@ -270,6 +271,8 @@ export function Contact({
             {surfaceCopy?.responseBadge ?? t.responseBadge}
           </Badge>
         </div>
+
+        {isRoPortfolioSite() ? <RoCvLinks /> : null}
 
         {isConsulting ? (
           <div className="mx-auto mb-8 flex max-w-3xl flex-wrap justify-center gap-2">
