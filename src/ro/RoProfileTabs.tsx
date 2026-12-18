@@ -5,11 +5,8 @@ import { useLanguage } from "../lib/LanguageContext";
 import { COPYWRITING_PORTFOLIO_URL } from "../lib/site-contact";
 import { VIENTO_NORTE_LINKS } from "../lib/viento-norte-links";
 import { RO_PUBLIC_FIGMA_LINKS } from "./ro-public-figma";
-import {
-  publicAssetHref,
-  RO_STATIC_PROTOTYPES,
-  RO_UX_TOOL_IMAGES,
-} from "./ro-static-prototypes";
+import { publicAssetHref, RO_UX_TOOL_IMAGES } from "./ro-static-prototypes";
+import { RoPrototypeCards } from "./RoPrototypeCards";
 
 const TABS = [
   { id: "prototipos", es: "Prototipos", en: "Prototypes" },
@@ -50,31 +47,8 @@ function ExternalAnchor({
   );
 }
 
-function PrototypesPanel({ es }: { es: boolean }) {
-  return (
-    <ul className="grid list-none gap-4 p-0 sm:grid-cols-3">
-      {RO_STATIC_PROTOTYPES.map((item) => (
-        <li key={item.id} className="min-w-0">
-          <a
-            href={publicAssetHref(item.publicPath)}
-            className={`flex h-full min-h-11 flex-col gap-2 rounded-xl border border-[#4a5568]/30 bg-[#fcfcfc] p-3 text-[#171717] no-underline ${focusRing}`}
-          >
-            <img
-              src={publicAssetHref(item.publicPath)}
-              alt=""
-              className="aspect-[4/3] w-full rounded-lg object-cover"
-              width={480}
-              height={360}
-            />
-            <span className="text-sm font-semibold">{item.title[es ? "es" : "en"]}</span>
-            {item.note ? (
-              <span className="text-sm leading-snug text-[#4a5568]">{item.note[es ? "es" : "en"]}</span>
-            ) : null}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
+function PrototypesPanel({ language }: { language: "es" | "en" }) {
+  return <RoPrototypeCards language={language} />;
 }
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
@@ -158,7 +132,7 @@ function KpisPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
 }
 
 function PanelBody({ id, es, language }: { id: TabId; es: boolean; language: "es" | "en" }) {
-  if (id === "prototipos") return <PrototypesPanel es={es} />;
+  if (id === "prototipos") return <PrototypesPanel language={language} />;
   if (id === "ux-tools") return <UxToolsPanel es={es} language={language} />;
   if (id === "copywriting") return <CopywritingPanel es={es} />;
   return <KpisPanel es={es} language={language} />;
@@ -180,7 +154,15 @@ export function RoProfileTabs() {
     const apply = () => setStacked(mq.matches);
     apply();
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    const openPrototypes = () => {
+      if (window.location.hash === "#prototipos") setActive("prototipos");
+    };
+    openPrototypes();
+    window.addEventListener("hashchange", openPrototypes);
+    return () => {
+      mq.removeEventListener("change", apply);
+      window.removeEventListener("hashchange", openPrototypes);
+    };
   }, []);
 
   const heading = es ? "Explora por perfil" : "Explore by profile";

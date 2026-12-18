@@ -92,7 +92,7 @@ const SobreMi = () => {
       <Experience />
       <Volunteer />
       <MetodoRoEvidence />
-      <NavigablePrototypes />
+      {ro ? null : <NavigablePrototypes />}
       <Testimonials />
       <Contact />
     </PageShell>
