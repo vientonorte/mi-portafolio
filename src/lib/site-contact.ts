@@ -16,7 +16,7 @@ export const SITE_CONTACT = {
 export const COPYWRITING_PORTFOLIO_URL =
   'https://docs.google.com/document/d/1Ik0Vwd9WKrZ_MwEdycoijIJ9jT7vlGSf25JshyaxLVk/edit';
 
-/** True solo en el build estático de ro.vientonorte.io. El apex no define el flag. */
+/** True solo en el build estático de ro.vientonorte.io. El apex fija el flag en cadena vacía. */
 export function isRoPortfolioSite(): boolean {
   return import.meta.env.VITE_RO_PORTFOLIO === '1';
 }

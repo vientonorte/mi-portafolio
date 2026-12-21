@@ -15,10 +15,13 @@ import { PageShell } from '../components/layout/PageShell';
 import { useLanguage } from '../lib/LanguageContext';
 import { useTranslation } from '../lib/i18n';
 import { canonicalFromPath } from '../lib/seo';
+import { isRoPortfolioSite } from '../lib/site-contact';
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { withHomeCrumb } from '../lib/breadcrumb-helpers';
 import { runPendingSectionScroll, type SectionScrollState } from '../lib/navigate-to-section';
+
+const RO_CANONICAL = 'https://ro.vientonorte.io/';
 
 const SobreMi = () => {
   const navigate = useNavigate();
@@ -26,6 +29,7 @@ const SobreMi = () => {
   const { language } = useLanguage();
   const t = useTranslation(language);
   const es = language === 'es';
+  const ro = isRoPortfolioSite();
   const aboutSections = [
     { id: 'sobre-mi', number: '01', label: es ? 'Perfil' : 'Profile' },
     { id: 'habilidades', number: '02', label: es ? 'Método' : 'Method' },
@@ -54,7 +58,7 @@ const SobreMi = () => {
       <SEOHead
         {...t.seo.pages.about}
         keywords={t.seo.keywords}
-        url={canonicalFromPath('/sobre-mi')}
+        url={ro ? RO_CANONICAL : canonicalFromPath('/sobre-mi')}
       />
       <ProcessNavigation
         sections={aboutSections}
@@ -63,7 +67,8 @@ const SobreMi = () => {
         // Rail solo desde 1680px (ahí el contenido ya lo libra; sin gutter que corte fondos).
         desktopRailFrom="1680"
       />
-      {/* Migas visibles de la ficha (BreadcrumbList JSON-LD en sobre-mi/index.html). Enlace HTTP a la home, nunca /#/. */}
+      {/* Migas visibles de la ficha (BreadcrumbList JSON-LD en sobre-mi/index.html). En ro el hero no repite la miga. */}
+      {ro ? null : (
       <div className="sobre-mi-breadcrumbs container mx-auto max-w-5xl px-4 pt-4 sm:pt-6">
         <Breadcrumbs
           className="mb-0"
@@ -73,6 +78,7 @@ const SobreMi = () => {
           ]}
         />
       </div>
+      )}
       {/*
         L1 Perfil unificado (ficha + ciclo de decisión en un bloque)
         L2 Método + alcance
@@ -86,7 +92,7 @@ const SobreMi = () => {
       <Experience />
       <Volunteer />
       <MetodoRoEvidence />
-      <NavigablePrototypes />
+      {ro ? null : <NavigablePrototypes />}
       <Testimonials />
       <Contact />
     </PageShell>

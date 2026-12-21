@@ -11,7 +11,7 @@ import {
   freeRadarHasSchedule,
   openFreeRadarEntry,
 } from "../../lib/free-radar-entry";
-import { A11Y_FREE_SCHEDULE_URL } from "../../lib/site-contact";
+import { A11Y_FREE_SCHEDULE_URL, isRoPortfolioSite } from "../../lib/site-contact";
 import type { ContactCtaOrigin } from "../../lib/navigate-to-contact";
 import { pushDataLayer } from "../../vn-core/analytics/gtm";
 import { cn } from "../../lib/utils";
@@ -36,8 +36,11 @@ export function FreeA11yScheduleCta({
     return null;
   }
 
-  const title =
-    es
+  const title = isRoPortfolioSite()
+    ? es
+      ? "Agendar diagnóstico (30 min)"
+      : "Book a diagnostic (30 min)"
+    : es
       ? "Agendar diagnóstico gratuito (30 min)"
       : "Book your free diagnostic (30 min)";
   const body =
