@@ -59,14 +59,32 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
     expect(cards[0].textContent).toContain("72 horas");
-    expect(cards[0].textContent).toContain("50%");
-    expect(cards[0].textContent).toContain("después del primer contacto");
     for (const c of cards) {
-      expect(c.textContent).toContain("Para quién");
-      expect(c.textContent).toContain("Qué incluye");
       expect(c.querySelector("img")).not.toBeNull();
       expect(c.querySelector('a[href="#contacto"][data-intent]')).not.toBeNull();
     }
+  });
+
+  it("detalles lazy (TL 9-dic): «Para quién», «Qué incluye» y la nota de pago viven dentro del detalle; al abrirlo aparecen", async () => {
+    // Prerender: el contenido del detalle no se monta cerrado (sin viñetas vacías al copiar).
+    const ssrCards = [...doc.querySelectorAll("[data-card]")];
+    for (const c of ssrCards) {
+      const d = c.querySelector<HTMLDetailsElement>("details[data-detail]")!;
+      expect(d).not.toBeNull();
+      expect(d.open).toBe(false);
+      expect(d.querySelector(":scope > summary")?.textContent).toBe("Ver el detalle");
+    }
+    // Cliente: al abrir cada detalle aparece su contenido.
+    const { container } = rtlRender(<ServiciosPage />);
+    const cards = [...container.querySelectorAll<HTMLElement>("[data-card]")];
+    for (const c of cards) {
+      const d = c.querySelector<HTMLDetailsElement>("details[data-detail]")!;
+      fireEvent.click(d.querySelector("summary")!);
+      await waitFor(() => expect(d.textContent).toContain("Qué incluye"));
+      expect(d.textContent).toContain("Para quién");
+    }
+    expect(cards[0].textContent).toContain("50%");
+    expect(cards[0].textContent).toContain("después del primer contacto");
   });
 
   it("each card shows the same job as Para quién before the title", () => {

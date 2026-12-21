@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button } from "../ui/button";
 import { useLocationHash } from "../../lib/use-location-hash";
@@ -81,13 +81,18 @@ function Thumbnail({ thumb }: { thumb?: ServiceCardThumbnail }): ReactNode {
 function CardDetail({
   selected,
   forceClosed,
+  summary,
   children,
 }: {
   selected: boolean;
   forceClosed: boolean;
+  summary: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  // Lazy (Rö 9-dic): el contenido solo se monta con el detalle abierto, así al copiar la página
+  // cerrada no quedan viñetas vacías. El <summary> nativo no cambia (teclado y aria-expanded nativos).
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -95,8 +100,9 @@ function CardDetail({
     else if (forceClosed) el.open = false;
   }, [selected, forceClosed]);
   return (
-    <details ref={ref} data-detail className="group">
-      {children}
+    <details ref={ref} data-detail className="group" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      {summary}
+      {open ? children : null}
     </details>
   );
 }
@@ -155,10 +161,15 @@ export function ServiceCards({
                   {card.title}
                 </h3>
               </div>
-              <CardDetail selected={selected} forceClosed={hashSelectsCard && !selected}>
-                <summary className="min-h-11 cursor-pointer list-none text-sm font-semibold text-foreground underline underline-offset-4 marker:content-none [&::-webkit-details-marker]:hidden">
-                  {labels.detail}
-                </summary>
+              <CardDetail
+                selected={selected}
+                forceClosed={hashSelectsCard && !selected}
+                summary={
+                  <summary className="min-h-11 cursor-pointer list-none text-sm font-semibold text-foreground underline underline-offset-4 marker:content-none [&::-webkit-details-marker]:hidden">
+                    {labels.detail}
+                  </summary>
+                }
+              >
                 <div className="mt-3 space-y-4">
                   <div>
                     <h4 className="text-sm font-semibold text-foreground">{labels.forWhom}</h4>
