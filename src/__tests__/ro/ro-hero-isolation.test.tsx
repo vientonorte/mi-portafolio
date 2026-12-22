@@ -93,6 +93,14 @@ describe("apex isolation · hero de ro y KPIs", () => {
     }
   });
 
+  it("las previews del visor de prototipos existen en public/", async () => {
+    const { RO_PROTOTYPES } = await import("@/ro/navigable-prototypes.ro");
+    for (const item of RO_PROTOTYPES) {
+      if (!item.preview) continue;
+      expect(existsSync(path.join(root, "public", item.preview)), item.preview).toBe(true);
+    }
+  });
+
   it("el CSS de ro deja de forzar modo claro cuando html.dark", () => {
     const css = readFileSync(path.join(root, "src/styles/ro-portfolio.css"), "utf8");
     expect(css).toContain('html[data-ro-portfolio="1"].dark');

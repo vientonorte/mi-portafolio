@@ -121,6 +121,12 @@ const RO_CV_FILES = [
   'Rodrigo-Gaete-CV-ES-ATS.docx',
   'Rodrigo-Gaete-CV-EN-ATS.docx',
 ];
+/** Previews del visor: el bundle las pide como /images/…, pero el fuente no siempre lleva la barra. */
+const RO_PREVIEW_FILES = [
+  'images/sura/ria-onboarding.png',
+  'images/vn-assets/claro-tienda-comparar.png',
+  'images/vn-assets/claro-portal-carrito.png',
+];
 queue.push(...walk(outDir).filter((f) => TEXT.test(f)));
 while (queue.length) {
   const file = queue.shift();
@@ -131,7 +137,7 @@ while (queue.length) {
     copyPublic(rel);
   }
 }
-for (const file of RO_CV_FILES) copyPublic(file);
+for (const file of [...RO_CV_FILES, ...RO_PREVIEW_FILES]) copyPublic(file);
 // /ar (sitio estático propio en public/ar/).
 for (const f of walk(path.join(publicDir, 'ar'))) {
   const rel = path.relative(publicDir, f);
