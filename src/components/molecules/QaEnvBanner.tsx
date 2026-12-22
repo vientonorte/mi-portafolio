@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 /**
  * Banner fijo en ambientes QA (hostname qa.* o path /qa/ o VITE_APP_ENV=qa).
  * «prod» va a la home de producción (`/`), nunca a una ruta hash (`/#/…`, fuera del canon).
@@ -12,11 +14,47 @@ function isQaEnv(): boolean {
   );
 }
 
+/**
+ * Solo ro en /qa/ro/: el aviso (sticky, z-200) se pinta encima del header fijo (top 0) y corta
+ * el logo. Mientras el aviso esté visible, publica cuánto ocupa en --ro-qa-banner-offset;
+ * ro-portfolio.css baja el header esa distancia. En el apex la variable no se usa.
+ */
+function useRoHeaderOffset(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const banner = ref.current;
+    const root = document.documentElement;
+    if (!active || !banner || root.getAttribute("data-ro-portfolio") !== "1") return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const visible = Math.max(0, banner.getBoundingClientRect().bottom);
+      root.style.setProperty("--ro-qa-banner-offset", Math.round(visible) + "px");
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (raf) cancelAnimationFrame(raf);
+      root.style.removeProperty("--ro-qa-banner-offset");
+    };
+  }, [active]);
+  return ref;
+}
+
 export function QaEnvBanner() {
-  if (!isQaEnv()) return null;
+  const active = isQaEnv();
+  const ref = useRoHeaderOffset(active);
+  if (!active) return null;
 
   return (
     <div
+      ref={ref}
       role="status"
       className="pointer-events-none sticky top-0 z-[200] border-b border-amber-500/40 bg-amber-500/15 px-3 py-2 text-center text-xs font-medium text-amber-100 backdrop-blur-md"
     >

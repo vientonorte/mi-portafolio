@@ -105,6 +105,9 @@ export function Skills() {
   const chips = CHIPS[language];
   const [activePhase, setActivePhase] = useState<string>("ux-analytics");
 
+  // ro muestra el flujo dentro del bloque de método de About (un solo bloque).
+  if (isRoPortfolioSite()) return null;
+
   const activeBlurb =
     FLOW_PHASES.find((p) => p.id === activePhase)?.blurb[language] ?? "";
 

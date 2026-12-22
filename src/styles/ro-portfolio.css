@@ -89,3 +89,16 @@ html[data-ro-portfolio="1"] .ro-hero {
     scroll-behavior: auto !important;
   }
 }
+
+/* /qa/ro/: el aviso QA tapa el header fijo; el frame calcula cuánto baja (--ro-qa-banner-offset). */
+html[data-ro-portfolio="1"] header.fixed.top-0 {
+  top: var(--ro-qa-banner-offset, 0px);
+}
+
+/* Dock móvil: «Consultoría» medía 77px en 74px y salía «Consulto…». */
+@media (max-width: 420px) {
+  html[data-ro-portfolio="1"] .liquid-nav-cta__label {
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+}

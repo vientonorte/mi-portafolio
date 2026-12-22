@@ -26,6 +26,7 @@ import { analytics } from "../../lib/analytics";
 import { getCvDocxUrl, getCvDownloadUrl, isRoPortfolioSite } from "../../lib/site-contact";
 import { RoHero } from "../../ro/RoHero";
 import { RoProfileTabs } from "../../ro/RoProfileTabs";
+import { RoMethodFlow } from "../../ro/RoMethodFlow";
 import { cn } from "../../lib/utils";
 import {
   PERFIL_CYCLE,
@@ -288,7 +289,10 @@ export function About() {
       {/* ── Ciclo: dots + un detalle (práctica: un paso a la vez) ── */}
       <div
         id="perfil-estrategico"
-        className="mx-auto mt-10 max-w-3xl scroll-mt-24 border-t border-border/40 pt-8"
+        className={cn(
+          "mx-auto max-w-3xl scroll-mt-24",
+          ro ? "mt-12" : "mt-10 border-t border-border/40 pt-8",
+        )}
       >
         <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
           {PERFIL_TAGLINE[language]}
@@ -432,6 +436,9 @@ export function About() {
             {equation.result}
           </span>
         </p>
+
+        {/* ro: un solo bloque de método. El flujo y los chips siguen al ciclo, sin segundo encabezado. */}
+        {ro ? <RoMethodFlow /> : null}
       </div>
     </PageSection>
   );
