@@ -33,10 +33,10 @@
     <meta name="author" content="Viento Norte · Rodrigo Gaete" />
     <!-- TODO(rebase #418): el «2 días hábiles» vive en CONTACT_RESPONSE_SLA (PR #418). Cuando #418 se mergee,
          generar este title desde la constante en vez de duplicar el texto. -->
-    <title>Servicios para pymes · Respuesta en 2 días hábiles</title>
+    <title>Consultoría UX y agencia UX para pymes en Chile · Viento Norte</title>
     <meta
       name="description"
-      content="Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile."
+      content="Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte."
     />
     <link rel="canonical" href="https://vientonorte.io/servicios/" />
 
@@ -44,20 +44,20 @@
     <meta property="og:site_name" content="Viento Norte" />
     <meta property="og:locale" content="es_CL" />
     <meta property="og:url" content="https://vientonorte.io/servicios/" />
-    <meta property="og:title" content="Servicios para pymes · Viento Norte" />
+    <meta property="og:title" content="Consultoría UX y agencia UX para pymes en Chile · Viento Norte" />
     <meta
       property="og:description"
-      content="Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile."
+      content="Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte."
     />
     <meta property="og:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Viento Norte — servicios para pymes" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Servicios para pymes · Viento Norte" />
+    <meta name="twitter:title" content="Consultoría UX y agencia UX para pymes en Chile · Viento Norte" />
     <meta
       name="twitter:description"
-      content="Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile."
+      content="Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte."
     />
     <meta name="twitter:image" content="https://vientonorte.io/images/branding/og-servicios-1200.png" />
 
@@ -65,12 +65,44 @@
       {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        "name": "Servicios para pymes · Viento Norte",
+        "name": "Consultoría UX y agencia UX para pymes en Chile · Viento Norte",
         "url": "https://vientonorte.io/servicios/",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "item": { "@type": "Service", "name": "Web para Pymes en 72 horas", "areaServed": "CL", "offers": { "@type": "Offer", "price": "30000", "priceCurrency": "CLP" } } },
           { "@type": "ListItem", "position": 2, "item": { "@type": "Service", "name": "Revisión de accesibilidad de un flujo (WCAG)", "areaServed": "CL", "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CLP" } } },
           { "@type": "ListItem", "position": 3, "item": { "@type": "Service", "name": "Consultoría UX para Pymes", "areaServed": "CL" } }
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://vientonorte.io/#organization",
+            "name": "Viento Norte",
+            "url": "https://vientonorte.io/",
+            "logo": "https://vientonorte.io/icon-512x512.png",
+            "description": "Consultoría UX y agencia UX para empresas en Chile.",
+            "founder": {
+              "@type": "Person",
+              "name": "Rodrigo Gaete",
+              "jobTitle": "UX Manager"
+            },
+            "areaServed": "CL"
+          },
+          {
+            "@type": "ProfessionalService",
+            "@id": "https://vientonorte.io/servicios/#agency",
+            "name": "Consultoría UX y agencia UX · Viento Norte",
+            "url": "https://vientonorte.io/servicios/",
+            "image": "https://vientonorte.io/images/branding/og-servicios-1200.png",
+            "provider": { "@id": "https://vientonorte.io/#organization" },
+            "areaServed": { "@type": "Country", "name": "Chile" },
+            "serviceType": ["Consultoría UX", "Agencia UX"],
+            "description": "Consultoría UX y agencia UX para pymes en Chile. Revisión de un flujo. Web en 72 horas hábiles por $30.000 CLP."
+          }
         ]
       }
     </script>

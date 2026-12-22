@@ -14,7 +14,7 @@ const root = process.cwd();
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 const META_DESCRIPTION =
-  "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
+  "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.";
 const AI_SLUGS = ["asistente-ia", "asistente-ecommerce", "inteligencia-artificial-negocios"];
 
 /** Home root: "/" en build prod/test; "/qa/" bajo VITE_BASE=/qa/. */
@@ -101,6 +101,27 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(h1s[0].textContent).toContain("Tecnología para empresas");
   });
 
+  it("shows the agency UX H2 and the Campo video before the contact form", () => {
+    const agency = doc.getElementById("agencia-ux");
+    expect(agency?.querySelector("h2")?.textContent).toBe("Agencia UX y empresa UX para pymes en Chile");
+    expect(agency?.textContent).toMatch(/agencia UX/i);
+    expect(agency?.textContent).toMatch(/empresa UX/i);
+    expect(agency?.textContent).not.toMatch(/gratis/i);
+    const video = doc.getElementById("campo-video");
+    expect(video?.querySelector("h2")?.textContent).toBe("Campo en 21 segundos");
+    expect(video?.querySelector("video source")?.getAttribute("src")).toContain("videos/campo-20s-horizontal-v4.4.mp4");
+    expect(video?.querySelector("video")?.hasAttribute("controls")).toBe(true);
+    const contact = doc.getElementById("contacto")!;
+    expect(agency!.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(video!.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts the web-pymes CTA next to the price and keeps the same CTA on the card", () => {
+    const row = doc.querySelector('[data-price-cta="web-pymes"]')!;
+    expect(row.querySelector("[data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
+  });
+
   it("renders the contact form with source 'servicios' and required consent", () => {
     const form = doc.querySelector("form");
     expect(form).not.toBeNull();
@@ -181,8 +202,8 @@ describe("/servicios/ prerender (react-dom/server)", () => {
   it("template has SEO + outlet, and built dist (if present) is the prerendered page", () => {
     const tpl = readFileSync(resolve(root, "servicios/index.html"), "utf8");
     expect(tpl).toContain('<html lang="es"');
-    expect(tpl).toContain("<title>Servicios para pymes · Respuesta en 2 días hábiles</title>");
-    expect(SERVICIOS_SEO.title).toContain("hábiles");
+    expect(tpl).toContain("<title>Consultoría UX y agencia UX para pymes en Chile · Viento Norte</title>");
+    expect(SERVICIOS_SEO.title).toBe("Consultoría UX y agencia UX para pymes en Chile · Viento Norte");
     expect(tpl).toContain('name="description"');
     // Meta description exacta (PO) y og/twitter la replican
     const metaContent = (attr: string) =>
@@ -444,6 +465,13 @@ describe("/servicios/ JSON-LD ItemList", () => {
     expect(m).toBeTruthy();
     const ld = JSON.parse(m![1]);
     expect(ld["@type"]).toBe("ItemList");
+    const scripts = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    expect(scripts.length).toBeGreaterThanOrEqual(2);
+    const graph = JSON.parse(scripts[1][1]);
+    const types = graph["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(types).toEqual(["Organization", "ProfessionalService"]);
+    expect(graph["@graph"][1].url).toBe("https://vientonorte.io/servicios/");
+    expect(JSON.stringify(graph)).not.toMatch(/gratis/i);
     const items = ld.itemListElement as { position: number; item: { name: string } }[];
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items.map((i) => i.item.name)).toEqual([

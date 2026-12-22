@@ -7,6 +7,8 @@ import Footer from "../components/Footer";
 import { Button } from "../components/ui/button";
 import { ServiciosContactForm } from "./ServiciosContactForm";
 import { ServiciosCasos } from "./ServiciosCasos";
+import { CampoVideoPlayer } from "../campo/CampoVideo";
+import { CAMPO_VIDEO } from "../campo/campo-content";
 import { cn } from "../lib/utils";
 import { track } from "../lib/track";
 import { ctaClickFromTarget } from "./servicios-cta";
@@ -170,8 +172,44 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           </div>
         </section>
 
+        <section
+          id="agencia-ux"
+          className="scroll-mt-[calc(var(--header-height)+0.75rem)] border-t border-border/40 bg-background py-12 md:py-16"
+          aria-labelledby="agencia-ux-heading"
+        >
+          <div className="container mx-auto max-w-6xl px-4">
+            <h2 id="agencia-ux-heading" className={SECTION_TITLE_CLASS}>
+              {ui.agencyHeading}
+            </h2>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{ui.agencyBody}</p>
+          </div>
+        </section>
+
         {/* Experiencias (casos con fichas en español) solo en ES. */}
         {locale === "es" ? <ServiciosCasos /> : null}
+
+        {CAMPO_VIDEO ? (
+          <section
+            id="campo-video"
+            className="scroll-mt-[calc(var(--header-height)+0.75rem)] border-t border-border/40 bg-muted/30 py-12 md:py-16"
+            aria-labelledby="campo-video-heading"
+          >
+            <div className="container mx-auto max-w-4xl px-4">
+              <h2 id="campo-video-heading" className={SECTION_TITLE_CLASS}>
+                {ui.campoHeading}
+              </h2>
+              <figure className="m-0 mt-6">
+                <CampoVideoPlayer
+                  video={CAMPO_VIDEO}
+                  locale={locale}
+                  label={ui.campoVideoLabel}
+                  className="h-auto w-full rounded-xl border border-border"
+                />
+                <figcaption className="mt-3 text-sm text-muted-foreground">{ui.campoTranscript}</figcaption>
+              </figure>
+            </div>
+          </section>
+        ) : null}
 
         <section
           id="contacto"

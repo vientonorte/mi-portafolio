@@ -304,6 +304,13 @@ export const SERVICIOS_UI = {
   },
   heroImageCaption: "Ejemplo · sitio de una pyme",
   heroAddressBar: "ejemplo · tu web",
+  agencyHeading: "Agencia UX y empresa UX para pymes en Chile",
+  agencyBody:
+    "Viento Norte es una consultora UX y una agencia UX en Chile. Si buscas una empresa UX para ordenar un flujo, revisar un flujo o publicar una web, puedes partir por una de las tres opciones de esta página. La web para pymes queda lista en 72 horas hábiles por $30.000 CLP.",
+  campoHeading: "Campo en 21 segundos",
+  campoTranscript:
+    "Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.",
+  campoVideoLabel: "Video de Campo, app de recolección de datos de terreno",
 } as const;
 
 export const SERVICIOS_FORM = {
@@ -358,10 +365,9 @@ export function webPrice(): string {
 }
 
 export const SERVICIOS_SEO = {
-  // TODO(rebase #418): «2 días hábiles» debe salir de CONTACT_RESPONSE_SLA cuando #418 se mergee (no duplicar).
-  title: "Servicios para pymes · Respuesta en 2 días hábiles",
+  title: "Consultoría UX y agencia UX para pymes en Chile · Viento Norte",
   description:
-    "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
+    "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.",
   canonical: "https://vientonorte.io/servicios/",
 } as const;
 

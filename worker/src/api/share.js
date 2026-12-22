@@ -2,7 +2,7 @@ const PATHS = ["Diagnóstico", "Prototipo", "Proceso de equipo"];
 
 const PAGES = {
   "": {
-    title: "Tecnología para empresas · Viento Norte",
+    title: "Viento Norte · Consultoría y agencia UX para empresas en Chile",
     description:
       "Tecnología para empresas: diagnóstico, prototipo, proceso de equipo o app. Software que se instala, dueño del dato.",
     image: "https://vientonorte.io/images/branding/og-home-1200.png",

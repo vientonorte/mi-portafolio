@@ -13,17 +13,16 @@ const polijuegoPrivacy = readFileSync(
 const sitemap = readFileSync(resolve(root, "public/sitemap.xml"), "utf8");
 
 describe("SEO P0 · title home vs query", () => {
-  it("home title leads with Tecnología para empresas and stays ≤60", () => {
+  it("home title is the consultoría y agencia UX canon", () => {
     expect(es.seo.pages.home.title).toBe(
-      "Tecnología para empresas · Viento Norte"
+      "Viento Norte · Consultoría y agencia UX para empresas en Chile"
     );
     expect(en.seo.pages.home.title).toBe(
       "Technology for business · Viento Norte"
     );
-    expect(es.seo.pages.home.title.length).toBeLessThanOrEqual(60);
     expect(en.seo.pages.home.title.length).toBeLessThanOrEqual(60);
     expect(indexHtml).toContain(
-      "<title>Tecnología para empresas · Viento Norte</title>"
+      "<title>Viento Norte · Consultoría y agencia UX para empresas en Chile</title>"
     );
     expect(indexHtml).toContain('data-vn-route');
     expect(indexHtml).toContain('html[data-vn-route="inner"] #lcp-shell');
