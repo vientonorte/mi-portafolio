@@ -18,7 +18,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e4f00]";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ro-focus,#9e4f00)]";
 
 function newTabHint(es: boolean) {
   return es ? "(se abre en una pestaña nueva)" : "(opens in a new tab)";
@@ -38,7 +38,7 @@ function ExternalAnchor({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center gap-2 text-base font-medium text-[#9e4f00] underline-offset-2 hover:underline ${focusRing}`}
+      className={`inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary underline-offset-2 hover:underline ${focusRing}`}
     >
       <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
       {children}
@@ -62,7 +62,7 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
           <li key={item.id}>
             <a
               href={publicAssetHref(item.publicPath)}
-              className={`flex min-h-11 items-center gap-3 rounded-lg border border-[#4a5568]/30 p-2 text-[#171717] no-underline ${focusRing}`}
+              className={`flex min-h-11 items-center gap-3 rounded-lg border border-border p-2 text-foreground no-underline ${focusRing}`}
             >
               <img
                 src={publicAssetHref(item.publicPath)}
@@ -92,7 +92,7 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
 function CopywritingPanel({ es }: { es: boolean }) {
   return (
     <div className="max-w-prose">
-      <p className="text-base leading-relaxed text-[#4a5568]">
+      <p className="text-base leading-relaxed text-muted-foreground">
         {es
           ? "Portafolio de direct-response copywriting."
           : "Direct-response copywriting portfolio."}
@@ -111,11 +111,11 @@ function KpisPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
     <div className="flex flex-col gap-8">
       {MARKETING_KPIS_2020.map((brand) => (
         <section key={brand.id} aria-labelledby={`ro-kpi-${brand.id}`}>
-          <h3 id={`ro-kpi-${brand.id}`} className="text-lg font-semibold text-[#171717]">
+          <h3 id={`ro-kpi-${brand.id}`} className="text-lg font-semibold text-foreground">
             {brand.name}
           </h3>
-          <p className="mt-1 text-sm text-[#4a5568]">{brand.period[language]}</p>
-          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-[#171717]">
+          <p className="mt-1 text-sm text-muted-foreground">{brand.period[language]}</p>
+          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-foreground">
             {brand.lines.map((line) => (
               <li key={line.es}>{line[language]}</li>
             ))}
@@ -190,14 +190,14 @@ export function RoProfileTabs() {
 
   return (
     <section id="explora" className="ro-profile-tabs mt-10 scroll-mt-24" aria-labelledby="explora-heading">
-      <h2 id="explora-heading" className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <h2 id="explora-heading" className="text-2xl font-semibold tracking-tight text-foreground">
         {heading}
       </h2>
       {stacked ? (
         <div className="mt-6 flex flex-col gap-10">
           {TABS.map((tab) => (
             <section key={tab.id} aria-labelledby={`${baseId}-stack-${tab.id}`}>
-              <p id={`${baseId}-stack-${tab.id}`} className="text-lg font-semibold text-[#171717]">
+              <p id={`${baseId}-stack-${tab.id}`} className="text-lg font-semibold text-foreground">
                 {tab[language]}
               </p>
               <div className="mt-3">
@@ -228,8 +228,8 @@ export function RoProfileTabs() {
                   onClick={() => setActive(tab.id)}
                   className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${focusRing} ${
                     selected
-                      ? "bg-[#9e4f00] text-[#fcfcfc]"
-                      : "border border-[#4a5568]/40 bg-[#fcfcfc] text-[#171717]"
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-card text-foreground"
                   }`}
                 >
                   {tab[language]}

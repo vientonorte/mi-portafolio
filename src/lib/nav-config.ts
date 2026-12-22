@@ -17,9 +17,17 @@ import { scrollToSection } from "./scroll-to-section";
 import type { NavItem, NavItemType } from "./nav-types";
 import { analytics } from "./analytics";
 import { SITE_NAV_PRIMARY_IDS, siteNoticiasHref, siteServiciosHref, siteSobreMiHref, siteNosotrosHref, type SiteNavPrimaryId } from "./site-nav";
+import { isRoPortfolioSite } from "./site-contact";
+
+/** En la ficha de ro el documento vive en /sobre-mi (history interno), no en /. */
+function anchorHomeRoute(): string {
+  return isRoPortfolioSite() ? "/sobre-mi" : ROUTES.home;
+}
 
 /** Consultoría canónica (canon vn-agent 2026-09-27): reemplaza /#/consultoria en el nav visible. */
-const CONSULTORIA_CANON_PATH = siteServiciosHref("consultoria-ux");
+function consultoriaCanonPath(): string {
+  return siteServiciosHref("consultoria-ux");
+}
 
 export type NavItemId =
   | "inicio"
@@ -168,10 +176,10 @@ export function getDockNavAction(id: DockNavItemId, variant: DockVariant): NavAc
   // Inicio / Contacto: anclas de la home en todas las variantes (en deep, navega a la home y
   // scrollea). Nada de rutas hash /#/contacto en el nav visible.
   if (id === "inicio") {
-    return { kind: "anchor", target: "#inicio", homeRoute: ROUTES.home };
+    return { kind: "anchor", target: "#inicio", homeRoute: anchorHomeRoute() };
   }
   if (id === "contacto") {
-    return { kind: "anchor", target: "#contacto", homeRoute: ROUTES.home };
+    return { kind: "anchor", target: "#contacto", homeRoute: anchorHomeRoute() };
   }
   if (id === "servicios") {
     return { kind: "http", target: siteServiciosHref() };
@@ -185,15 +193,15 @@ export function getDockNavAction(id: DockNavItemId, variant: DockVariant): NavAc
   if (variant === "home" || variant === "funnel") {
     return { kind: "http", target: siteServiciosHref("web-pymes") };
   }
-  return { kind: "http", target: CONSULTORIA_CANON_PATH };
+  return { kind: "http", target: consultoriaCanonPath() };
 }
 
 export function getHeaderNavAction(id: NavItemId): NavAction {
   if (id === "inicio") {
-    return { kind: "anchor", target: "#inicio", homeRoute: ROUTES.home };
+    return { kind: "anchor", target: "#inicio", homeRoute: anchorHomeRoute() };
   }
   if (id === "contacto") {
-    return { kind: "anchor", target: "#contacto", homeRoute: ROUTES.home };
+    return { kind: "anchor", target: "#contacto", homeRoute: anchorHomeRoute() };
   }
   return getStaticNavAction(id);
 }

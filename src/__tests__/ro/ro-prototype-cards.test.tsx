@@ -18,7 +18,7 @@ function asRo() {
   vi.stubEnv("VITE_RO_PORTFOLIO", "1");
 }
 
-describe("fichas de prototipos en ro", () => {
+describe("visor de prototipos en ro", () => {
   it("vite.ro.config resuelve la lista solo en el build de ro", () => {
     const cfg = readFileSync(join(process.cwd(), "vite.ro.config.ts"), "utf8");
     expect(cfg).toContain("vn-ro-prototypes");
@@ -42,7 +42,7 @@ describe("fichas de prototipos en ro", () => {
     expect(hits).toEqual([]);
   });
 
-  it("la pestaña muestra las cuatro fichas, sin iframe hasta pedirlo", async () => {
+  it("muestra un caso a la vez, con selector de los cuatro proyectos", async () => {
     asRo();
     const { container } = render(
       <MemoryRouter>
@@ -52,20 +52,26 @@ describe("fichas de prototipos en ro", () => {
       </MemoryRouter>,
     );
     expect(container.querySelector("iframe")).toBeNull();
-    const cards = container.querySelectorAll("[data-prototype-id]");
-    expect(Array.from(cards).map((node) => node.getAttribute("data-prototype-id"))).toEqual(SLUGS);
+    expect(container.querySelector("[data-prototype-viewer]")).not.toBeNull();
     expect(document.getElementById("prototipos")).not.toBeNull();
 
-    const open = screen.getAllByRole("link", { name: /Abrir en Figma/ });
-    expect(open).toHaveLength(4);
-    open.forEach((link, index) => {
-      expect(link).toHaveAttribute("href", RO_PROTOTYPES[index].url);
-      expect(link).toHaveAttribute("target", "_blank");
-      expect(link).toHaveAttribute("rel", "noopener noreferrer");
-    });
-    expect(screen.getAllByText("Abre sin cuenta.")).toHaveLength(4);
+    const picker = screen.getByRole("tablist", { name: "Elegir proyecto" });
+    const picks = picker.querySelectorAll('[role="tab"]');
+    expect(picks).toHaveLength(4);
+    expect(screen.getByRole("tab", { name: "SURA RIA" })).toHaveAttribute("aria-selected", "true");
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Probar prototipo aquí" })[0]);
+    const visible = container.querySelectorAll("[data-prototype-id]");
+    expect(visible).toHaveLength(1);
+    expect(visible[0]).toHaveAttribute("data-prototype-id", SLUGS[0]);
+
+    const open = screen.getByRole("link", { name: /Abrir en Figma/ });
+    expect(open).toHaveAttribute("href", RO_PROTOTYPES[0].url);
+    expect(open).toHaveAttribute("target", "_blank");
+    expect(open).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Abre sin cuenta.")).toBeInTheDocument();
+    expect(screen.getByText(/Tres flujos de autenticación/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Probar prototipo aquí" }));
     const frame = screen.getByTitle(RO_PROTOTYPES[0].title.es);
     expect(frame.tagName).toBe("IFRAME");
     expect(frame).toHaveAttribute("loading", "lazy");
@@ -73,5 +79,16 @@ describe("fichas de prototipos en ro", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Cerrar embed" }));
     expect(container.querySelector("iframe")).toBeNull();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Tienda Claro 2021" }));
+    expect(container.querySelector("[data-prototype-id]")).toHaveAttribute("data-prototype-id", "claro-tienda");
+    expect(screen.queryByRole("button", { name: "Probar prototipo aquí" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver embed interactivo" })).not.toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("link", { name: /Abrir en Figma/ })).toHaveAttribute("href", RO_PROTOTYPES[1].url);
+    expect(screen.getByText(/archivo de diseño se abre en Figma/)).toBeInTheDocument();
+    expect(screen.getByText("Contexto.")).toBeInTheDocument();
+    expect(screen.getByText("Rol.")).toBeInTheDocument();
+    expect(screen.getByText("Enfoque y decisiones.")).toBeInTheDocument();
   });
 });

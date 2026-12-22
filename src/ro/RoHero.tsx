@@ -15,7 +15,7 @@ const CTA = {
 } as const;
 
 const focusRing =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e4f00]";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ro-focus,#9e4f00)]";
 
 /**
  * Hero de ro.vientonorte.io. Sin animación de entrada (nada parte en opacity: 0).
@@ -28,7 +28,8 @@ export function RoHero() {
   const proofLabel = es ? "Resultados verificados" : "Verified results";
 
   return (
-    <header id="ro-hero" className="ro-hero">
+    <header id="inicio" className="ro-hero">
+      <div id="ro-hero">
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_148px] md:gap-10">
         <div className="min-w-0">
           <div className="flex items-center gap-3 md:block">
@@ -38,20 +39,20 @@ export function RoHero() {
             >
               <ProfileAvatar alt="" />
             </div>
-            <p className="text-sm font-semibold tracking-wide text-[#4a5568]">Rodrigo Gaete</p>
+            <p className="text-sm font-semibold tracking-wide text-muted-foreground">Rodrigo Gaete</p>
           </div>
           <h1
             id="ro-hero-heading"
-            className="mt-3 max-w-[18ch] text-[1.75rem] font-semibold leading-tight tracking-tight text-[#171717] sm:text-4xl"
+            className="mt-3 max-w-[18ch] text-[1.75rem] font-semibold leading-tight tracking-tight text-foreground sm:text-4xl"
           >
             {HERO_TITLE}
           </h1>
-          <p className="mt-3 max-w-prose text-base leading-relaxed text-[#4a5568]">{SUBTITLE[language]}</p>
+          <p className="mt-3 max-w-prose text-base leading-relaxed text-muted-foreground">{SUBTITLE[language]}</p>
           <ul className="mt-5 flex list-none flex-col gap-2 p-0" aria-label={proofLabel}>
             {RO_PROOF_BAR[language].map((item) => (
               <li
                 key={item}
-                className="rounded-lg border border-[#4a5568]/25 bg-[#fcfcfc] px-3 py-2 text-sm leading-snug text-[#171717]"
+                className="rounded-lg border border-border bg-card px-3 py-2 text-sm leading-snug text-foreground"
               >
                 {item}
               </li>
@@ -60,13 +61,13 @@ export function RoHero() {
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a
               href="#explora"
-              className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-[#9e4f00] px-5 text-base font-semibold text-[#fcfcfc] no-underline ${focusRing}`}
+              className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground no-underline ${focusRing}`}
             >
               {cta.work}
             </a>
             <a
               href="#contacto"
-              className={`inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-[#171717] bg-[#fcfcfc] px-5 text-base font-semibold text-[#171717] no-underline ${focusRing}`}
+              className={`inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-foreground bg-card px-5 text-base font-semibold text-foreground no-underline ${focusRing}`}
             >
               {cta.contact}
             </a>
@@ -77,6 +78,7 @@ export function RoHero() {
             <ProfileAvatar alt={es ? "Retrato de Rodrigo Gaete" : "Portrait of Rodrigo Gaete"} />
           </div>
         </div>
+      </div>
       </div>
     </header>
   );

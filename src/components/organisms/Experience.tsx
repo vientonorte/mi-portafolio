@@ -13,6 +13,8 @@ import { CompanyLogo } from "../atoms/CompanyLogo";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
 import { scrollToSection } from "../../lib/scroll-to-section";
+import { isRoPortfolioSite } from "../../lib/site-contact";
+import { apexSpaHref } from "../../lib/site-nav";
 import { cn } from "../../lib/utils";
 
 /** Portada tipo logo (EXPERIENCE_COVER_META fit "contain"): llena el marco sin recortar. */
@@ -392,9 +394,14 @@ export function Experience() {
                                   variant="ghost"
                                   size="sm"
                                   className="gap-1 px-0 text-primary hover:text-primary"
-                                  onClick={() =>
-                                    navigate(`/empresa/${exp.companyId}`)
-                                  }
+                                  onClick={() => {
+                                    const path = `/empresa/${exp.companyId}`;
+                                    if (isRoPortfolioSite()) {
+                                      window.location.assign(apexSpaHref(path));
+                                      return;
+                                    }
+                                    navigate(path);
+                                  }}
                                 >
                                   {t.viewCases}
                                   <ChevronRight className="h-4 w-4" />

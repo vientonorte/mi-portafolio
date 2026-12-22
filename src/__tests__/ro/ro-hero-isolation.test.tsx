@@ -92,4 +92,28 @@ describe("apex isolation · hero de ro y KPIs", () => {
       expect(existsSync(path.join(root, "public", item.publicPath)), item.publicPath).toBe(true);
     }
   });
+
+  it("el CSS de ro deja de forzar modo claro cuando html.dark", () => {
+    const css = readFileSync(path.join(root, "src/styles/ro-portfolio.css"), "utf8");
+    expect(css).toContain('html[data-ro-portfolio="1"].dark');
+    expect(css).toContain("--background: #171717");
+    expect(css).toContain("--foreground: #f4f1ea");
+    expect(css).not.toMatch(/html\[data-ro-portfolio="1"\],\s*html\[data-ro-portfolio="1"\]\.dark/);
+  });
+
+  it("build:ro copia los CV que la ficha enlaza", () => {
+    const script = readFileSync(path.join(root, "scripts/build-ro.mjs"), "utf8");
+    expect(script).toContain("cv-rodrigo-gaete-ux.pdf");
+    expect(script).toContain("cv-rodrigo-gaete-ux-en.pdf");
+    expect(script).toContain("Rodrigo-Gaete-CV-ES-ATS.docx");
+    expect(script).toContain("Rodrigo-Gaete-CV-EN-ATS.docx");
+    for (const file of [
+      "cv-rodrigo-gaete-ux.pdf",
+      "cv-rodrigo-gaete-ux-en.pdf",
+      "Rodrigo-Gaete-CV-ES-ATS.docx",
+      "Rodrigo-Gaete-CV-EN-ATS.docx",
+    ]) {
+      expect(existsSync(path.join(root, "public", file)), file).toBe(true);
+    }
+  });
 });
