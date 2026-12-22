@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ChevronDown,
   BarChart3,
   Search,
   Palette,
@@ -93,9 +92,9 @@ const FLOW_PHASES = [
 ] as const;
 
 /**
- * Solo ro: continuación del bloque de método (ciclo de decisión) dentro de About.
- * El Flujo de Mejora Continua y los chips quedan en un desplegable cerrado: visible queda
- * una sola secuencia (el ciclo de decisión), y el flujo sigue accesible como detalle secundario.
+ * Solo ro: bloque de método dentro de About. Rö pidió (22-dic 14:32) dejar solo el
+ * Flujo de Mejora Continua: se muestra abierto, con sus fases y chips. El ciclo de decisión
+ * no se renderiza en ro (ver About.tsx).
  * Mantiene id="habilidades" (navegación por secciones).
  */
 export function RoMethodFlow() {
@@ -114,25 +113,17 @@ export function RoMethodFlow() {
       className="mx-auto max-w-3xl scroll-mt-24"
       aria-labelledby="habilidades-heading"
     >
-      <details
+      <div
         id="flujo-mejora-continua"
-        className="ro-method-more group mt-6 scroll-mt-24 border-t border-border/40 pt-4 text-foreground"
+        className="mt-6 scroll-mt-24 text-foreground"
       >
-        <summary
-          className={cn(
-            "mx-auto flex w-fit cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
-          )}
+        <h3
+          id="habilidades-heading"
+          className="text-center text-base font-semibold tracking-tight text-foreground sm:text-xl"
         >
-          <span id="habilidades-heading">
-            {es ? "Flujo de Mejora Continua" : "Continuous Improvement Flow"}
-          </span>
-          <ChevronDown
-            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            aria-hidden
-          />
-        </summary>
-        <div className="mt-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {es ? "Flujo de Mejora Continua" : "Continuous Improvement Flow"}
+        </h3>
+        <div className="mt-6 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div
             className="mx-auto flex min-w-min items-center justify-center gap-1 px-1 sm:gap-2 md:gap-3"
             role="list"
@@ -166,7 +157,7 @@ export function RoMethodFlow() {
                     onMouseEnter={() => setActivePhase(phase.id)}
                     onFocus={() => setActivePhase(phase.id)}
                     className={cn(
-                      "flex w-[4.5rem] flex-col items-center gap-2 rounded-xl p-1 transition-transform sm:w-[5.5rem]",
+                      "flex w-[3.25rem] flex-col items-center gap-2 rounded-xl p-1 transition-transform sm:w-[5.5rem]",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       "hover:scale-105 active:scale-95",
                     )}
@@ -179,13 +170,13 @@ export function RoMethodFlow() {
                   >
                     <span
                       className={cn(
-                        "flex h-14 w-14 items-center justify-center rounded-full border-2 transition-colors sm:h-16 sm:w-16",
+                        "flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors sm:h-16 sm:w-16",
                         isActive
                           ? "border-primary bg-primary/15 text-primary shadow-[0_0_24px_color-mix(in_srgb,var(--primary)_40%,transparent)]"
                           : "border-primary/40 bg-primary/10 text-primary",
                       )}
                     >
-                      <Icon className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden />
+                      <Icon className="h-5 w-5 sm:h-7 sm:w-7" aria-hidden />
                     </span>
                     <span
                       className={cn(
@@ -198,7 +189,7 @@ export function RoMethodFlow() {
                   </button>
                   {idx < FLOW_PHASES.length - 1 && (
                     <ArrowRight
-                      className="mb-6 h-4 w-4 shrink-0 text-primary/70 sm:mb-7 sm:h-5 sm:w-5"
+                      className="mb-6 h-3 w-3 shrink-0 text-primary/70 sm:mb-7 sm:h-5 sm:w-5"
                       aria-hidden
                     />
                   )}
@@ -230,7 +221,7 @@ export function RoMethodFlow() {
           </Badge>
         ))}
       </div>
-      </details>
+      </div>
     </div>
   );
 }

@@ -297,12 +297,17 @@ export function About() {
         <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
           {PERFIL_TAGLINE[language]}
         </p>
+        {ro ? null : (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           {es
             ? "Ciclo de decisión · toca un paso"
             : "Decision cycle · tap a step"}
         </p>
+        )}
 
+        {/* ro: solo el Flujo de Mejora Continua (pedido de Rö 22-dic 14:32); el ciclo queda solo en apex. */}
+        {ro ? null : (
+        <>
         {/* Dot rail — same pattern as timeline / Flujo Mejora Continua */}
         <div
           className="mt-5 flex flex-wrap items-center justify-center gap-1 sm:gap-2"
@@ -437,7 +442,10 @@ export function About() {
           </span>
         </p>
 
-        {/* ro: un solo bloque de método. El flujo y los chips siguen al ciclo, sin segundo encabezado. */}
+        </>
+        )}
+
+        {/* ro: un solo bloque de método, el Flujo de Mejora Continua visible. */}
         {ro ? <RoMethodFlow /> : null}
       </div>
     </PageSection>
