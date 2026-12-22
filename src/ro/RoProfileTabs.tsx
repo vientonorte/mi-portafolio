@@ -115,11 +115,28 @@ function KpisPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
             {brand.name}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">{brand.period[language]}</p>
-          <ul className="mt-3 flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-foreground">
-            {brand.lines.map((line) => (
-              <li key={line.es}>{line[language]}</li>
-            ))}
-          </ul>
+          {/* Canal a la izquierda, métricas a la derecha: mismas cifras, lectura por filas. */}
+          <dl className="mt-3 divide-y divide-border/50 border-y border-border/50 text-sm leading-relaxed">
+            {brand.lines.map((line) => {
+              const text = line[language];
+              const cut = text.indexOf(": ");
+              const label = cut > 0 ? text.slice(0, cut) : "";
+              const rest = cut > 0 ? text.slice(cut + 2) : text;
+              return (
+                <div
+                  key={line.es}
+                  className="grid gap-x-4 gap-y-0.5 py-2 sm:grid-cols-[minmax(0,15rem)_1fr]"
+                >
+                  {label ? (
+                    <dt className="font-semibold text-foreground">{label}</dt>
+                  ) : null}
+                  <dd className={label ? "text-foreground/90" : "text-foreground/90 sm:col-span-2"}>
+                    {rest}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
           <p className="mt-3">
             <ExternalAnchor href={brand.sourceUrl} es={es}>
               {brand.sourceLabel[language]}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ChevronDown,
   BarChart3,
   Search,
   Palette,
@@ -93,8 +94,8 @@ const FLOW_PHASES = [
 
 /**
  * Solo ro: continuación del bloque de método (ciclo de decisión) dentro de About.
- * Conserva el Flujo de Mejora Continua y los chips, sin el encabezado «Método Ro /
- * Método en una mirada» ni la card, para no repetir el método en dos bloques.
+ * El Flujo de Mejora Continua y los chips quedan en un desplegable cerrado: visible queda
+ * una sola secuencia (el ciclo de decisión), y el flujo sigue accesible como detalle secundario.
  * Mantiene id="habilidades" (navegación por secciones).
  */
 export function RoMethodFlow() {
@@ -113,18 +114,25 @@ export function RoMethodFlow() {
       className="mx-auto max-w-3xl scroll-mt-24"
       aria-labelledby="habilidades-heading"
     >
-      <div
+      <details
         id="flujo-mejora-continua"
-        className="mt-8 scroll-mt-24 border-t border-border/40 pt-6 text-foreground"
+        className="ro-method-more group mt-6 scroll-mt-24 border-t border-border/40 pt-4 text-foreground"
       >
-        <h3
-          id="habilidades-heading"
-          className="text-center text-base font-semibold tracking-tight text-foreground sm:text-xl"
+        <summary
+          className={cn(
+            "mx-auto flex w-fit cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+          )}
         >
-          {es ? "Flujo de Mejora Continua" : "Continuous Improvement Flow"}
-        </h3>
-
-        <div className="mt-8 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span id="habilidades-heading">
+            {es ? "Flujo de Mejora Continua" : "Continuous Improvement Flow"}
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </summary>
+        <div className="mt-4 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div
             className="mx-auto flex min-w-min items-center justify-center gap-1 px-1 sm:gap-2 md:gap-3"
             role="list"
@@ -206,7 +214,6 @@ export function RoMethodFlow() {
         >
           {activeBlurb}
         </p>
-      </div>
 
       <div
         className="mt-5 flex flex-wrap justify-center gap-2"
@@ -223,6 +230,7 @@ export function RoMethodFlow() {
           </Badge>
         ))}
       </div>
+      </details>
     </div>
   );
 }
