@@ -34,6 +34,8 @@ import {
   POC_X_CMS_SITE,
   type PocModuleId,
 } from "../data/poc-product-modules";
+import { CAMPO_PATH } from "../campo/campo-content";
+import { CAMPO_EN_PATH } from "../campo/campo-content.en";
 
 type Screen = "intro" | "principles" | PocModuleId | "build" | "start";
 
@@ -134,12 +136,14 @@ export default function PocProductOnboarding({
         ctaSchedule: "Agendar 30 min",
         ctaFunnel: "Empezar",
         ctaDemo: "X|CMS en vivo",
+        ctaTalk: "Conversar este módulo",
         ctaScroll: "Desplazarse",
         moduleLabel: "Módulo",
         ownership: "Dueño del dato",
         /** Una sola línea: fuente del visual */
         mockSource: "X|CMS · captura live",
         chipsAria: "Módulos",
+        chipCampo: "Campo",
         dotsAria: "Progreso del tour",
         trajectory: "Trayectoria",
       }
@@ -172,11 +176,13 @@ export default function PocProductOnboarding({
         ctaSchedule: "Book 30 min",
         ctaFunnel: "Get started",
         ctaDemo: "Live X|CMS",
+        ctaTalk: "Talk about this module",
         ctaScroll: "Scroll",
         moduleLabel: "Module",
         ownership: "Data owner",
         mockSource: "X|CMS · live capture",
         chipsAria: "Modules",
+        chipCampo: "Campo",
         dotsAria: "Tour progress",
         trajectory: "Track record",
       };
@@ -432,6 +438,16 @@ export default function PocProductOnboarding({
                 </button>
               );
             })}
+            <a
+              href={es ? CAMPO_PATH : CAMPO_EN_PATH}
+              data-testid="offer-chip-campo"
+              className={cn(
+                "offer-chip inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-medium tracking-wide no-underline",
+                "text-white/40 hover:text-white/75"
+              )}
+            >
+              {t.chipCampo}
+            </a>
           </nav>
         </div>
 
@@ -546,6 +562,14 @@ export default function PocProductOnboarding({
                     <span className="text-white/50">{t.ownership}. </span>
                     {m.ownership[lang]}
                   </p>
+                  <div className="mt-10">
+                    <GhostCta
+                      testId={`offer-cta-talk-${m.id}`}
+                      onClick={() => navigate(ROUTES.consulting)}
+                    >
+                      {t.ctaTalk}
+                    </GhostCta>
+                  </div>
                 </div>
                 <div className="offer-device-frame lg:justify-self-end">
                   <DeviceMockup
