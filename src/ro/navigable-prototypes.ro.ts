@@ -103,6 +103,74 @@ export const RO_PROTOTYPES: readonly RoPrototype[] = [
       en: "Navigable landing prototype, published in Figma.",
     },
   },
+  {
+    id: "karri-shopper",
+    client: "Karri · Transvip",
+    kind: "proto",
+    url: "https://www.figma.com/proto/APn3mOxoPNYpdmzy5McknV/Prototipo-Shopper-Karri?node-id=4-515",
+    title: { es: "Karri Shopper · onboarding", en: "Karri Shopper · onboarding" },
+    preview: "images/vn-assets/karri-shopper-onboarding.png",
+    context: {
+      es: "App Shopper de Karri: wireframes de onboarding, perfil, capacitación, Mis pagos y calculadora de ganancias.",
+      en: "Karri Shopper app: wireframes for onboarding, profile, training, My payments, and earnings calculator.",
+    },
+    role: { es: "NO DATO", en: "NO DATA" },
+    approach: {
+      es: "Prototipo navegable del flujo «Onboarding Karri Shopper», publicado en Figma.",
+      en: "Navigable prototype of the “Onboarding Karri Shopper” flow, published in Figma.",
+    },
+  },
+  {
+    id: "valuesite-mobile",
+    client: "Valuesite",
+    kind: "proto",
+    url: "https://www.figma.com/proto/hdIHkcS0NX9UFua6tDWUaj/Prototipo-Mobile-Valuesite?node-id=19-5750",
+    title: { es: "Valuesite · sitio móvil (wireframes)", en: "Valuesite · mobile site (wireframes)" },
+    preview: "images/vn-assets/valuesite-mobile.png",
+    context: {
+      es: "Wireframes móviles del sitio de Valuesite: home, servicios, contacto, newsletter y checkout.",
+      en: "Mobile wireframes of the Valuesite site: home, services, contact, newsletter, and checkout.",
+    },
+    role: { es: "NO DATO", en: "NO DATA" },
+    approach: {
+      es: "Prototipo navegable de los wireframes móviles, publicado en Figma.",
+      en: "Navigable prototype of the mobile wireframes, published in Figma.",
+    },
+  },
+  {
+    id: "valuesite-ava",
+    client: "AVA · AquíVoy Alertas · vía Valuesite",
+    kind: "proto",
+    url: "https://www.figma.com/proto/OgKa9ietwkcNl2PjqeExSP/Prototipo-AVA?node-id=955-13413",
+    title: { es: "AVA · gestión de alertas", en: "AVA · alert management" },
+    preview: "images/vn-assets/ava-alertas.png",
+    context: {
+      es: "AVA, Sistema Centralizado de Gestión de Alertas de AquíVoy Alertas, desarrollado por Valuesite.",
+      en: "AVA, the centralized alert management system by AquíVoy Alertas, built by Valuesite.",
+    },
+    role: { es: "NO DATO", en: "NO DATA" },
+    approach: {
+      es: "Demo navegable «DEMO AVA»: contactos, categorías y envío de alertas.",
+      en: "Navigable “DEMO AVA” demo: contacts, categories, and sending alerts.",
+    },
+  },
+  {
+    id: "valuesite-avex",
+    client: "AVEX · AquíVoy Express · vía Valuesite",
+    kind: "proto",
+    url: "https://www.figma.com/proto/yhwluC3QUir9hpbCzRG5k5/Prototipo-Mobile-AVEX?node-id=0-28",
+    title: { es: "AVEX · landing móvil", en: "AVEX · mobile landing" },
+    preview: "images/vn-assets/avex-mobile.png",
+    context: {
+      es: "Landing móvil de AquíVoy Express (AVEX): home, menú, video demo y formulario para solicitar demo.",
+      en: "Mobile landing for AquíVoy Express (AVEX): home, menu, demo video, and demo request form.",
+    },
+    role: { es: "NO DATO", en: "NO DATA" },
+    approach: {
+      es: "Prototipo navegable de la landing móvil, publicado en Figma.",
+      en: "Navigable prototype of the mobile landing, published in Figma.",
+    },
+  },
 ];
 
 export const NAVIGABLE_PROTOTYPES: readonly RoPrototype[] = RO_PROTOTYPES.filter((item) =>

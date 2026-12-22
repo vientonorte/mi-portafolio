@@ -52,7 +52,17 @@ const SHORT_LABEL: Record<string, Record<Language, string>> = {
   "claro-tienda": { es: "Tienda Claro 2021", en: "Claro Store 2021" },
   "claro-portal": { es: "Portal Comercial Claro", en: "Claro Commercial Portal" },
   "valuesite-avem": { es: "Landing AVEM", en: "AVEM landing" },
+  "karri-shopper": { es: "Karri Shopper", en: "Karri Shopper" },
+  "valuesite-mobile": { es: "Valuesite móvil", en: "Valuesite mobile" },
+  "valuesite-ava": { es: "AVA Alertas", en: "AVA Alerts" },
+  "valuesite-avex": { es: "AVEX móvil", en: "AVEX mobile" },
 };
+
+/** Sin rol con fuente: la línea «Rol» no se muestra (la marca interna no va en la ficha). */
+function hasRole(role: string | undefined): boolean {
+  const value = (role ?? "").trim();
+  return value.length > 0 && !/^NO (DATO|DATA)\.?$/i.test(value);
+}
 
 function isCase(item: NavigablePrototype): item is CasePrototype {
   return "context" in item && "role" in item && "approach" in item;
@@ -82,6 +92,31 @@ export function RoPrototypeCards({ language }: { language: Language }) {
   const selectCase = (id: string) => {
     setActiveId(id);
     setEmbedOpen(false);
+    keepPickerBelowHeader();
+  };
+
+  /**
+   * En móvil el panel cambia de alto al elegir un caso; si el selector queda
+   * bajo el header fijo o fuera de vista, se sube hasta dejarlo visible debajo.
+   */
+  const keepPickerBelowHeader = () => {
+    if (typeof window === "undefined") return;
+    requestAnimationFrame(() => {
+      const viewer = document.getElementById("prototipos");
+      const picker = viewer?.querySelector<HTMLElement>('[role="tablist"]');
+      if (!viewer || !picker) return;
+      // El header fijo puede estar oculto al bajar y reaparecer al subir: se usa su alto, no su posición actual.
+      const header = document.querySelector("header");
+      const headerBottom =
+        header && getComputedStyle(header).position === "fixed" ? header.getBoundingClientRect().height : 0;
+      const gap = 12;
+      const top = picker.getBoundingClientRect().top;
+      const panel = document.getElementById(baseId + "-case");
+      const panelBottom = panel ? panel.getBoundingClientRect().bottom : 0;
+      if (top < headerBottom + gap || (top > window.innerHeight && panelBottom < 0)) {
+        window.scrollBy({ top: top - headerBottom - gap, behavior: "auto" });
+      }
+    });
   };
 
   const onPickerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -106,7 +141,7 @@ export function RoPrototypeCards({ language }: { language: Language }) {
   };
 
   return (
-    <div id="prototipos" className="flex scroll-mt-24 flex-col gap-5" data-prototype-viewer="">
+    <div id="prototipos" className="flex scroll-mt-[calc(var(--header-height)+0.75rem)] flex-col gap-5" data-prototype-viewer="">
       <div
         role="tablist"
         aria-label={copy.picker}
@@ -172,10 +207,12 @@ export function RoPrototypeCards({ language }: { language: Language }) {
               <span className="font-semibold">{copy.context}. </span>
               {active.context[language]}
             </p>
-            <p>
-              <span className="font-semibold">{copy.role}. </span>
-              {active.role[language]}
-            </p>
+            {hasRole(active.role[language]) ? (
+              <p>
+                <span className="font-semibold">{copy.role}. </span>
+                {active.role[language]}
+              </p>
+            ) : null}
             <p>
               <span className="font-semibold">{copy.approach}. </span>
               {active.approach[language]}

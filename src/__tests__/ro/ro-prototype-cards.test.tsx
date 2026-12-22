@@ -12,7 +12,16 @@ vi.mock("@/data/navigable-prototypes", async () => await import("../../ro/naviga
 import { About } from "@/components/organisms/About";
 import { RO_PROTOTYPES } from "@/ro/navigable-prototypes.ro";
 
-const SLUGS = ["sura-ria", "claro-tienda", "claro-portal", "valuesite-avem"];
+const SLUGS = [
+  "sura-ria",
+  "claro-tienda",
+  "claro-portal",
+  "valuesite-avem",
+  "karri-shopper",
+  "valuesite-mobile",
+  "valuesite-ava",
+  "valuesite-avex",
+];
 
 function asRo() {
   vi.stubEnv("VITE_RO_PORTFOLIO", "1");
@@ -42,7 +51,7 @@ describe("visor de prototipos en ro", () => {
     expect(hits).toEqual([]);
   });
 
-  it("muestra un caso a la vez, con selector de los cuatro proyectos", async () => {
+  it("muestra un caso a la vez, con selector de todos los proyectos", async () => {
     asRo();
     const { container } = render(
       <MemoryRouter>
@@ -57,7 +66,8 @@ describe("visor de prototipos en ro", () => {
 
     const picker = screen.getByRole("tablist", { name: "Elegir proyecto" });
     const picks = picker.querySelectorAll('[role="tab"]');
-    expect(picks).toHaveLength(4);
+    expect(picks).toHaveLength(SLUGS.length);
+    expect(RO_PROTOTYPES.map((item) => item.id)).toEqual(SLUGS);
     expect(screen.getByRole("tab", { name: "SURA RIA" })).toHaveAttribute("aria-selected", "true");
 
     const visible = container.querySelectorAll("[data-prototype-id]");
@@ -90,5 +100,23 @@ describe("visor de prototipos en ro", () => {
     expect(screen.getByText("Contexto.")).toBeInTheDocument();
     expect(screen.getByText("Rol.")).toBeInTheDocument();
     expect(screen.getByText("Enfoque y decisiones.")).toBeInTheDocument();
+  });
+  it("no muestra la línea Rol cuando el caso no tiene un rol con fuente", async () => {
+    asRo();
+    const { container } = render(
+      <MemoryRouter>
+        <LanguageProvider>
+          <About />
+        </LanguageProvider>
+      </MemoryRouter>,
+    );
+    for (const label of ["Karri Shopper", "Valuesite móvil", "AVA Alertas", "AVEX móvil"]) {
+      await userEvent.click(screen.getByRole("tab", { name: label }));
+      const panel = container.querySelector("[data-prototype-id]") as HTMLElement;
+      expect(panel.textContent).not.toMatch(/NO DATO|NO DATA/);
+      expect(panel.textContent).not.toMatch(/\bRol\./);
+    }
+    await userEvent.click(screen.getByRole("tab", { name: "SURA RIA" }));
+    expect(screen.getByText("Rol.")).toBeInTheDocument();
   });
 });

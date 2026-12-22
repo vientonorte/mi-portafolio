@@ -126,6 +126,10 @@ const RO_PREVIEW_FILES = [
   'images/sura/ria-onboarding.png',
   'images/vn-assets/claro-tienda-comparar.png',
   'images/vn-assets/claro-portal-carrito.png',
+  'images/vn-assets/karri-shopper-onboarding.png',
+  'images/vn-assets/valuesite-mobile.png',
+  'images/vn-assets/ava-alertas.png',
+  'images/vn-assets/avex-mobile.png',
 ];
 queue.push(...walk(outDir).filter((f) => TEXT.test(f)));
 while (queue.length) {
