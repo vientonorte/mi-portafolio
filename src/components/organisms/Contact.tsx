@@ -265,7 +265,7 @@ export function Contact({
             title={surfaceCopy?.title ?? t.title}
             description={
               isRoPortfolioSite() && !surfaceCopy
-                ? t.description.replace(t.responseBadge, "").replace(/\s*\.\s*$/, "").trim() + "."
+                ? t.description.replace(t.responseBadge, "").replace(/\s*\.\s*$/, "").replace(/\.$/, "").trim() + "."
                 : (surfaceCopy?.description ?? t.description)
             }
             titleId="contact-heading"
