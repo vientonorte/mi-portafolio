@@ -322,6 +322,60 @@ export function Experience() {
                             <p className="text-sm font-semibold leading-snug text-primary">
                               {exp.impact}
                             </p>
+                            {/* Apex: logros y Ver detalle de la versión aprobada. En ro el detalle no repite esos bloques. */}
+                            {!ro ? (
+                              <>
+                                <ul className="space-y-1.5" role="list">
+                                  {exp.achievements.slice(0, 3).map((line) => (
+                                    <li
+                                      key={line.slice(0, 48)}
+                                      className="text-sm leading-snug text-muted-foreground"
+                                    >
+                                      · {line}
+                                    </li>
+                                  ))}
+                                </ul>
+
+                                {exp.detailGroups && exp.detailGroups.length > 0 ? (
+                                  <details className="experience-detail group rounded-lg border border-border/60 bg-card/40">
+                                    <summary
+                                      className={cn(
+                                        "flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary",
+                                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+                                      )}
+                                    >
+                                      <span>
+                                        {es ? "Ver detalle" : "View detail"}
+                                        <span className="sr-only"> · {exp.company}</span>
+                                      </span>
+                                      <ChevronDown
+                                        className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                                        aria-hidden
+                                      />
+                                    </summary>
+                                    <div className="space-y-3 px-3 pb-3 pt-1">
+                                      {exp.detailGroups.map((group) => (
+                                        <section key={group.title} aria-label={group.title}>
+                                          <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/80">
+                                            {group.title}
+                                          </h4>
+                                          <ul className="mt-1.5 space-y-1.5" role="list">
+                                            {group.items.map((item) => (
+                                              <li
+                                                key={item.slice(0, 48)}
+                                                className="text-sm leading-snug text-muted-foreground"
+                                              >
+                                                · {item}
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </section>
+                                      ))}
+                                    </div>
+                                  </details>
+                                ) : null}
+                              </>
+                            ) : null}
 
                             {exp.tools && exp.tools.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
