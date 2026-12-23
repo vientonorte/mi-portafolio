@@ -9,8 +9,8 @@ import { About } from "@/components/organisms/About";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import { getExperiences } from "@/data/experience-data";
 import { RO_PUBLIC_FIGMA_LINKS } from "@/ro/ro-public-figma";
-import { RO_STATIC_PROTOTYPES, RO_UX_TOOL_IMAGES } from "@/ro/ro-static-prototypes";
-import { VIENTO_NORTE_LINKS } from "@/lib/viento-norte-links";
+import { RO_STATIC_PROTOTYPES } from "@/ro/ro-static-prototypes";
+import { RO_UX_TOOLS, RO_UX_TOOLS_BLOCKED_HREFS, RO_UX_TOOLS_REPO } from "@/ro/ro-ux-tools";
 
 /** File keys that must not ship from the profile tabs. */
 const INTERNAL_FIGMA_KEYS = [
@@ -63,7 +63,7 @@ describe("apex isolation · hero de ro y KPIs", () => {
     expect(ro.some((item) => item.company === "SURA Investments")).toBe(true);
   });
 
-  it("the ux tools tab lists only the four public figma files", async () => {
+  it("the ux tools tab lists the public repo, built tools, and four figma files", async () => {
     vi.stubEnv("VITE_RO_PORTFOLIO", "1");
     wrap(<About />);
     const tab = screen.getByRole("tab", { name: "UX Tools y Figma" });
@@ -73,22 +73,31 @@ describe("apex isolation · hero de ro y KPIs", () => {
     const hrefs = [...panel!.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
     const figmaHrefs = hrefs.filter((href) => href?.includes("figma.com"));
     expect(figmaHrefs).toEqual(RO_PUBLIC_FIGMA_LINKS.map((item) => item.href));
-    expect(hrefs).toContain(VIENTO_NORTE_LINKS.uxtools);
+    expect(hrefs).toContain(RO_UX_TOOLS_REPO);
+    expect(hrefs).toEqual(expect.arrayContaining(RO_UX_TOOLS.map((item) => item.href)));
     expect(RO_PUBLIC_FIGMA_LINKS).toHaveLength(4);
+    expect(panel!.textContent).toContain("Fundación Belén Educa");
+    expect(panel!.textContent).not.toMatch(/NO DATO|NO DATA/);
+    expect(panel!.querySelector("img")).toBeNull();
 
     const shipped = [
       readFileSync(path.join(root, "src/ro/RoProfileTabs.tsx"), "utf8"),
       readFileSync(path.join(root, "src/ro/ro-public-figma.ts"), "utf8"),
+      readFileSync(path.join(root, "src/ro/ro-ux-tools.ts"), "utf8"),
       panel!.innerHTML,
     ].join("\n");
     expect(shipped).not.toContain("figma-assets-ssot");
+    expect(shipped).not.toContain("images/ux-tools/");
     for (const key of INTERNAL_FIGMA_KEYS) {
       expect(shipped).not.toContain(key);
     }
+    for (const blocked of RO_UX_TOOLS_BLOCKED_HREFS) {
+      expect(hrefs.join("\n").toLowerCase()).not.toContain(blocked);
+    }
   });
 
-  it("los prototipos y las cartas de UX Tools existen en public/", () => {
-    for (const item of [...RO_STATIC_PROTOTYPES, ...RO_UX_TOOL_IMAGES]) {
+  it("los prototipos estáticos existen en public/", () => {
+    for (const item of RO_STATIC_PROTOTYPES) {
       expect(existsSync(path.join(root, "public", item.publicPath)), item.publicPath).toBe(true);
     }
   });

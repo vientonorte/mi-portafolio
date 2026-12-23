@@ -3,9 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { MARKETING_KPIS_2020 } from "../data/pareti-kpi-2020";
 import { useLanguage } from "../lib/LanguageContext";
 import { COPYWRITING_PORTFOLIO_URL } from "../lib/site-contact";
-import { VIENTO_NORTE_LINKS } from "../lib/viento-norte-links";
 import { RO_PUBLIC_FIGMA_LINKS } from "./ro-public-figma";
-import { publicAssetHref, RO_UX_TOOL_IMAGES } from "./ro-static-prototypes";
+import { RO_UX_TOOLS, RO_UX_TOOLS_REPO } from "./ro-ux-tools";
 import { RoPrototypeCards } from "./RoPrototypeCards";
 
 const TABS = [
@@ -38,7 +37,7 @@ function ExternalAnchor({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center gap-2 text-base font-medium text-primary underline-offset-2 hover:underline ${focusRing}`}
+      className={`inline-flex min-h-11 max-w-full items-center gap-2 break-words text-base font-medium text-primary underline-offset-2 hover:underline ${focusRing}`}
     >
       <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
       {children}
@@ -53,38 +52,46 @@ function PrototypesPanel({ language }: { language: "es" | "en" }) {
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
   return (
-    <div className="flex flex-col gap-6">
-      <ExternalAnchor href={VIENTO_NORTE_LINKS.uxtools} es={es}>
-        {es ? "UX Tools en vientonorte.io" : "UX Tools on vientonorte.io"}
-      </ExternalAnchor>
-      <ul className="grid list-none gap-3 p-0 sm:grid-cols-2">
-        {RO_UX_TOOL_IMAGES.map((item) => (
-          <li key={item.id}>
-            <a
-              href={publicAssetHref(item.publicPath)}
-              className={`flex min-h-11 items-center gap-3 rounded-lg border border-border p-2 text-foreground no-underline ${focusRing}`}
-            >
-              <img
-                src={publicAssetHref(item.publicPath)}
-                alt=""
-                className="h-12 w-16 shrink-0 rounded object-cover"
-                width={64}
-                height={48}
-              />
-              <span className="text-sm font-medium">{item.title[language]}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <ul className="flex list-none flex-col gap-2 p-0">
-        {RO_PUBLIC_FIGMA_LINKS.map((item) => (
-          <li key={item.id}>
-            <ExternalAnchor href={item.href} es={es}>
-              {item.label[language]}
-            </ExternalAnchor>
-          </li>
-        ))}
-      </ul>
+    <div className="flex max-w-prose flex-col gap-6">
+      <p className="text-base leading-relaxed text-muted-foreground">
+        {es
+          ? "Instrumentos que construí para research, documentación de flujos, orientación vocacional y cuidado. El código está en el repositorio público."
+          : "Tools I built for research, flow documentation, career guidance, and care. The code is in the public repository."}
+      </p>
+      <p>
+        <ExternalAnchor href={RO_UX_TOOLS_REPO} es={es}>
+          {es ? "Repositorio UX Tools en GitHub" : "UX Tools repository on GitHub"}
+        </ExternalAnchor>
+      </p>
+      <section aria-labelledby="ro-ux-tools-built">
+        <h3 id="ro-ux-tools-built" className="text-lg font-semibold text-foreground">
+          {es ? "Herramientas que construí" : "Tools I built"}
+        </h3>
+        <ul className="mt-3 flex list-none flex-col gap-4 p-0">
+          {RO_UX_TOOLS.map((tool) => (
+            <li key={tool.id} className="min-w-0">
+              <ExternalAnchor href={tool.href} es={es}>
+                {tool.name[language]}
+              </ExternalAnchor>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tool.summary[language]}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="ro-ux-tools-figma">
+        <h3 id="ro-ux-tools-figma" className="text-lg font-semibold text-foreground">
+          Figma
+        </h3>
+        <ul className="mt-3 flex list-none flex-col gap-2 p-0">
+          {RO_PUBLIC_FIGMA_LINKS.map((item) => (
+            <li key={item.id}>
+              <ExternalAnchor href={item.href} es={es}>
+                {item.label[language]}
+              </ExternalAnchor>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
