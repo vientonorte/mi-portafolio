@@ -106,9 +106,12 @@ describe("/en/servicios/ head", () => {
     expect(es).toMatch(/<html lang="es"/);
     expect(es).toContain('<link rel="canonical" href="https://vientonorte.io/servicios/" />');
     expect(es).toContain('hreflang="en" href="https://vientonorte.io/en/servicios/"');
-    expect(es).toContain("<title>Servicios para pymes · Respuesta en 2 días hábiles</title>");
+    expect(es).toContain("<title>Consultoría UX y agencia UX para pymes en Chile · Viento Norte</title>");
     const head = es.slice(0, es.indexOf("</head>"));
-    expect(head).toContain("revisión de accesibilidad de un flujo");
+    expect(head).toContain("Agencia UX para pymes en Chile");
+    expect(head).toContain("revisión de un flujo");
+    expect(head).toContain("72 horas hábiles");
+    expect(head).toContain("$30.000 CLP");
     expect(head).toContain("Revisión de accesibilidad de un flujo (WCAG)");
     expect(head).not.toMatch(/gratis|free/i);
   });

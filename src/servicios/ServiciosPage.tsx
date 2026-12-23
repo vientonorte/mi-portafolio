@@ -170,6 +170,19 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           </div>
         </section>
 
+        <section
+          id="agencia-ux"
+          className="scroll-mt-[calc(var(--header-height)+0.75rem)] border-t border-border/40 bg-background py-12 md:py-16"
+          aria-labelledby="agencia-ux-heading"
+        >
+          <div className="container mx-auto max-w-6xl px-4">
+            <h2 id="agencia-ux-heading" className={SECTION_TITLE_CLASS}>
+              {ui.agencyHeading}
+            </h2>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{ui.agencyBody}</p>
+          </div>
+        </section>
+
         {/* Experiencias (casos con fichas en español) solo en ES. */}
         {locale === "es" ? <ServiciosCasos /> : null}
 

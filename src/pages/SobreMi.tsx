@@ -16,6 +16,7 @@ import { useLanguage } from '../lib/LanguageContext';
 import { useTranslation } from '../lib/i18n';
 import { canonicalFromPath } from '../lib/seo';
 import { isRoPortfolioSite } from '../lib/site-contact';
+import { serviciosHref } from '../lib/servicios-links';
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { withHomeCrumb } from '../lib/breadcrumb-helpers';
@@ -94,6 +95,44 @@ const SobreMi = () => {
       <MetodoRoEvidence />
       {ro ? null : <NavigablePrototypes />}
       <Testimonials />
+      {ro ? null : (
+        <section
+          id="servicios-vn"
+          aria-labelledby="servicios-vn-heading"
+          className="border-t border-border/40 bg-background py-12 md:py-16"
+        >
+          <div className="container mx-auto max-w-5xl px-4">
+            <h2 id="servicios-vn-heading" className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {es ? "Servicios de Viento Norte" : "Viento Norte services"}
+            </h2>
+            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+              {es
+                ? "Consultoría UX y agencia UX para empresas en Chile."
+                : "UX consulting and a UX agency for businesses in Chile."}
+            </p>
+            <nav className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap" aria-label={es ? "Servicios" : "Services"}>
+              <a
+                href={serviciosHref("revision-gratis")}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                {es ? "Revisión de un flujo" : "Review of one flow"}
+              </a>
+              <a
+                href={serviciosHref("consultoria-ux")}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                {es ? "Consultoría UX" : "UX consulting"}
+              </a>
+              <a
+                href={serviciosHref("web-pymes")}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                {es ? "Web para pymes" : "Website for small businesses"}
+              </a>
+            </nav>
+          </div>
+        </section>
+      )}
       <Contact />
     </PageShell>
   );

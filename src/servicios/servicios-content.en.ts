@@ -140,6 +140,9 @@ export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   },
   heroImageCaption: "Example · a small business website",
   heroAddressBar: "example · your website",
+  agencyHeading: "UX agency and UX firm for small businesses in Chile",
+  agencyBody:
+    "Viento Norte is a UX consultancy and a UX agency in Chile. If you need a UX firm to organize a flow, review one flow or publish a website, you can start with one of the three options on this page. The small-business website is ready in 72 business hours for $30.000 CLP.",
 };
 
 const INTENT_LABELS_EN: Record<ServiciosIntent, string> = {
