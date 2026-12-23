@@ -37,6 +37,13 @@ describe("/en/servicios/ contenido", () => {
     expect(hits).toEqual([]);
   });
 
+  it("keeps #revision-gratis and shows no «free» in visible copy", () => {
+    expect(doc.getElementById("revision-gratis")?.getAttribute("data-card")).toBe("revision-gratis");
+    expect(visibleText(doc)).not.toMatch(/\bfree\b/i);
+    expect(doc.body.textContent).toContain("Review of one flow");
+    expect(doc.body.textContent).toContain("Request a review of one flow");
+  });
+
   it("misma forma: tarjetas, ids, intent y precio CLP importado", () => {
     expect(SERVICIOS_CARDS_EN.map((c) => c.id)).toEqual(SERVICIOS_CARDS.map((c) => c.id));
     expect(SERVICIOS_CARDS_EN.map((c) => c.intent)).toEqual(SERVICIOS_CARDS.map((c) => c.intent));

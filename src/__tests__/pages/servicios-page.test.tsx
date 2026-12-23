@@ -49,12 +49,12 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const titles = cards.map((c) => c.querySelector("h3")?.textContent);
     expect(titles).toEqual([
       "Web para Pymes en 72 horas",
-      "Revisión gratis de un flujo",
+      "Revisión de un flujo",
       "Consultoría UX para Pymes",
     ]);
     const prices = cards.map((c) => c.querySelector("[data-price]")?.textContent);
-    // Consultoría UX sin precio (pendiente, decisión Rö vía PO 1-oct 10:32): misma tarjeta, sin bloque «Precio».
-    expect(prices).toEqual(["$30.000 CLP", "Gratis", undefined]);
+    // Revisión sin precio publicado; consultoría UX sin precio (pendiente, decisión Rö vía PO 1-oct 10:32).
+    expect(prices).toEqual(["$30.000 CLP", undefined, undefined]);
     expect(cards[2].textContent).not.toContain("Precio");
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
@@ -84,11 +84,11 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     }
   });
 
-  it("each card's kicker above the title: WCAG card says 'Gratis' (no 'Puerta de entrada')", () => {
+  it("each card's kicker above the title: WCAG card says 'Revisión' (no 'Puerta de entrada')", () => {
     const kickers = [...doc.querySelectorAll("[data-card]")].map((c) =>
       c.querySelector("article > div > p.font-mono")?.textContent
     );
-    expect(kickers).toEqual(["01 · Web en 72 horas", "02 · Gratis", "03 · Consultoría"]);
+    expect(kickers).toEqual(["01 · Web en 72 horas", "02 · Revisión", "03 · Consultoría"]);
     const wcag = doc.querySelector('[data-card="revision-gratis"]')!;
     const kicker = wcag.querySelector("article > div > p.font-mono")!;
     expect(kicker.compareDocumentPosition(wcag.querySelector("h3")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -99,6 +99,15 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const h1s = doc.querySelectorAll("h1");
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toContain("Tecnología para empresas");
+  });
+
+  it("keeps #revision-gratis and shows no «gratis» in visible copy", () => {
+    expect(doc.getElementById("revision-gratis")?.getAttribute("data-card")).toBe("revision-gratis");
+    const visible = (doc.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(visible).not.toMatch(/\bgratis\b/i);
+    expect(visible).toContain("Estrena tu web, parte revisando un flujo o conversemos un proyecto a tu medida.");
+    expect(visible).toContain("Revisión de un flujo");
+    expect(visible).toContain("Pedir revisión de un flujo");
   });
 
   it("shows the agency UX H2 before the contact form and does not mount the Campo video", () => {
@@ -146,7 +155,7 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     ]);
     expect(radios.map((r) => r.closest("label")?.textContent)).toEqual([
       "Web nueva",
-      "Revisión gratis de un flujo",
+      "Revisión de un flujo",
       "Consultoría UX",
       "Otro servicio digital",
     ]);
@@ -332,17 +341,17 @@ describe("/servicios/ contact form (client)", () => {
   });
 
   it.each([
-    ["Quiero mi web", "Web nueva"],
-    ["Pedir revisión gratis", "Revisión gratis de un flujo"],
-    ["Conversar mi caso", "Consultoría UX"],
-  ])("card button '%s' preselects '%s' on the line", (cta, expected) => {
+    ["Quiero mi web", "Web nueva", "Web nueva"],
+    ["Pedir revisión de un flujo", "Revisión gratis de un flujo", "Revisión de un flujo"],
+    ["Conversar mi caso", "Consultoría UX", "Consultoría UX"],
+  ])("card button '%s' preselects '%s' on the line", (cta, expected, visible) => {
     Element.prototype.scrollIntoView = vi.fn();
     rtlRender(<ServiciosPage />);
     expect(checkedIntent()).toBe("");
     fireEvent.click(screen.getByRole("link", { name: cta }));
     expect(checkedIntent()).toBe(expected);
-    expect(screen.getByRole("radio", { name: expected })).toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent(`Opción seleccionada en el formulario: ${expected}.`);
+    expect(screen.getByRole("radio", { name: visible })).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent(`Opción seleccionada en el formulario: ${visible}.`);
   });
 
   it("card preselect clears a pending intent error; submit without consent does not call fetch", async () => {
@@ -358,7 +367,7 @@ describe("/servicios/ contact form (client)", () => {
     fireEvent.click(screen.getByRole("link", { name: "Conversar mi caso" }));
     expect(checkedIntent()).toBe("Consultoría UX");
     expect(screen.queryByText("Elige qué necesitas.")).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "Pedir revisión gratis" }));
+    fireEvent.click(screen.getByRole("link", { name: "Pedir revisión de un flujo" }));
     expect(checkedIntent()).toBe("Revisión gratis de un flujo");
     fireEvent.click(screen.getByRole("link", { name: "Quiero mi web" }));
     expect(checkedIntent()).toBe("Web nueva");

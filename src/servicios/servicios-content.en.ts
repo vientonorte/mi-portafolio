@@ -77,8 +77,8 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
   },
   {
     ...review,
-    eyebrow: "Free",
-    title: "Free review of one flow",
+    eyebrow: "Review",
+    title: "Review of one flow",
     audience: AUDIENCE_REVIEW,
     closedScope: "Covers one flow. No commitment.",
     forWhom: AUDIENCE_REVIEW,
@@ -87,9 +87,8 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
       "Prioritized list of barriers and how to fix them.",
       "30-min conversation to go over the findings.",
     ],
-    price: "Free",
     priceNote: "No commitment. One flow per company.",
-    cta: "Request a free review",
+    cta: "Request a review of one flow",
     thumbnail: {
       kind: "device",
       addressBar: "x-cms · flow",
@@ -126,7 +125,7 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
 export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   skipLink: "Skip to main content",
   optionsHeading: "Three ways to start",
-  optionsLead: "Launch your website, start at no cost by reviewing one flow, or let's talk about a tailored project.",
+  optionsLead: "Launch your website, start by reviewing one flow, or let's talk about a tailored project.",
   contactHeading: "Tell us what you need",
   contactLead: "No commitment.",
   emailLead: "Prefer email? Write to us at",
@@ -147,7 +146,7 @@ export const SERVICIOS_UI_EN: ServiciosUiCopy = {
 
 const INTENT_LABELS_EN: Record<ServiciosIntent, string> = {
   "Web nueva": "New website",
-  "Revisión gratis de un flujo": "Free review of one flow",
+  "Revisión gratis de un flujo": "Review of one flow",
   "Consultoría UX": "UX consulting",
   "Otro servicio digital": "Other digital service",
 };

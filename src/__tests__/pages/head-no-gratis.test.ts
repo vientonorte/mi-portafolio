@@ -11,7 +11,8 @@ import es from "../../lib/i18n/locales/es";
 import { localizeServiciosShell } from "@/servicios/servicios-head";
 
 const BANNED = /\b(?:gratis|free)\b/i;
-const PHRASE = "revisión de accesibilidad de un flujo";
+const HOME_DESCRIPTION =
+  "Consultoría y agencia UX para empresas en Chile. Revisión de un flujo y web para pymes.";
 const root = process.cwd();
 
 function headOf(html: string, label: string): string {
@@ -21,15 +22,22 @@ function headOf(html: string, label: string): string {
 }
 
 describe("heads of /, /servicios/ and /en/servicios/ without «gratis»/«free»", () => {
-  it("source index.html <head> says «revisión de accesibilidad de un flujo» and has no banned words", () => {
+  it("source index.html home metas use the share description and have no banned words", () => {
     const html = readFileSync(resolve(root, "index.html"), "utf8");
     const head = headOf(html, "index.html");
-    expect(head.toLowerCase()).toContain(PHRASE);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector("title")?.textContent).toBe(
+      "Viento Norte · Consultoría y agencia UX para empresas en Chile"
+    );
+    expect(doc.querySelector('meta[name="description"]')?.getAttribute("content")).toBe(HOME_DESCRIPTION);
+    expect(doc.querySelector('meta[property="og:description"]')?.getAttribute("content")).toBe(HOME_DESCRIPTION);
+    expect(doc.querySelector('meta[name="twitter:description"]')?.getAttribute("content")).toBe(HOME_DESCRIPTION);
     expect(head).not.toMatch(BANNED);
   });
 
   it("Helmet home descriptions (ES/EN) have no banned words", () => {
-    expect(es.seo.pages.home.description.toLowerCase()).toContain(PHRASE);
+    expect(es.seo.pages.home.description).toBe(HOME_DESCRIPTION);
+    expect(es.seo.pages.home.title).toBe("Viento Norte · Consultoría y agencia UX para empresas en Chile");
     expect(es.seo.pages.home.description).not.toMatch(BANNED);
     expect(en.seo.pages.home.description).not.toMatch(BANNED);
   });
