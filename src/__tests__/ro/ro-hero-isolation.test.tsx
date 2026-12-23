@@ -78,7 +78,14 @@ describe("apex isolation · hero de ro y KPIs", () => {
     expect(RO_PUBLIC_FIGMA_LINKS).toHaveLength(4);
     expect(panel!.textContent).toContain("Fundación Belén Educa");
     expect(panel!.textContent).not.toMatch(/NO DATO|NO DATA/);
-    expect(panel!.querySelectorAll(".ro-ux-tool-card")).toHaveLength(RO_UX_TOOLS.length);
+    const cards = [...panel!.querySelectorAll(".ro-ux-tool-card")];
+    expect(cards).toHaveLength(RO_UX_TOOLS.length);
+    for (const card of cards) {
+      expect(card.className).toContain("rounded-2xl");
+      expect(card.className).toContain("border-border");
+      expect(card.className).toContain("bg-card");
+      expect(card.className).toContain("text-card-foreground");
+    }
     const previewSrcs = [...panel!.querySelectorAll("img")].map((img) => img.getAttribute("src"));
     expect(previewSrcs).toEqual(RO_UX_TOOLS.map((item) => `/${item.preview}`));
 
@@ -110,16 +117,29 @@ describe("apex isolation · hero de ro y KPIs", () => {
     }
   });
 
-  it("las tarjetas de UX Tools usan tokens de ro y del sistema VN", () => {
+  it("las tarjetas de UX Tools usan el mismo patrón de superficie que Prototipos", () => {
+    const tabs = readFileSync(path.join(root, "src/ro/RoProfileTabs.tsx"), "utf8");
+    const prototypes = readFileSync(path.join(root, "src/ro/RoPrototypeCards.tsx"), "utf8");
     const css = readFileSync(path.join(root, "src/styles/ro-portfolio.css"), "utf8");
-    expect(css).toContain(".ro-ux-tool-card");
-    expect(css).toContain("var(--card)");
-    expect(css).toContain("var(--border)");
-    expect(css).toContain("var(--vn-radius-lg)");
-    expect(css).toContain("var(--vn-space-4)");
-    expect(css).toContain("var(--vn-text-lg)");
-    expect(css).toContain("var(--vn-text-sm)");
+    const tokens = readFileSync(path.join(root, "src/data/design-tokens.ts"), "utf8");
+    const vn = readFileSync(path.join(root, "src/styles/vn-tokens.css"), "utf8");
+
+    expect(prototypes).toContain("overflow-hidden rounded-2xl border border-border bg-card");
+    expect(tabs).toContain("overflow-hidden rounded-2xl border border-border bg-card");
+    expect(tabs).toContain("text-card-foreground");
+    expect(tabs).toContain("p-4 sm:p-5");
+    expect(tabs).toContain("text-xl font-semibold tracking-tight text-foreground");
+    expect(tabs).toContain("text-sm leading-relaxed text-muted-foreground");
+    const uxStart = tabs.indexOf("function UxToolsPanel");
+    const uxPanel = tabs.slice(uxStart, tabs.indexOf("function CopywritingPanel"));
+    expect(uxPanel).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(uxPanel).not.toMatch(/\b\d+px\b/);
+    expect(css).toContain("--card:");
+    expect(css).toContain("--border:");
     expect(css).toContain('html[data-ro-portfolio="1"].dark');
+    expect(tokens).toContain('cssVar: "--radius-xl"');
+    expect(tokens).toContain('value: "16px"');
+    expect(vn).toContain("--vn-radius-lg:   16px");
   });
 
   it("las previews del visor de prototipos existen en public/", async () => {

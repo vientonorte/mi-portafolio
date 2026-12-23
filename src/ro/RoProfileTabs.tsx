@@ -53,8 +53,8 @@ function PrototypesPanel({ language }: { language: "es" | "en" }) {
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
   return (
-    <div className="ro-ux-tools">
-      <p className="ro-ux-tools-lead">
+    <div className="flex flex-col gap-6">
+      <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
         {es
           ? "Instrumentos que construí para research, documentación de flujos, orientación vocacional y cuidado. El código está en el repositorio público."
           : "Tools I built for research, flow documentation, career guidance, and care. The code is in the public repository."}
@@ -65,22 +65,27 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
         </ExternalAnchor>
       </p>
       <section aria-labelledby="ro-ux-tools-built">
-        <h3 id="ro-ux-tools-built" className="ro-ux-tools-heading">
+        <h3 id="ro-ux-tools-built" className="text-lg font-semibold text-foreground">
           {es ? "Herramientas que construí" : "Tools I built"}
         </h3>
-        <ul className="ro-ux-tools-grid">
+        <ul className="m-0 mt-4 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
           {RO_UX_TOOLS.map((tool) => (
-            <li key={tool.id}>
-              <article className="ro-ux-tool-card">
+            <li key={tool.id} className="min-w-0">
+              <article className="ro-ux-tool-card flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground">
                 <img
                   src={publicAssetHref(tool.preview)}
                   alt=""
                   width={960}
                   height={540}
+                  className="aspect-[16/9] w-full object-cover object-top"
                 />
-                <div className="ro-ux-tool-card-body">
-                  <h4>{tool.name[language]}</h4>
-                  <p>{tool.summary[language]}</p>
+                <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+                  <h4 className="text-xl font-semibold tracking-tight text-foreground">
+                    {tool.name[language]}
+                  </h4>
+                  <p className="flex-1 text-sm leading-relaxed text-muted-foreground">
+                    {tool.summary[language]}
+                  </p>
                   <ExternalAnchor href={tool.href} es={es}>
                     {es ? `Abrir ${tool.name.es}` : `Open ${tool.name.en}`}
                   </ExternalAnchor>
@@ -91,10 +96,10 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
         </ul>
       </section>
       <section aria-labelledby="ro-ux-tools-figma">
-        <h3 id="ro-ux-tools-figma" className="ro-ux-tools-heading">
+        <h3 id="ro-ux-tools-figma" className="text-lg font-semibold text-foreground">
           Figma
         </h3>
-        <ul className="ro-ux-figma-links">
+        <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-5 gap-y-2 p-0">
           {RO_PUBLIC_FIGMA_LINKS.map((item) => (
             <li key={item.id}>
               <ExternalAnchor href={item.href} es={es}>
