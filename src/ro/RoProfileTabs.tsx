@@ -4,6 +4,7 @@ import { MARKETING_KPIS_2020 } from "../data/pareti-kpi-2020";
 import { useLanguage } from "../lib/LanguageContext";
 import { COPYWRITING_PORTFOLIO_URL } from "../lib/site-contact";
 import { RO_PUBLIC_FIGMA_LINKS } from "./ro-public-figma";
+import { publicAssetHref } from "./ro-static-prototypes";
 import { RO_UX_TOOLS, RO_UX_TOOLS_REPO } from "./ro-ux-tools";
 import { RoPrototypeCards } from "./RoPrototypeCards";
 
@@ -52,8 +53,8 @@ function PrototypesPanel({ language }: { language: "es" | "en" }) {
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
   return (
-    <div className="flex max-w-prose flex-col gap-6">
-      <p className="text-base leading-relaxed text-muted-foreground">
+    <div className="ro-ux-tools">
+      <p className="ro-ux-tools-lead">
         {es
           ? "Instrumentos que construí para research, documentación de flujos, orientación vocacional y cuidado. El código está en el repositorio público."
           : "Tools I built for research, flow documentation, career guidance, and care. The code is in the public repository."}
@@ -64,25 +65,36 @@ function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) 
         </ExternalAnchor>
       </p>
       <section aria-labelledby="ro-ux-tools-built">
-        <h3 id="ro-ux-tools-built" className="text-lg font-semibold text-foreground">
+        <h3 id="ro-ux-tools-built" className="ro-ux-tools-heading">
           {es ? "Herramientas que construí" : "Tools I built"}
         </h3>
-        <ul className="mt-3 flex list-none flex-col gap-4 p-0">
+        <ul className="ro-ux-tools-grid">
           {RO_UX_TOOLS.map((tool) => (
-            <li key={tool.id} className="min-w-0">
-              <ExternalAnchor href={tool.href} es={es}>
-                {tool.name[language]}
-              </ExternalAnchor>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tool.summary[language]}</p>
+            <li key={tool.id}>
+              <article className="ro-ux-tool-card">
+                <img
+                  src={publicAssetHref(tool.preview)}
+                  alt=""
+                  width={960}
+                  height={540}
+                />
+                <div className="ro-ux-tool-card-body">
+                  <h4>{tool.name[language]}</h4>
+                  <p>{tool.summary[language]}</p>
+                  <ExternalAnchor href={tool.href} es={es}>
+                    {es ? `Abrir ${tool.name.es}` : `Open ${tool.name.en}`}
+                  </ExternalAnchor>
+                </div>
+              </article>
             </li>
           ))}
         </ul>
       </section>
       <section aria-labelledby="ro-ux-tools-figma">
-        <h3 id="ro-ux-tools-figma" className="text-lg font-semibold text-foreground">
+        <h3 id="ro-ux-tools-figma" className="ro-ux-tools-heading">
           Figma
         </h3>
-        <ul className="mt-3 flex list-none flex-col gap-2 p-0">
+        <ul className="ro-ux-figma-links">
           {RO_PUBLIC_FIGMA_LINKS.map((item) => (
             <li key={item.id}>
               <ExternalAnchor href={item.href} es={es}>

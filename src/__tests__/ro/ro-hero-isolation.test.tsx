@@ -78,7 +78,9 @@ describe("apex isolation · hero de ro y KPIs", () => {
     expect(RO_PUBLIC_FIGMA_LINKS).toHaveLength(4);
     expect(panel!.textContent).toContain("Fundación Belén Educa");
     expect(panel!.textContent).not.toMatch(/NO DATO|NO DATA/);
-    expect(panel!.querySelector("img")).toBeNull();
+    expect(panel!.querySelectorAll(".ro-ux-tool-card")).toHaveLength(RO_UX_TOOLS.length);
+    const previewSrcs = [...panel!.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+    expect(previewSrcs).toEqual(RO_UX_TOOLS.map((item) => `/${item.preview}`));
 
     const shipped = [
       readFileSync(path.join(root, "src/ro/RoProfileTabs.tsx"), "utf8"),
@@ -100,6 +102,24 @@ describe("apex isolation · hero de ro y KPIs", () => {
     for (const item of RO_STATIC_PROTOTYPES) {
       expect(existsSync(path.join(root, "public", item.publicPath)), item.publicPath).toBe(true);
     }
+  });
+
+  it("las previews de las tarjetas de UX Tools existen en public/", () => {
+    for (const item of RO_UX_TOOLS) {
+      expect(existsSync(path.join(root, "public", item.preview)), item.preview).toBe(true);
+    }
+  });
+
+  it("las tarjetas de UX Tools usan tokens de ro y del sistema VN", () => {
+    const css = readFileSync(path.join(root, "src/styles/ro-portfolio.css"), "utf8");
+    expect(css).toContain(".ro-ux-tool-card");
+    expect(css).toContain("var(--card)");
+    expect(css).toContain("var(--border)");
+    expect(css).toContain("var(--vn-radius-lg)");
+    expect(css).toContain("var(--vn-space-4)");
+    expect(css).toContain("var(--vn-text-lg)");
+    expect(css).toContain("var(--vn-text-sm)");
+    expect(css).toContain('html[data-ro-portfolio="1"].dark');
   });
 
   it("las previews del visor de prototipos existen en public/", async () => {
