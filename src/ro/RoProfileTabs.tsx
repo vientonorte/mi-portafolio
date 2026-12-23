@@ -53,7 +53,7 @@ function PrototypesPanel({ language }: { language: "es" | "en" }) {
 
 function UxToolsPanel({ es, language }: { es: boolean; language: "es" | "en" }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="ro-ux-tools flex flex-col gap-6">
       <p className="max-w-prose text-base leading-relaxed text-muted-foreground">
         {es
           ? "Instrumentos que construí para research, documentación de flujos, orientación vocacional y cuidado. El código está en el repositorio público."

@@ -140,6 +140,9 @@ describe("apex isolation · hero de ro y KPIs", () => {
     expect(tokens).toContain('cssVar: "--radius-xl"');
     expect(tokens).toContain('value: "16px"');
     expect(vn).toContain("--vn-radius-lg:   16px");
+    expect(tabs).toContain('className="ro-ux-tools flex flex-col gap-6"');
+    expect(css).toContain("scroll-margin-bottom: calc(var(--back-to-top-offset) + var(--vn-touch-comfort) + var(--vn-space-2))");
+    expect(css).toContain("scroll-margin-top: calc(var(--header-height) + var(--vn-space-3))");
   });
 
   it("las previews del visor de prototipos existen en public/", async () => {
