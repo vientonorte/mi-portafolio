@@ -59,7 +59,9 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
     expect(cards[0].textContent).toContain("72 horas");
-    expect(cards[0].textContent).toContain("50%");
+    expect(cards[0].textContent).toContain("100%");
+    expect(cards[0].textContent).toContain("un solo pago");
+    expect(cards[0].textContent).not.toContain("50/50");
     expect(cards[0].textContent).toContain("después del primer contacto");
     for (const c of cards) {
       expect(c.textContent).toContain("Para quién");
@@ -118,6 +120,11 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const row = doc.querySelector('[data-price-cta="web-pymes"]')!;
     expect(row.querySelector("[data-price]")?.textContent).toBe("$30.000 CLP");
     expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
+  });
+
+  it("hero offer states the $30.000 price with 100% payment", () => {
+    expect(doc.body.textContent).toContain("Web en 72h · $30.000 · 100%");
+    expect(doc.body.textContent).not.toContain("50/50");
   });
 
   it("renders the contact form with source 'servicios' and required consent", () => {

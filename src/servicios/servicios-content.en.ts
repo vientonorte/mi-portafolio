@@ -64,7 +64,7 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
     // Mismo precio publicado (CLP), importado del ES.
     price: web.price,
     priceNote:
-      "50/50 payment: 50% at the start and 50% on delivery. Payment is arranged after the first contact. Domain, hosting and online store are quoted separately.",
+      "Full payment upfront, in one payment. Payment is arranged after the first contact. Domain, hosting and online store are quoted separately.",
     cta: "I want my website",
     thumbnail: {
       kind: "device",

@@ -43,6 +43,8 @@ describe("/en/servicios/ contenido", () => {
     expect(SERVICIOS_CARDS_EN[0].price).toBe(SERVICIOS_CARDS[0].price);
     expect(SERVICIOS_CARDS_EN[2].price).toBeUndefined();
     expect(doc.querySelector("#web-pymes [data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(doc.querySelector("#web-pymes")?.textContent).toContain("Full payment upfront, in one payment");
+    expect(doc.querySelector("#web-pymes")?.textContent).not.toContain("50/50");
   });
 
   it("form: etiquetas EN, valores de intent y form_id (source) sin cambios", () => {
