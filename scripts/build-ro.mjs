@@ -5,8 +5,8 @@
  *
  * 1. vite build --config vite.ro.config.ts (entrada única sobre-mi; no importa App).
  * 2. Prerender de la ficha con src/sobre-mi/entry-server.tsx (igual que el apex) y dist-ro/sobre-mi/index.html → dist-ro/index.html.
- * 3. Copia desde public/ solo lo referenciado por el HTML/JS/CSS emitido, más public/ar/ (/ar).
- *    No van CV, sw.js, manifest, sitemap ni el resto del sitio.
+ * 3. Copia desde public/ solo lo referenciado por el HTML/JS/CSS emitido, más public/ar/ (/ar)
+ *    y los CV (PDF y Word ATS, ES/EN) que la ficha enlaza. No van sw.js, manifest, sitemap ni el resto.
  *
  * VITE_*: valores PÚBLICOS, los mismos que ya se ven en el bundle de https://vientonorte.io y en ro-portafolio#1.
  * Nada secreto. Se pueden sobrescribir por entorno. No se usa VITE_FORM_SUBMIT_INBOX.
@@ -114,7 +114,33 @@ const copyPublic = (rel) => {
   if (TEXT.test(rel)) queue.push(dest);
 };
 const REF = /(?:^|["'`(\s,=])\/((?:[\w@.~-]+\/)*[\w@.~-]+\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf|mp4|webm|json|webmanifest|txt))(?=[?#"'`)\s,]|$)/g;
-const EXCLUDE = /^(sw\.js|manifest\.json|sitemap\.xml|robots\.txt|google[\w]+\.html)$|\.(pdf|docx?)$/i;
+const EXCLUDE = /^(sw\.js|manifest\.json|sitemap\.xml|robots\.txt|google[\w]+\.html)$/i;
+const RO_CV_FILES = [
+  'cv-rodrigo-gaete-ux.pdf',
+  'cv-rodrigo-gaete-ux-en.pdf',
+  'Rodrigo-Gaete-CV-ES-ATS.docx',
+  'Rodrigo-Gaete-CV-EN-ATS.docx',
+];
+/** Previews del visor: el bundle las pide como /images/…, pero el fuente no siempre lleva la barra. */
+const RO_PREVIEW_FILES = [
+  'images/sura/ria-onboarding.png',
+  'images/vn-assets/claro-tienda-comparar.png',
+  'images/vn-assets/claro-portal-carrito.png',
+  'images/vn-assets/avem-landing.png',
+  'images/vn-assets/karri-shopper-onboarding.png',
+  'images/vn-assets/valuesite-mobile.png',
+  'images/vn-assets/ava-alertas.png',
+  'images/vn-assets/avex-mobile.png',
+  // Portadas del timeline (about-visuals): el bundle las arma con la base + "images/…", sin barra inicial,
+  // así que el escaneo de referencias no las veía y daban 404 bajo /qa/ro/.
+  'images/sura/web-prototype.png',
+  'images/transvip/figma-prototype.png',
+  'images/experience/karri-logo.webp',
+  'images/experience/marana-sitio-home.webp',
+  'images/experience/pareti-sitio-web.webp',
+  'images/experience/negra-colora-infografia.webp',
+  'images/experience/teatro-di-popolo-sacco-vanzetti.webp',
+];
 queue.push(...walk(outDir).filter((f) => TEXT.test(f)));
 while (queue.length) {
   const file = queue.shift();
@@ -125,6 +151,7 @@ while (queue.length) {
     copyPublic(rel);
   }
 }
+for (const file of [...RO_CV_FILES, ...RO_PREVIEW_FILES]) copyPublic(file);
 // /ar (sitio estático propio en public/ar/).
 for (const f of walk(path.join(publicDir, 'ar'))) {
   const rel = path.relative(publicDir, f);

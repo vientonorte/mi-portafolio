@@ -37,7 +37,7 @@ import { cn } from "../../lib/utils";
 import { sitePrivacyHref, staticMobileDrawerLinks, type SiteNavLink } from "../../lib/site-nav";
 import { footer as esFooter } from "../../lib/i18n/locales/es/portfolio";
 import { footer as enFooter } from "../../lib/i18n/locales/en/portfolio";
-import { SITE_CONTACT, getContactMailtoUrl } from "../../lib/site-contact";
+import { SITE_CONTACT, getContactMailtoUrl, isRoPortfolioSite } from "../../lib/site-contact";
 import { VIENTO_NORTE_LINKS } from "../../lib/viento-norte-links";
 
 /** Enlace plano (sin router ni nav-config) para páginas estáticas. Fuente: src/lib/site-nav.ts. */
@@ -648,6 +648,8 @@ function SiteNavigation({
         hidden={isHidden}
         consentEntry
         consentLocale={language === "en" ? "en" : "es"}
+        /* ro: la cáscara sigue el idioma elegido (tema y menú en inglés cuando la ficha está en EN). */
+        locale={isRoPortfolioSite() && language === "en" ? "en" : "es"}
         menuOpen={isMenuOpen}
         onToggleMenu={toggleMenu}
         menuControlsId="mobile-menu"

@@ -15,6 +15,10 @@ const KEYS = [
   ['lrMqvUER', 'ZjDwTwZpQRBSC5'],
   ['D39xjsA7', 'ObbhntcDEyPWQG'],
   ['xqCj0eIo', 'cn9cG6pbPKu6Vy'],
+  ['APn3mOxo', 'PNYpdmzy5McknV'],
+  ['hdIHkcS0', 'NX9UFua6tDWUaj'],
+  ['OgKa9iet', 'wkcNl2PjqeExSP'],
+  ['yhwluC3Q', 'Uir9hpbCzRG5k5'],
 ].map(([a, b]) => a + b);
 
 if (!fs.existsSync(dist)) {

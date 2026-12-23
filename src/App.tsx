@@ -144,7 +144,7 @@ export function PortfolioFrame({ children }: { children: React.ReactNode }) {
         <QaEnvBanner />
         <ScrollManager />
         <a href="#main" className="skip-link">
-          Ir al contenido principal
+          {language === "en" ? "Skip to main content" : "Ir al contenido principal"}
         </a>
         {/* Nav compartida en todas las vistas con chrome (home y subpáginas). Sin SubpageToolbar ni migas (TL 9-oct). */}
         {!hideSiteChrome && <RouterNavigation />}

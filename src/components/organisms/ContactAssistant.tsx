@@ -40,6 +40,7 @@ import { trackContactSubmitted } from "../../lib/contact-conversion";
 import {
   A11Y_FREE_SCHEDULE_URL,
   SITE_CONTACT,
+  isRoPortfolioSite,
 } from "../../lib/site-contact";
 import type { ConsultingPackageId } from "../../data/vientonorte-consulting";
 import { FreeA11yScheduleCta } from "../molecules/FreeA11yScheduleCta";
@@ -761,7 +762,7 @@ export function ContactAssistant({
                 {isSubmitting ? a.sending : a.send}
                 <Send className="ml-2 h-4 w-4" />
               </Button>
-              <PrivacyNotice />
+              <PrivacyNotice locale={isRoPortfolioSite() && language === "en" ? "en" : "es"} />
             </div>
           )}
         </motion.div>

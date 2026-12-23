@@ -260,10 +260,14 @@ export function Contact({
     >
         <div className="text-center mb-8">
           <SectionHeader
-            badge={surfaceCopy?.badge ?? t.badge}
+            badge={isRoPortfolioSite() && !surfaceCopy ? undefined : (surfaceCopy?.badge ?? t.badge)}
             badgeIcon={Send}
             title={surfaceCopy?.title ?? t.title}
-            description={surfaceCopy?.description ?? t.description}
+            description={
+              isRoPortfolioSite() && !surfaceCopy
+                ? t.description.replace(t.responseBadge, "").replace(/\s*\.\s*$/, "").replace(/\.$/, "").trim() + "."
+                : (surfaceCopy?.description ?? t.description)
+            }
             titleId="contact-heading"
           />
           <Badge variant="secondary" className="mt-4">
@@ -315,9 +319,11 @@ export function Contact({
                   <CardTitle className="text-lg md:text-xl">
                     {surfaceCopy?.infoTitle ?? t.info.title}
                   </CardTitle>
-                  <CardDescription>
-                    {surfaceCopy?.infoDescription ?? t.info.description}
-                  </CardDescription>
+                  {isRoPortfolioSite() && !surfaceCopy ? null : (
+                    <CardDescription>
+                      {surfaceCopy?.infoDescription ?? t.info.description}
+                    </CardDescription>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-3">
@@ -560,7 +566,7 @@ export function Contact({
                         <Send className="ml-2 h-4 w-4" />
                       </Button>
 
-                      <PrivacyNotice />
+                      <PrivacyNotice locale={isRoPortfolioSite() && language === "en" ? "en" : "es"} />
 
                       {/* Estados anunciados: enviando/éxito (polite) y error (assertive). */}
                       <p
