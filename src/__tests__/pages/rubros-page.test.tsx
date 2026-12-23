@@ -37,16 +37,20 @@ describe("rubros.json", () => {
     for (const slug of RUBRO_SLUGS) expect(slug).toMatch(/^web-[a-z0-9-]+$/);
   });
 
-  it("offer is Web pymes $30.000 · 72 h · 50/50 and form source is web-<rubro>", () => {
+  it("offer is Web pymes $30.000 · 72 h · pago 100% and form source is web-<rubro>", () => {
     expect(RUBRO_OFFER.priceValue).toBe(30000);
     expect(RUBRO_OFFER.price).toBe("$30.000 CLP");
     expect(RUBRO_OFFER.delivery).toContain("72 horas");
-    expect(RUBRO_OFFER.payment).toContain("50/50");
+    expect(RUBRO_OFFER.payment).toContain("100%");
+    expect(RUBRO_OFFER.payment).toContain("un solo pago");
+    expect(RUBRO_OFFER.payment).not.toContain("50/50");
     expect(RUBRO_OFFER.intent).toBe("Web nueva");
     for (const [slug, r] of Object.entries(RUBROS)) {
       expect(r.form.source).toBe(slug);
       expect(r.form.source.length).toBeLessThanOrEqual(40);
       expect(r.seo.description.length).toBeLessThanOrEqual(160);
+      expect(r.seo.description).toContain("Pago 100%");
+      expect(r.seo.description).not.toContain("50/50");
       expect(r.seo.title).toMatch(/ · Viento Norte$/);
     }
   });
@@ -114,7 +118,8 @@ describe("rubros.json", () => {
 
   it("copy has no invented stats, testimonials or real client names", () => {
     const text = JSON.stringify(RUBROS);
-    expect(text).not.toMatch(/\d+\s?%/); // sin cifras de resultados
+    // El término de pago publicado («Pago 100%») no es una cifra de resultados.
+    expect(text.replaceAll("Pago 100%", "Pago completo")).not.toMatch(/\d+\s?%/); // sin cifras de resultados
     expect(text).not.toMatch(/testimonio|nuestros clientes|clientes felices/i);
     expect(text).not.toMatch(/dentalfamily|dentelite|dental family/i);
     expect(text).not.toMatch(/\/s\/|\/#\//);
@@ -163,11 +168,13 @@ describe("/servicios/web-dental/ prerender (base '/')", () => {
     expect(doc.querySelector('button[type="submit"]')!.className).toContain("bg-brand-gradient-aa");
   });
 
-  it("offer shows $30.000 CLP, 72 horas and pago 50/50", () => {
+  it("offer shows $30.000 CLP, 72 horas and pago 100%", () => {
     const offer = doc.querySelector("[data-offer]")!;
     expect(offer.querySelector("[data-price]")!.textContent).toBe("$30.000 CLP");
     expect(offer.textContent).toContain("72 horas");
-    expect(offer.textContent).toContain("50%");
+    expect(offer.textContent).toContain("100%");
+    expect(offer.textContent).toContain("un solo pago");
+    expect(offer.textContent).not.toContain("50/50");
     expect(offer.textContent).toContain("Para quién");
   });
 

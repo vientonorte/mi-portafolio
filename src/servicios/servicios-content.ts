@@ -104,7 +104,7 @@ export const SERVICIOS_HERO = {
   badge: "Viento Norte · pymes",
   eyebrow: "Servicios",
   /** Oferta con precio en el primer pantallazo móvil (misma cadena que la home; términos en SERVICIOS_CARDS). */
-  offer: "Web en 72h · $30.000 · 50/50",
+  offer: "Web en 72h · $30.000 · 100%",
   /** Alineado con la home: "Tecnología para empresas." */
   title: "Tecnología para empresas: elige cómo partimos.",
   audience: "Elige el paso y sigue el recorrido.",
@@ -132,7 +132,7 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
     ],
     price: "$30.000 CLP",
     priceNote:
-      "Pago 50/50: 50% al partir y 50% al entregar. El pago se coordina después del primer contacto. Dominio, hosting y tienda online se cotizan aparte.",
+      "Pago 100% en un solo pago. El pago se coordina después del primer contacto. Dominio, hosting y tienda online se cotizan aparte.",
     cta: "Quiero mi web",
     intent: "Web nueva",
     thumbnail: {

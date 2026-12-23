@@ -20,7 +20,7 @@ const H2_CLASS = "text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
 /**
  * Plantilla de landing por rubro (P4). Misma cáscara que /servicios/ (Navigation
  * estática, tokens de la home, componentes marketing, formulario del relay).
- * Oferta: Web pymes ($30.000 · 72 h · 50/50), preseleccionada en el formulario.
+ * Oferta: Web pymes ($30.000 · 72 h · pago 100%), preseleccionada en el formulario.
  */
 export function RubroPage({ slug }: { slug: string }) {
   const rubro = getRubro(slug);

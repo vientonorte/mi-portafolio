@@ -9,7 +9,7 @@ export interface HeroWithMockupProps {
   headingId: string;
   badge?: string;
   /**
-   * Oferta destacada (p. ej. «Web en 72h · $30.000 · 50/50»). Va primero en el
+   * Oferta destacada (p. ej. «Web en 72h · $30.000 · 100%»). Va primero en el
    * hero para que quede visible sin scroll en mobile (390×844 y 360×740).
    * Misma caja que el badge (min-h-8, 1 línea) para no mover el DeviceMockup
    * aprobado en 5d17bb9 (criterio PO S42; e2e scripts/e2e-home-s42.mjs).

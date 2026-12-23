@@ -10,7 +10,7 @@
  *   E2E_SHOTS_DIR=/ruta node scripts/e2e-servicios-above-fold.mjs   # guarda capturas
  *
  * Chequeos (viewport 390×844 con scroll 0; el 360×740 va como control de equipos chicos):
- *  1. El precio (oferta «Web en 72h · $30.000 · 50/50») queda ENTERO dentro del viewport y no tapado.
+ *  1. El precio (oferta «Web en 72h · $30.000 · 100%») queda ENTERO dentro del viewport y no tapado.
  *  2. El CTA principal («Escríbenos» → #contacto) queda ENTERO dentro del viewport y no tapado.
  *  3. El CTA mide ≥ 44 px de alto (objetivo táctil, WCAG 2.5.8) y su foco por teclado es visible (outline).
  *  4. Con prefers-reduced-motion: reduce el CTA no tiene transiciones/animaciones largas.
@@ -31,7 +31,7 @@ const BASE = (args.find((a) => !a.startsWith('--')) || 'http://127.0.0.1:4173').
 const SHOTS = process.env.E2E_SHOTS_DIR || '';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-const PRICE_TEXT = 'Web en 72h · $30.000 · 50/50';
+const PRICE_TEXT = 'Web en 72h · $30.000 · 100%';
 const VIEWPORTS = [
   { width: 390, height: 844, consent: 'open' },
   { width: 360, height: 740, consent: 'chosen' },

@@ -8,7 +8,7 @@
     "priceValue": 30000,
     "currency": "CLP",
     "delivery": "Lista en 72 horas hábiles.",
-    "payment": "Pago 50/50: 50% al partir y 50% al entregar. El pago se coordina después del primer contacto.",
+    "payment": "Pago 100% en un solo pago. El pago se coordina después del primer contacto.",
     "intent": "Web nueva"
   },
   "rubros": {
@@ -93,7 +93,7 @@
       },
       "seo": {
         "title": "Web para clínicas dentales en 72 horas · Viento Norte",
-        "description": "Web para tu clínica dental por $30.000 en 72 horas: reserva de hora a la vista, lista para Google y rápida en el celular. Pago 50/50. Viento Norte, Chile."
+        "description": "Web para tu clínica dental por $30.000 en 72 horas: reserva de hora a la vista, lista para Google y rápida en el celular. Pago 100% de una. Viento Norte, Chile."
       },
       "form": {
         "source": "web-dental",
