@@ -126,10 +126,20 @@ const RO_PREVIEW_FILES = [
   'images/sura/ria-onboarding.png',
   'images/vn-assets/claro-tienda-comparar.png',
   'images/vn-assets/claro-portal-carrito.png',
+  'images/vn-assets/avem-landing.png',
   'images/vn-assets/karri-shopper-onboarding.png',
   'images/vn-assets/valuesite-mobile.png',
   'images/vn-assets/ava-alertas.png',
   'images/vn-assets/avex-mobile.png',
+  // Portadas del timeline (about-visuals): el bundle las arma con la base + "images/…", sin barra inicial,
+  // así que el escaneo de referencias no las veía y daban 404 bajo /qa/ro/.
+  'images/sura/web-prototype.png',
+  'images/transvip/figma-prototype.png',
+  'images/experience/karri-logo.webp',
+  'images/experience/marana-sitio-home.webp',
+  'images/experience/pareti-sitio-web.webp',
+  'images/experience/negra-colora-infografia.webp',
+  'images/experience/teatro-di-popolo-sacco-vanzetti.webp',
 ];
 queue.push(...walk(outDir).filter((f) => TEXT.test(f)));
 while (queue.length) {

@@ -566,7 +566,7 @@ export function Contact({
                         <Send className="ml-2 h-4 w-4" />
                       </Button>
 
-                      <PrivacyNotice />
+                      <PrivacyNotice locale={isRoPortfolioSite() && language === "en" ? "en" : "es"} />
 
                       {/* Estados anunciados: enviando/éxito (polite) y error (assertive). */}
                       <p

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
  * Banner fijo en ambientes QA (hostname qa.* o path /qa/ o VITE_APP_ENV=qa).
@@ -47,8 +47,18 @@ function useRoHeaderOffset(active: boolean) {
   return ref;
 }
 
+const subscribeNoop = () => () => {};
+const clientTrue = () => true;
+const serverFalse = () => false;
+
 export function QaEnvBanner() {
-  const active = isQaEnv();
+  /**
+   * dist-ro se prerenderiza sin window (sin aviso) y el mismo HTML sirve en /qa/ro/, donde el
+   * cliente sí muestra el aviso: pintarlo en el primer render rompía la hidratación (React #418).
+   * Se monta después de hidratar, igual en servidor y en el primer render del cliente.
+   */
+  const hydrated = useSyncExternalStore(subscribeNoop, clientTrue, serverFalse);
+  const active = hydrated && isQaEnv();
   const ref = useRoHeaderOffset(active);
   if (!active) return null;
 

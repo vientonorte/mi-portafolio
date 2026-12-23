@@ -90,6 +90,7 @@ export const RO_PROTOTYPES: readonly RoPrototype[] = [
     kind: "proto",
     url: "https://www.figma.com/proto/xqCj0eIocn9cG6pbPKu6Vy/AVEM-Prototipo-Landing-Page?node-id=5-104&starting-point-node-id=5%3A104&page-id=0%3A1",
     title: { es: "Landing AVEM · prototipo", en: "AVEM landing · prototype" },
+    preview: "images/vn-assets/avem-landing.png",
     context: {
       es: "Landing para una vertical de movilidad y servicios. Valuesite, junio a noviembre 2021.",
       en: "Landing for a mobility and services vertical. Valuesite, June to November 2021.",

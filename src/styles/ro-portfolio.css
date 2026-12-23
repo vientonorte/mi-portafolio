@@ -102,3 +102,33 @@ html[data-ro-portfolio="1"] header.fixed.top-0 {
     letter-spacing: 0;
   }
 }
+
+/* Flujo de Mejora Continua bajo 390px: la fila medía ~348px y «Refinamiento» salía cortado a 360. */
+@media (max-width: 389px) {
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="list"][aria-label^="Fases"],
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="list"][aria-label^="Continuous"] {
+    min-width: 0;
+    width: 100%;
+    gap: 0;
+    padding-inline: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] {
+    gap: 0;
+    min-width: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] > button {
+    width: 3.75rem;
+    padding-inline: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] > button > span:last-child {
+    font-size: 0.5625rem;
+  }
+}
+
+/* Dock móvil: a 360px «Consultoría» seguía recortada (71px en 68px). */
+@media (max-width: 379px) {
+  html[data-ro-portfolio="1"] .liquid-nav-cta__label {
+    font-size: 0.625rem;
+    letter-spacing: -0.01em;
+  }
+}
