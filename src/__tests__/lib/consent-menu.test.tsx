@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { Navigation } from "@/components/organisms/Navigation";
 import {
@@ -132,7 +132,8 @@ describe("menú móvil: «Preferencias de cookies» (superficie estática, como 
 
     const banner = await screen.findByRole("region", { name: "Cookies de medición" });
     expect(screen.queryByRole("dialog")).toBeNull(); // el menú se cerró
-    expect(document.activeElement).toBe(banner);
+    // El foco llega en el efecto de apertura, después de montar el aviso.
+    await waitFor(() => expect(document.activeElement).toBe(banner));
   });
 
   it("elegir devuelve el foco al botón del menú (disparador), no al tope de la página", async () => {
