@@ -307,10 +307,6 @@ export const SERVICIOS_UI = {
   agencyHeading: "Agencia UX y empresa UX para pymes en Chile",
   agencyBody:
     "Viento Norte es una consultora UX y una agencia UX en Chile. Si buscas una empresa UX para ordenar un flujo, revisar un flujo o publicar una web, puedes partir por una de las tres opciones de esta página. La web para pymes queda lista en 72 horas hábiles por $30.000 CLP.",
-  campoHeading: "Campo en 21 segundos",
-  campoTranscript:
-    "Defines tu protocolo en Google Docs o Sheets y tu equipo registra los datos igual en terreno.",
-  campoVideoLabel: "Video de Campo, app de recolección de datos de terreno",
 } as const;
 
 export const SERVICIOS_FORM = {

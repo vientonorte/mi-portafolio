@@ -20,6 +20,7 @@ describe("SEO P0 · title home vs query", () => {
     expect(en.seo.pages.home.title).toBe(
       "Technology for business · Viento Norte"
     );
+    expect(es.seo.pages.home.title.length).toBeLessThanOrEqual(62);
     expect(en.seo.pages.home.title.length).toBeLessThanOrEqual(60);
     expect(indexHtml).toContain(
       "<title>Viento Norte · Consultoría y agencia UX para empresas en Chile</title>"

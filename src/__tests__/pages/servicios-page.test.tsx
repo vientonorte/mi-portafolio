@@ -101,19 +101,17 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(h1s[0].textContent).toContain("Tecnología para empresas");
   });
 
-  it("shows the agency UX H2 and the Campo video before the contact form", () => {
+  it("shows the agency UX H2 before the contact form and does not mount the Campo video", () => {
     const agency = doc.getElementById("agencia-ux");
     expect(agency?.querySelector("h2")?.textContent).toBe("Agencia UX y empresa UX para pymes en Chile");
     expect(agency?.textContent).toMatch(/agencia UX/i);
     expect(agency?.textContent).toMatch(/empresa UX/i);
     expect(agency?.textContent).not.toMatch(/gratis/i);
-    const video = doc.getElementById("campo-video");
-    expect(video?.querySelector("h2")?.textContent).toBe("Campo en 21 segundos");
-    expect(video?.querySelector("video source")?.getAttribute("src")).toContain("videos/campo-20s-horizontal-v4.4.mp4");
-    expect(video?.querySelector("video")?.hasAttribute("controls")).toBe(true);
+    expect(doc.getElementById("campo-video")).toBeNull();
+    expect(doc.querySelector("video")).toBeNull();
+    expect(html).not.toContain("campo-20s-horizontal-v4.4.mp4");
     const contact = doc.getElementById("contacto")!;
     expect(agency!.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(video!.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("puts the web-pymes CTA next to the price and keeps the same CTA on the card", () => {
@@ -470,8 +468,11 @@ describe("/servicios/ JSON-LD ItemList", () => {
     const graph = JSON.parse(scripts[1][1]);
     const types = graph["@graph"].map((n: { "@type": string }) => n["@type"]);
     expect(types).toEqual(["Organization", "ProfessionalService"]);
+    expect(graph["@graph"][0].founder.jobTitle).toBe("UX Lead");
+    expect(graph["@graph"][1]["@id"]).toBe("https://vientonorte.io/servicios/#consultoria-ux");
     expect(graph["@graph"][1].url).toBe("https://vientonorte.io/servicios/");
     expect(JSON.stringify(graph)).not.toMatch(/gratis/i);
+    expect(JSON.stringify(graph)).not.toContain("#agency");
     const items = ld.itemListElement as { position: number; item: { name: string } }[];
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items.map((i) => i.item.name)).toEqual([
