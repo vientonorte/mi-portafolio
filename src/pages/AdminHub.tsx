@@ -50,9 +50,7 @@ import {
 } from "../lib/admin-api";
 import {
   fetchContactHealth,
-  fetchFinanzasSurface,
   type ContactSurface,
-  type FinanzasSurface,
 } from "../lib/admin-surfaces";
 import { createPasskey, isPasskeySupported, loginWithPasskey } from "../lib/admin-passkey";
 
@@ -92,7 +90,6 @@ export default function AdminHub() {
     location.pathname.includes("/admin/roadmap") ? "roadmap" : "overview",
   );
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [finanzas, setFinanzas] = useState<FinanzasSurface | null>(null);
   const [contact, setContact] = useState<ContactSurface | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -114,13 +111,10 @@ export default function AdminHub() {
   }, []);
 
   const loadOverview = useCallback(async () => {
-    const [ov, f, c] = await Promise.allSettled([
+    const [ov, c] = await Promise.allSettled([
       getAdminOverview(),
-      fetchFinanzasSurface(),
       fetchContactHealth(),
     ]);
-    if (f.status === "fulfilled") setFinanzas(f.value);
-    else setFinanzas({ updated: null, stale: true, evidence: "NO DATO" });
     if (c.status === "fulfilled") setContact(c.value);
     else setContact({ ok: null, evidence: "NO DATO" });
     if (ov.status === "fulfilled") setOverview(ov.value);
@@ -365,7 +359,7 @@ export default function AdminHub() {
             </div>
 
             <TabsContent value="overview" className="space-y-6">
-              <SurfaceCards finanzas={finanzas} contact={contact} />
+              <SurfaceCards contact={contact} />
               <RoadmapPanel />
               <div className="grid gap-4 sm:grid-cols-3">
                 <Metric title="Leads hoy / semana" today={overview?.today.leads} week={overview?.week.leads} total={overview?.totals.leads} />
