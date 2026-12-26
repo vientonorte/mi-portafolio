@@ -209,18 +209,26 @@ export function RoProfileTabs() {
   const es = language === "es";
   const baseId = useId();
   const [active, setActive] = useState<TabId>("kpis");
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const pendingPrototypeScroll = useRef(false);
 
   useEffect(() => {
-    const openPrototypes = () => {
-      if (window.location.hash !== "#prototipos") return;
+    const requestPrototypeView = () => {
+      if (activeRef.current === "prototipos") {
+        scrollToSection("prototipos", "auto");
+        return;
+      }
       pendingPrototypeScroll.current = true;
       setActive("prototipos");
     };
+    const openPrototypes = () => {
+      if (window.location.hash !== "#prototipos") return;
+      requestPrototypeView();
+    };
     const onRailClick = (event: MouseEvent) => {
       if (!isPrototypeRailButton(event.target)) return;
-      pendingPrototypeScroll.current = true;
-      setActive("prototipos");
+      requestPrototypeView();
     };
     openPrototypes();
     window.addEventListener("hashchange", openPrototypes);

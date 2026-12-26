@@ -58,6 +58,28 @@ describe("Explora por perfil en ro", () => {
     expect(screen.getByRole("tablist", { name: "Elegir proyecto" })).toBeInTheDocument();
   });
 
+  it("volver a Prototipos no desplaza si el riel se pulsó con esa pestaña ya activa", async () => {
+    vi.stubEnv("VITE_RO_PORTFOLIO", "1");
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    wrap();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Prototipos" }));
+    const rail = document.createElement("button");
+    rail.type = "button";
+    rail.textContent = "07 Prototipos";
+    document.body.appendChild(rail);
+    await userEvent.click(rail);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    scrollTo.mockClear();
+
+    await userEvent.click(screen.getByRole("tab", { name: "KPIs Marketing" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Prototipos" }));
+    rail.remove();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrollTo.mockRestore();
+  });
+
   it("el hash #prototipos abre Prototipos", async () => {
     vi.stubEnv("VITE_RO_PORTFOLIO", "1");
     window.location.hash = "#prototipos";
