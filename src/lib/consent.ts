@@ -142,8 +142,32 @@ export function acceptConsent(): ConsentChoice {
   return choice;
 }
 
+// Se instala ANTES de avisar el rechazo a GTM: el propio 'consent update' puede disparar envíos.
+// Dura hasta la próxima carga de la página; si vuelve a aceptar, se mide desde esa carga.
+const REVOKED_CSP = [
+  "script-src 'self' 'unsafe-inline'",
+  "connect-src 'self' https://contact.vientonorte.io https://docs.google.com",
+  "img-src 'self' data: blob: https://vientonorte.io https://contact.vientonorte.io https://*.figma.site https://dglb26w8rx2ld.cloudfront.net https://i.vimeocdn.com https://images.unsplash.com https://img.shields.io https://github.com https://*.githubusercontent.com",
+  "frame-src 'self' https://embed.figma.com https://www.figma.com https://*.figma.site https://player.vimeo.com"
+].join("; ");
+
+export function blockMeasurementUntilReload(): void {
+  if (typeof document === "undefined") return;
+
+  if (!document.querySelector('script[src*="googletagmanager.com"]')) return;
+
+  if (document.querySelector('meta[data-vn-revoked]')) return;
+
+  const meta = document.createElement("meta");
+  meta.httpEquiv = "Content-Security-Policy";
+  meta.setAttribute("data-vn-revoked", "");
+  meta.content = REVOKED_CSP;
+  document.head.appendChild(meta);
+}
+
 export function rejectConsent(): ConsentChoice {
   const choice = writeConsent(false);
+  blockMeasurementUntilReload();
   applyConsentUpdate(false);
   clearPendingPageView(); // D1 · el page_view guardado antes de rechazar se descarta
   clearGoogleCookies();
@@ -182,6 +206,7 @@ export function installCrossTabConsentSync(): void {
       /* storage bloqueado: se sigue con lo que se pueda leer */
     }
     const granted = isConsentGranted();
+    if (!granted) blockMeasurementUntilReload();
     applyConsentUpdate(granted);
     if (granted) flushPendingPageView();
     else {
