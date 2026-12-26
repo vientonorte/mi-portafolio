@@ -43,6 +43,21 @@ describe("Explora por perfil en ro", () => {
     expect(screen.queryByRole("tablist", { name: "Elegir proyecto" })).not.toBeInTheDocument();
   });
 
+  it("el riel Prototipos abre la pestaña aunque KPIs esté activa", async () => {
+    vi.stubEnv("VITE_RO_PORTFOLIO", "1");
+    wrap();
+
+    const rail = document.createElement("button");
+    rail.type = "button";
+    rail.textContent = "07 Prototipos";
+    document.body.appendChild(rail);
+    await userEvent.click(rail);
+    rail.remove();
+
+    expect(screen.getByRole("tab", { name: "Prototipos" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tablist", { name: "Elegir proyecto" })).toBeInTheDocument();
+  });
+
   it("el hash #prototipos abre Prototipos", async () => {
     vi.stubEnv("VITE_RO_PORTFOLIO", "1");
     window.location.hash = "#prototipos";

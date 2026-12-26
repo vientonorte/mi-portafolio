@@ -1,7 +1,8 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ExternalLink } from "lucide-react";
 import { MARKETING_KPIS_2020 } from "../data/pareti-kpi-2020";
 import { useLanguage } from "../lib/LanguageContext";
+import { scrollToSection } from "../lib/scroll-to-section";
 import { COPYWRITING_PORTFOLIO_URL } from "../lib/site-contact";
 import { RO_PUBLIC_FIGMA_LINKS } from "./ro-public-figma";
 import { publicAssetHref } from "./ro-static-prototypes";
@@ -179,11 +180,23 @@ function PanelBody({ id, es, language }: { id: TabId; es: boolean; language: "es
   return <KpisPanel es={es} language={language} />;
 }
 
+/** Solo desplaza el carrusel horizontal. scrollIntoView también movía la página y tapaba el hero. */
 function revealTab(baseId: string, id: TabId) {
-  document.getElementById(`${baseId}-tab-${id}`)?.scrollIntoView?.({
-    inline: "nearest",
-    block: "nearest",
-  });
+  const tab = document.getElementById(`${baseId}-tab-${id}`);
+  const list = tab?.closest('[role="tablist"]');
+  if (!(tab instanceof HTMLElement) || !(list instanceof HTMLElement)) return;
+  const tabRect = tab.getBoundingClientRect();
+  const listRect = list.getBoundingClientRect();
+  if (tabRect.left < listRect.left) list.scrollLeft -= listRect.left - tabRect.left;
+  else if (tabRect.right > listRect.right) list.scrollLeft += tabRect.right - listRect.right;
+}
+
+function isPrototypeRailButton(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  const button = target.closest("button");
+  if (!button || button.getAttribute("role") === "tab") return false;
+  const label = (button.textContent || "").replace(/\s+/g, " ").trim();
+  return /(Prototipos|Prototypes)$/.test(label);
 }
 
 /**
@@ -196,20 +209,33 @@ export function RoProfileTabs() {
   const es = language === "es";
   const baseId = useId();
   const [active, setActive] = useState<TabId>("kpis");
+  const pendingPrototypeScroll = useRef(false);
 
   useEffect(() => {
     const openPrototypes = () => {
-      if (window.location.hash === "#prototipos") setActive("prototipos");
+      if (window.location.hash !== "#prototipos") return;
+      pendingPrototypeScroll.current = true;
+      setActive("prototipos");
+    };
+    const onRailClick = (event: MouseEvent) => {
+      if (!isPrototypeRailButton(event.target)) return;
+      pendingPrototypeScroll.current = true;
+      setActive("prototipos");
     };
     openPrototypes();
     window.addEventListener("hashchange", openPrototypes);
+    document.addEventListener("click", onRailClick);
     return () => {
       window.removeEventListener("hashchange", openPrototypes);
+      document.removeEventListener("click", onRailClick);
     };
   }, []);
 
   useEffect(() => {
     revealTab(baseId, active);
+    if (active !== "prototipos" || !pendingPrototypeScroll.current) return;
+    pendingPrototypeScroll.current = false;
+    scrollToSection("prototipos", "auto");
   }, [active, baseId]);
 
   const heading = es ? "Explora por perfil" : "Explore by profile";
