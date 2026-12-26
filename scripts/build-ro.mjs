@@ -140,6 +140,15 @@ const RO_PREVIEW_FILES = [
   'images/experience/pareti-sitio-web.webp',
   'images/experience/negra-colora-infografia.webp',
   'images/experience/teatro-di-popolo-sacco-vanzetti.webp',
+  // Previews de las tarjetas de UX Tools: el fuente las pide como images/…, sin barra inicial.
+  'images/ro/ux-tools/benchmark.webp',
+  'images/ro/ux-tools/uxflow.webp',
+  'images/ro/ux-tools/voc.webp',
+  'images/ro/ux-tools/onboarding.webp',
+  'images/ro/ux-tools/poliradar.webp',
+  'images/ro/ux-tools/kit-tlp.webp',
+  'images/ro/ux-tools/pulso.webp',
+  'images/ro/ux-tools/self-radar.webp',
 ];
 queue.push(...walk(outDir).filter((f) => TEXT.test(f)));
 while (queue.length) {

@@ -61,6 +61,7 @@ describe("visor de prototipos en ro", () => {
       </MemoryRouter>,
     );
     expect(container.querySelector("iframe")).toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Prototipos" }));
     expect(container.querySelector("[data-prototype-viewer]")).not.toBeNull();
     expect(document.getElementById("prototipos")).not.toBeNull();
 
@@ -110,6 +111,7 @@ describe("visor de prototipos en ro", () => {
         </LanguageProvider>
       </MemoryRouter>,
     );
+    await userEvent.click(screen.getByRole("tab", { name: "Prototipos" }));
     for (const label of ["Karri Shopper", "Valuesite móvil", "AVA Alertas", "AVEX móvil"]) {
       await userEvent.click(screen.getByRole("tab", { name: label }));
       const panel = container.querySelector("[data-prototype-id]") as HTMLElement;

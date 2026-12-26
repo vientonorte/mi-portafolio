@@ -43,29 +43,6 @@ export const RO_STATIC_PROTOTYPES: readonly RoStaticPrototype[] = [
   },
 ];
 
-export const RO_UX_TOOL_IMAGES: readonly { id: string; publicPath: string; title: Record<Language, string> }[] = [
-  {
-    id: "journey-map",
-    publicPath: "images/ux-tools/journey-map.png",
-    title: { es: "Journey map", en: "Journey map" },
-  },
-  {
-    id: "user-flow",
-    publicPath: "images/ux-tools/user-flow.png",
-    title: { es: "User flow", en: "User flow" },
-  },
-  {
-    id: "usability-test",
-    publicPath: "images/ux-tools/usability-test.png",
-    title: { es: "Prueba de usabilidad", en: "Usability test" },
-  },
-  {
-    id: "design-system",
-    publicPath: "images/ux-tools/design-system.png",
-    title: { es: "Design system", en: "Design system" },
-  },
-];
-
 export function publicAssetHref(publicPath: string): string {
   const base = import.meta.env.BASE_URL || "/";
   return `${base}${publicPath}`;
