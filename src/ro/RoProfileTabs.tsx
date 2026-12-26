@@ -9,10 +9,10 @@ import { RO_UX_TOOLS, RO_UX_TOOLS_REPO } from "./ro-ux-tools";
 import { RoPrototypeCards } from "./RoPrototypeCards";
 
 const TABS = [
+  { id: "kpis", es: "KPIs Marketing", en: "Marketing KPIs" },
   { id: "prototipos", es: "Prototipos", en: "Prototypes" },
   { id: "ux-tools", es: "UX Tools y Figma", en: "UX Tools and Figma" },
   { id: "copywriting", es: "Copywriting", en: "Copywriting" },
-  { id: "kpis", es: "KPIs Marketing", en: "Marketing KPIs" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -179,34 +179,44 @@ function PanelBody({ id, es, language }: { id: TabId; es: boolean; language: "es
   return <KpisPanel es={es} language={language} />;
 }
 
+function revealTab(baseId: string, id: TabId) {
+  document.getElementById(`${baseId}-tab-${id}`)?.scrollIntoView?.({
+    inline: "nearest",
+    block: "nearest",
+  });
+}
+
 /**
- * «Explora por perfil»: pestañas ARIA en desktop, secciones apiladas en móvil.
+ * «Explora por perfil»: pestañas ARIA en escritorio y en móvil.
+ * KPIs Marketing es la primera y la seleccionada al abrir.
+ * `#prototipos` sigue abriendo Prototipos.
  */
 export function RoProfileTabs() {
   const { language } = useLanguage();
   const es = language === "es";
   const baseId = useId();
-  const [active, setActive] = useState<TabId>("prototipos");
-  const [stacked, setStacked] = useState(false);
+  const [active, setActive] = useState<TabId>("kpis");
 
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(max-width: 767px)");
-    const apply = () => setStacked(mq.matches);
-    apply();
-    mq.addEventListener("change", apply);
     const openPrototypes = () => {
       if (window.location.hash === "#prototipos") setActive("prototipos");
     };
     openPrototypes();
     window.addEventListener("hashchange", openPrototypes);
     return () => {
-      mq.removeEventListener("change", apply);
       window.removeEventListener("hashchange", openPrototypes);
     };
   }, []);
 
+  useEffect(() => {
+    revealTab(baseId, active);
+  }, [active, baseId]);
+
   const heading = es ? "Explora por perfil" : "Explore by profile";
+
+  const selectTab = (id: TabId) => {
+    setActive(id);
+  };
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const index = TABS.findIndex((tab) => tab.id === active);
@@ -225,7 +235,7 @@ export function RoProfileTabs() {
     const next =
       step === "home" ? 0 : step === "end" ? TABS.length - 1 : (index + step + TABS.length) % TABS.length;
     const id = TABS[next].id;
-    setActive(id);
+    selectTab(id);
     document.getElementById(`${baseId}-tab-${id}`)?.focus();
   };
 
@@ -234,68 +244,51 @@ export function RoProfileTabs() {
       <h2 id="explora-heading" className="text-2xl font-semibold tracking-tight text-foreground">
         {heading}
       </h2>
-      {stacked ? (
-        <div className="mt-6 flex flex-col gap-10">
-          {TABS.map((tab) => (
-            <section key={tab.id} aria-labelledby={`${baseId}-stack-${tab.id}`}>
-              <p id={`${baseId}-stack-${tab.id}`} className="text-lg font-semibold text-foreground">
-                {tab[language]}
-              </p>
-              <div className="mt-3">
-                <PanelBody id={tab.id} es={es} language={language} />
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <>
+      <div
+        role="tablist"
+        aria-label={heading}
+        className="mt-4 flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain px-1 py-1 -mx-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:overflow-x-visible"
+        onKeyDown={onTabKeyDown}
+      >
+        {TABS.map((tab) => {
+          const selected = tab.id === active;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${tab.id}`}
+              aria-selected={selected}
+              aria-controls={`${baseId}-panel-${tab.id}`}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => selectTab(tab.id)}
+              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${focusRing} ${
+                selected
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-card text-foreground"
+              }`}
+            >
+              {tab[language]}
+            </button>
+          );
+        })}
+      </div>
+      {TABS.map((tab) => {
+        const selected = tab.id === active;
+        return (
           <div
-            role="tablist"
-            aria-label={heading}
-            className="mt-4 flex flex-wrap gap-2"
-            onKeyDown={onTabKeyDown}
+            key={tab.id}
+            role="tabpanel"
+            id={`${baseId}-panel-${tab.id}`}
+            aria-labelledby={`${baseId}-tab-${tab.id}`}
+            hidden={!selected}
+            tabIndex={selected ? 0 : undefined}
+            className={`mt-6 ${focusRing}`}
           >
-            {TABS.map((tab) => {
-              const selected = tab.id === active;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  id={`${baseId}-tab-${tab.id}`}
-                  aria-selected={selected}
-                  aria-controls={`${baseId}-panel-${tab.id}`}
-                  tabIndex={selected ? 0 : -1}
-                  onClick={() => setActive(tab.id)}
-                  className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${focusRing} ${
-                    selected
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border bg-card text-foreground"
-                  }`}
-                >
-                  {tab[language]}
-                </button>
-              );
-            })}
+            <PanelBody id={tab.id} es={es} language={language} />
           </div>
-          {TABS.map((tab) => {
-            const selected = tab.id === active;
-            return (
-              <div
-                key={tab.id}
-                role="tabpanel"
-                id={`${baseId}-panel-${tab.id}`}
-                aria-labelledby={`${baseId}-tab-${tab.id}`}
-                hidden={!selected}
-                tabIndex={selected ? 0 : undefined}
-                className={`mt-6 ${focusRing}`}
-              >
-                <PanelBody id={tab.id} es={es} language={language} />
-              </div>
-            );
-          })}
-        </>
-      )}
+        );
+      })}
     </section>
   );
 }
