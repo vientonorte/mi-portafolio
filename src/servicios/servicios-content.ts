@@ -149,8 +149,8 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
   },
   {
     id: "revision-gratis",
-    eyebrow: "Gratis",
-    title: "Revisión gratis de un flujo",
+    eyebrow: "Revisión",
+    title: "Revisión de un flujo",
     audience:
       "Para pymes que ya tienen web, tienda o formulario y quieren saber si cualquier persona puede usarlo.",
     closedScope: "Entra un flujo. Sin compromiso.",
@@ -161,9 +161,8 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
       "Lista priorizada de barreras y cómo corregirlas.",
       "Conversación de 30 min para revisar los hallazgos.",
     ],
-    price: "Gratis",
     priceNote: "Sin compromiso. Un flujo por empresa.",
-    cta: "Pedir revisión gratis",
+    cta: "Pedir revisión de un flujo",
     intent: "Revisión gratis de un flujo",
     thumbnail: {
       kind: "device",
@@ -245,7 +244,7 @@ export const BRAND_CASES: readonly BrandCase[] = [
     problem: "El servicio se explicaba en piezas sueltas y el camino de la familia no se veía.",
     whatWeDid: "Heurística, storyboard del servicio y benchmark. El mismo embudo.",
     images: [],
-    ctaLabel: "Ver la revisión gratis",
+    ctaLabel: "Ver la revisión de un flujo",
     ctaAnchor: "revision-gratis",
   },
 ];
@@ -290,7 +289,7 @@ export const SERVICIOS_STEPS = {
 export const SERVICIOS_UI = {
   skipLink: "Ir al contenido principal",
   optionsHeading: "Tres formas de partir",
-  optionsLead: "Estrena tu web, parte gratis revisando un flujo o conversemos un proyecto a tu medida.",
+  optionsLead: "Estrena tu web, parte revisando un flujo o conversemos un proyecto a tu medida.",
   contactHeading: "Cuéntanos qué necesitas",
   contactLead: "Sin compromiso.",
   emailLead: "¿Prefieres el correo? Escríbenos a",
@@ -318,7 +317,7 @@ export const SERVICIOS_FORM = {
   intentLegend: "¿Qué te gustaría conversar? *",
   intentLabels: {
     "Web nueva": "Web nueva",
-    "Revisión gratis de un flujo": "Revisión gratis de un flujo",
+    "Revisión gratis de un flujo": "Revisión de un flujo",
     "Consultoría UX": "Consultoría UX",
     "Otro servicio digital": "Otro servicio digital",
   } as Record<ServiciosIntent, string>,
@@ -504,8 +503,8 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
     ? [
         {
           anchor: "revision-gratis",
-          label: "Revisión gratis",
-          linkLabel: "Ver el servicio: Revisión gratis",
+          label: "Revisión de un flujo",
+          linkLabel: "Ver el servicio: Revisión de un flujo",
           cases: [
             {
               id: "vientonorte-wcag",

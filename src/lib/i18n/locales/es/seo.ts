@@ -6,7 +6,7 @@ export const seo = {
         home: {
           title: 'Viento Norte · Consultoría y agencia UX para empresas en Chile',
           description:
-            'Tecnología para empresas en Chile: privacidad de datos (Ley 21.719), WCAG 2.2 y el flujo en tu CMS o CRM. Diagnóstico 5–7 días. Revisión de accesibilidad de un flujo. Kickoff 30 min.',
+            'Consultoría y agencia UX para empresas en Chile. Revisión de un flujo y web para pymes.',
         },
         proyectos: {
           title: 'Negocios · UX Lead',
