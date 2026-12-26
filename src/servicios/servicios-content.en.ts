@@ -64,7 +64,7 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
     // Mismo precio publicado (CLP), importado del ES.
     price: web.price,
     priceNote:
-      "50/50 payment: 50% at the start and 50% on delivery. Payment is arranged after the first contact. Domain, hosting and online store are quoted separately.",
+      "Full payment upfront, in one payment. Payment is arranged after the first contact. Domain, hosting and online store are quoted separately.",
     cta: "I want my website",
     thumbnail: {
       kind: "device",
@@ -77,8 +77,8 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
   },
   {
     ...review,
-    eyebrow: "Free",
-    title: "Free review of one flow",
+    eyebrow: "Review",
+    title: "Review of one flow",
     audience: AUDIENCE_REVIEW,
     closedScope: "Covers one flow. No commitment.",
     forWhom: AUDIENCE_REVIEW,
@@ -87,9 +87,8 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
       "Prioritized list of barriers and how to fix them.",
       "30-min conversation to go over the findings.",
     ],
-    price: "Free",
     priceNote: "No commitment. One flow per company.",
-    cta: "Request a free review",
+    cta: "Request a review of one flow",
     thumbnail: {
       kind: "device",
       addressBar: "x-cms · flow",
@@ -126,9 +125,7 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
 export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   skipLink: "Skip to main content",
   optionsHeading: "Three ways to start",
-  optionsLead: "Launch your website, start at no cost by reviewing one flow, or let's talk about a tailored project.",
-  logosHeading: "Rö's experience",
-  logosNote: "Companies where Rö worked before Viento Norte. They are not Viento Norte clients.",
+  optionsLead: "Launch your website, start by reviewing one flow, or let's talk about a tailored project.",
   contactHeading: "Tell us what you need",
   contactLead: "No commitment.",
   emailLead: "Prefer email? Write to us at",
@@ -142,11 +139,14 @@ export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   },
   heroImageCaption: "Example · a small business website",
   heroAddressBar: "example · your website",
+  agencyHeading: "UX agency and UX firm for small businesses in Chile",
+  agencyBody:
+    "Viento Norte is a UX consultancy and a UX agency in Chile. If you need a UX firm to organize a flow, review one flow or publish a website, you can start with one of the three options on this page. The small-business website is ready in 72 business hours for $30.000 CLP.",
 };
 
 const INTENT_LABELS_EN: Record<ServiciosIntent, string> = {
   "Web nueva": "New website",
-  "Revisión gratis de un flujo": "Free review of one flow",
+  "Revisión gratis de un flujo": "Review of one flow",
   "Consultoría UX": "UX consulting",
   "Otro servicio digital": "Other digital service",
 };

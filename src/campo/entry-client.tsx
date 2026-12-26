@@ -7,7 +7,7 @@ import "../styles/design-system.css";
 import { CampoPage } from "./CampoPage";
 import { isStaticLocale } from "../lib/static-locale";
 import { analyticsConfig } from "../vn-core/analytics/config";
-import { initGTM } from "../vn-core/analytics/gtm";
+import { bootGtmIfGranted } from "../lib/consent";
 import { initTracking } from "../lib/track";
 
 const rootEl = document.getElementById("campo-root");
@@ -30,6 +30,6 @@ if (rootEl.firstElementChild) {
   createRoot(rootEl).render(app);
 }
 
-if (analyticsConfig.gtmId) initGTM(analyticsConfig.gtmId);
+bootGtmIfGranted(analyticsConfig.gtmId);
 // Primer toque (UTM) siempre; Umami solo si hay VITE_UMAMI_WEBSITE_ID.
 initTracking();

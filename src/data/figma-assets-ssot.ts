@@ -163,7 +163,7 @@ export const FIGMA_ASSETS: readonly FigmaAsset[] = [
     kind: "proto",
     url: null,
     foCaseId: "sura-ria-us",
-    notes: "archivo del cliente no público: sin link",
+    notes: "archivo del cliente no público en el apex: sin link. Excepción del build de ro (18-dic-2026): el enlace vive solo fuera de este catálogo.",
   },
   {
     id: "sura-slides-colombia",
@@ -200,7 +200,7 @@ export const FIGMA_ASSETS: readonly FigmaAsset[] = [
     kind: "design",
     url: null,
     foCaseId: "havas-claro",
-    notes: "archivo del cliente no público: sin link; FO image /images/vn-assets/claro-tienda-comparar.png",
+    notes: "archivo del cliente no público en el apex: sin link; FO image /images/vn-assets/claro-tienda-comparar.png. Excepción del build de ro (18-dic-2026): el enlace vive solo fuera de este catálogo.",
     localImage: "/images/vn-assets/claro-tienda-comparar.png",
   },
   {
@@ -210,7 +210,7 @@ export const FIGMA_ASSETS: readonly FigmaAsset[] = [
     kind: "design",
     url: null,
     foCaseId: "havas-claro",
-    notes: "archivo del cliente no público: sin link; FO image /images/vn-assets/claro-portal-carrito.png",
+    notes: "archivo del cliente no público en el apex: sin link; FO image /images/vn-assets/claro-portal-carrito.png. Excepción del build de ro (18-dic-2026): el enlace vive solo fuera de este catálogo.",
     localImage: "/images/vn-assets/claro-portal-carrito.png",
   },
   {
@@ -220,7 +220,7 @@ export const FIGMA_ASSETS: readonly FigmaAsset[] = [
     kind: "proto",
     url: null,
     foCaseId: null,
-    notes: "archivo del cliente no público: sin link",
+    notes: "archivo del cliente no público en el apex: sin link. Excepción del build de ro (18-dic-2026): el enlace vive solo fuera de este catálogo.",
     localImage: null,
   },
   {

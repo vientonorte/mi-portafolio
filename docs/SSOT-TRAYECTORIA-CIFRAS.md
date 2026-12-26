@@ -42,6 +42,35 @@ Toda cifra visible debe estar en esa SSOT. Si no está, no va. Gate: `npm run qa
 Fuera a propósito: «Otros cursos, sin leer en detalle» (CIPER, Reuters, Coursera Data Science Orientation, UDEMY; l.181),
 porque la SSOT no los verifica ni les da año (salvo Coursera 2022-12).
 
+### Marketing digital · enero 2020 (Pareti Kitchenette, Oslo, La Creole)
+
+Cifras textuales, sin redondeo. Solo se publican en `ro.vientonorte.io` (`src/data/pareti-kpi-2020.ts`).
+No entran cifras de Transvip ni la serie `45 %→92 %`.
+
+| Marca | Cifra textual (enero 2020) | Fuente |
+|---|---|---|
+| Pareti Kitchenette | Web 7.845 visitas, 10 pedidos, $3.106.313 ventas (ticket promedio $310.631) | Canva `https://www.canva.com/d/lXwYWW5ztdN2X0L` |
+| Pareti Kitchenette | Web transferencias $28.478.486 ventas (vs. $12.920.895 año anterior) | mismo informe |
+| Pareti Kitchenette | Google 64.900 impresiones, 5.300 clics, 13 conversiones | mismo informe |
+| Pareti Kitchenette | Instagram 132.188 alcance, 2.125 interacciones, +345 seguidores (11 historias, 9 videos) | mismo informe |
+| Pareti Kitchenette | Campaña «HPK y Ovilladora» (22 ene – 1 feb): presupuesto $70.000 (gastado $52.350), 91 % visitas web, +91 seguidores nuevos, 3 llamadas y 1 visita presencial | mismo informe |
+| Oslo | Web 8.480 visitas, 17 pedidos, $1.627.503 ventas | Canva `https://www.canva.com/d/-unisGZ1N4Nc0nZ` |
+| Oslo | Instagram 358.956 alcance (734.100 impresiones, 1.728 interacciones) | mismo informe |
+| Oslo | Facebook 116.661 alcance (623 interacciones) | mismo informe |
+| Oslo | Google Display (9–30 ene): 401.971 impresiones, 7.883 clics ($76.762) | mismo informe |
+| La Creole | Web 4.976 visitas, 32 pedidos, $2.929.862 ventas (promedio $72.044) | Canva `https://www.canva.com/d/99AQHwODfrAenRy` |
+| La Creole | Instagram 407.925 alcance (3.846 interacciones) | mismo informe |
+| La Creole | Facebook 143,8 K alcance (+132,1 K vs. mes anterior, 2,7 K interacciones) | mismo informe |
+| La Creole | Campaña «Hasta 50% DCTO» (22 ene – 1 feb): $70.000 → 90.097 alcance, 868 clics, 20 pedidos por $1.370.678 | mismo informe |
+| La Creole | Google Display 91.500 impresiones, 1.210 clics ($59.500) | mismo informe |
+| La Creole | Mailchimp 1.278 suscriptores, 368 lectores, 60 clics | mismo informe |
+
+Barra de prueba del hero de ro (solo estas tres líneas):
+
+- SURA Investments · 7 mercados
+- Karri · +35 % activación / −42 % abandono del onboarding
+- Pareti Kitchenette · $28.478.486 ventas web transferencias (vs. $12.920.895 año anterior)
+
 Retiradas en todo el sitio (2026-10-17, PO): SURA −40 % (onboarding, fricción, discovery), «5+ países»,
 «17 participantes», NPS 72, «etnógrafo certificado» y Karri «+58 % engagement» (no está en la SSOT;
 reemplazado por +35 % activación / −42 % abandono del onboarding, l.125, o retirado).

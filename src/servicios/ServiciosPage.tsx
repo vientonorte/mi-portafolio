@@ -12,7 +12,6 @@ import { track } from "../lib/track";
 import { ctaClickFromTarget } from "./servicios-cta";
 import {
   HeroWithMockup,
-  LogoWall,
   ServiceCards,
   SECTION_TITLE_CLASS,
 } from "../components/marketing";
@@ -124,6 +123,7 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           id="inicio"
           headingId="servicios-hero-heading"
           badge={hero.badge}
+          offer={"offer" in hero ? hero.offer : undefined}
           eyebrow={hero.eyebrow}
           title={hero.title}
           subtitle={hero.audience}
@@ -146,9 +146,6 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
           }
         />
 
-        {/* Logos del canon justo bajo el pliegue (PO 4-dic). Mismo componente que la home. */}
-        <LogoWall id="servicios-logos" heading={ui.logosHeading} note={ui.logosNote} className="border-b border-border/40" />
-
         <section
           id="opciones"
           className="scroll-mt-[calc(var(--header-height)+0.75rem)] bg-background py-12 md:py-16"
@@ -170,6 +167,19 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
                 chooseIntent(e, card.intent as ServiciosIntent);
               }}
             />
+          </div>
+        </section>
+
+        <section
+          id="agencia-ux"
+          className="scroll-mt-[calc(var(--header-height)+0.75rem)] border-t border-border/40 bg-background py-12 md:py-16"
+          aria-labelledby="agencia-ux-heading"
+        >
+          <div className="container mx-auto max-w-6xl px-4">
+            <h2 id="agencia-ux-heading" className={SECTION_TITLE_CLASS}>
+              {ui.agencyHeading}
+            </h2>
+            <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{ui.agencyBody}</p>
           </div>
         </section>
 

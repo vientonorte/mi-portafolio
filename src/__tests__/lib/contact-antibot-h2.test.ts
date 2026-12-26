@@ -128,6 +128,8 @@ describe("H2 · booking: book_call y conversión Ads solo con respuesta OK del w
 
   it("worker 201 → book_call + conversión Ads + onConfirmed", async () => {
     vi.stubEnv("VITE_GOOGLE_ADS_CONVERSION_ID", "AW-1/abc");
+    // N6 (#445) · fireAdsConversion respeta isAnalyticsHost(): la conversión solo sale en hosts públicos.
+    vi.stubGlobal("location", { ...window.location, hostname: "vientonorte.io", href: "https://vientonorte.io/" });
     const gtag = vi.fn();
     window.gtag = gtag;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 201 })));

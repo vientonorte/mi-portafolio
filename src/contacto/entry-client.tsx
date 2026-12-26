@@ -8,6 +8,8 @@ import { CanonicalContacto } from "./CanonicalContacto";
 import { loadTranslation } from "../lib/i18n/loader";
 import { readStoredLanguage } from "../lib/language-storage";
 import { initTracking } from "../lib/track";
+import { analyticsConfig } from "../vn-core/analytics/config";
+import { bootGtmIfGranted } from "../lib/consent";
 
 const rootEl = document.getElementById("contacto-root");
 if (!rootEl) throw new Error("No se encontró #contacto-root");
@@ -27,4 +29,5 @@ if (lang === "es" && rootEl.firstElementChild) {
   createRoot(rootEl).render(app);
 }
 
+bootGtmIfGranted(analyticsConfig.gtmId);
 initTracking();

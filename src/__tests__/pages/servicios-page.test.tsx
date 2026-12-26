@@ -14,7 +14,7 @@ const root = process.cwd();
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 const META_DESCRIPTION =
-  "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.";
+  "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.";
 const AI_SLUGS = ["asistente-ia", "asistente-ecommerce", "inteligencia-artificial-negocios"];
 
 /** Home root: "/" en build prod/test; "/qa/" bajo VITE_BASE=/qa/. */
@@ -49,17 +49,19 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const titles = cards.map((c) => c.querySelector("h3")?.textContent);
     expect(titles).toEqual([
       "Web para Pymes en 72 horas",
-      "Revisión gratis de un flujo",
+      "Revisión de un flujo",
       "Consultoría UX para Pymes",
     ]);
     const prices = cards.map((c) => c.querySelector("[data-price]")?.textContent);
-    // Consultoría UX sin precio (pendiente, decisión Rö vía PO 1-oct 10:32): misma tarjeta, sin bloque «Precio».
-    expect(prices).toEqual(["$30.000 CLP", "Gratis", undefined]);
+    // Revisión sin precio publicado; consultoría UX sin precio (pendiente, decisión Rö vía PO 1-oct 10:32).
+    expect(prices).toEqual(["$30.000 CLP", undefined, undefined]);
     expect(cards[2].textContent).not.toContain("Precio");
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
     expect(cards[0].textContent).toContain("72 horas");
-    expect(cards[0].textContent).toContain("50%");
+    expect(cards[0].textContent).toContain("100%");
+    expect(cards[0].textContent).toContain("un solo pago");
+    expect(cards[0].textContent).not.toContain("50/50");
     expect(cards[0].textContent).toContain("después del primer contacto");
     for (const c of cards) {
       expect(c.textContent).toContain("Para quién");
@@ -84,11 +86,11 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     }
   });
 
-  it("each card's kicker above the title: WCAG card says 'Gratis' (no 'Puerta de entrada')", () => {
+  it("each card's kicker above the title: WCAG card says 'Revisión' (no 'Puerta de entrada')", () => {
     const kickers = [...doc.querySelectorAll("[data-card]")].map((c) =>
       c.querySelector("article > div > p.font-mono")?.textContent
     );
-    expect(kickers).toEqual(["01 · Web en 72 horas", "02 · Gratis", "03 · Consultoría"]);
+    expect(kickers).toEqual(["01 · Web en 72 horas", "02 · Revisión", "03 · Consultoría"]);
     const wcag = doc.querySelector('[data-card="revision-gratis"]')!;
     const kicker = wcag.querySelector("article > div > p.font-mono")!;
     expect(kicker.compareDocumentPosition(wcag.querySelector("h3")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -99,6 +101,39 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const h1s = doc.querySelectorAll("h1");
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toContain("Tecnología para empresas");
+  });
+
+  it("keeps #revision-gratis and shows no «gratis» in visible copy", () => {
+    expect(doc.getElementById("revision-gratis")?.getAttribute("data-card")).toBe("revision-gratis");
+    const visible = (doc.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(visible).not.toMatch(/\bgratis\b/i);
+    expect(visible).toContain("Estrena tu web, parte revisando un flujo o conversemos un proyecto a tu medida.");
+    expect(visible).toContain("Revisión de un flujo");
+    expect(visible).toContain("Pedir revisión de un flujo");
+  });
+
+  it("shows the agency UX H2 before the contact form and does not mount the Campo video", () => {
+    const agency = doc.getElementById("agencia-ux");
+    expect(agency?.querySelector("h2")?.textContent).toBe("Agencia UX y empresa UX para pymes en Chile");
+    expect(agency?.textContent).toMatch(/agencia UX/i);
+    expect(agency?.textContent).toMatch(/empresa UX/i);
+    expect(agency?.textContent).not.toMatch(/gratis/i);
+    expect(doc.getElementById("campo-video")).toBeNull();
+    expect(doc.querySelector("video")).toBeNull();
+    expect(html).not.toContain("campo-20s-horizontal-v4.4.mp4");
+    const contact = doc.getElementById("contacto")!;
+    expect(agency!.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts the web-pymes CTA next to the price and keeps the same CTA on the card", () => {
+    const row = doc.querySelector('[data-price-cta="web-pymes"]')!;
+    expect(row.querySelector("[data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
+  });
+
+  it("hero offer states the $30.000 price with 100% payment", () => {
+    expect(doc.body.textContent).toContain("Web en 72h · $30.000 · 100%");
+    expect(doc.body.textContent).not.toContain("50/50");
   });
 
   it("renders the contact form with source 'servicios' and required consent", () => {
@@ -127,7 +162,7 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     ]);
     expect(radios.map((r) => r.closest("label")?.textContent)).toEqual([
       "Web nueva",
-      "Revisión gratis de un flujo",
+      "Revisión de un flujo",
       "Consultoría UX",
       "Otro servicio digital",
     ]);
@@ -181,7 +216,8 @@ describe("/servicios/ prerender (react-dom/server)", () => {
   it("template has SEO + outlet, and built dist (if present) is the prerendered page", () => {
     const tpl = readFileSync(resolve(root, "servicios/index.html"), "utf8");
     expect(tpl).toContain('<html lang="es"');
-    expect(tpl).toContain("<title>Servicios para pymes · Viento Norte</title>");
+    expect(tpl).toContain("<title>Consultoría UX y agencia UX para pymes en Chile · Viento Norte</title>");
+    expect(SERVICIOS_SEO.title).toBe("Consultoría UX y agencia UX para pymes en Chile · Viento Norte");
     expect(tpl).toContain('name="description"');
     // Meta description exacta (PO) y og/twitter la replican
     const metaContent = (attr: string) =>
@@ -312,17 +348,17 @@ describe("/servicios/ contact form (client)", () => {
   });
 
   it.each([
-    ["Quiero mi web", "Web nueva"],
-    ["Pedir revisión gratis", "Revisión gratis de un flujo"],
-    ["Conversar mi caso", "Consultoría UX"],
-  ])("card button '%s' preselects '%s' on the line", (cta, expected) => {
+    ["Quiero mi web", "Web nueva", "Web nueva"],
+    ["Pedir revisión de un flujo", "Revisión gratis de un flujo", "Revisión de un flujo"],
+    ["Conversar mi caso", "Consultoría UX", "Consultoría UX"],
+  ])("card button '%s' preselects '%s' on the line", (cta, expected, visible) => {
     Element.prototype.scrollIntoView = vi.fn();
     rtlRender(<ServiciosPage />);
     expect(checkedIntent()).toBe("");
     fireEvent.click(screen.getByRole("link", { name: cta }));
     expect(checkedIntent()).toBe(expected);
-    expect(screen.getByRole("radio", { name: expected })).toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent(`Opción seleccionada en el formulario: ${expected}.`);
+    expect(screen.getByRole("radio", { name: visible })).toBeChecked();
+    expect(screen.getByRole("status")).toHaveTextContent(`Opción seleccionada en el formulario: ${visible}.`);
   });
 
   it("card preselect clears a pending intent error; submit without consent does not call fetch", async () => {
@@ -338,7 +374,7 @@ describe("/servicios/ contact form (client)", () => {
     fireEvent.click(screen.getByRole("link", { name: "Conversar mi caso" }));
     expect(checkedIntent()).toBe("Consultoría UX");
     expect(screen.queryByText("Elige qué necesitas.")).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "Pedir revisión gratis" }));
+    fireEvent.click(screen.getByRole("link", { name: "Pedir revisión de un flujo" }));
     expect(checkedIntent()).toBe("Revisión gratis de un flujo");
     fireEvent.click(screen.getByRole("link", { name: "Quiero mi web" }));
     expect(checkedIntent()).toBe("Web nueva");
@@ -443,6 +479,16 @@ describe("/servicios/ JSON-LD ItemList", () => {
     expect(m).toBeTruthy();
     const ld = JSON.parse(m![1]);
     expect(ld["@type"]).toBe("ItemList");
+    const scripts = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    expect(scripts.length).toBeGreaterThanOrEqual(2);
+    const graph = JSON.parse(scripts[1][1]);
+    const types = graph["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(types).toEqual(["Organization", "ProfessionalService"]);
+    expect(graph["@graph"][0].founder.jobTitle).toBe("UX Lead");
+    expect(graph["@graph"][1]["@id"]).toBe("https://vientonorte.io/servicios/#consultoria-ux");
+    expect(graph["@graph"][1].url).toBe("https://vientonorte.io/servicios/");
+    expect(JSON.stringify(graph)).not.toMatch(/gratis/i);
+    expect(JSON.stringify(graph)).not.toContain("#agency");
     const items = ld.itemListElement as { position: number; item: { name: string } }[];
     expect(items.map((i) => i.position)).toEqual([1, 2, 3]);
     expect(items.map((i) => i.item.name)).toEqual([

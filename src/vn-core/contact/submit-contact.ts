@@ -1,4 +1,5 @@
 import { attributionFields } from "../../lib/utm";
+import { isConsentGranted } from "../../lib/consent";
 import {
   CONTACT_API_URL,
   PUBLIC_CONTACT_EMAIL,
@@ -91,6 +92,8 @@ async function submitViaWorker(payload: ContactPayload): Promise<ContactSubmitRe
       intent: payload.intent ?? "",
       conversationTitle: payload.conversationTitle ?? "",
       consent: payload.consent === true,
+      // Aviso de cookies (PO 9-dic): el worker manda MP solo si es true. Distinto de `consent` (contacto).
+      consent_analytics: isConsentGranted(),
       language: payload.language ?? "es",
       formStartedAt: payload.formStartedAt,
       // Atribución de primer toque: utm_* + landing_path (con ancla, p. ej. /servicios/#web-pymes).

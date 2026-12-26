@@ -1,0 +1,177 @@
+/**
+ * Superficies de ro.vientonorte.io. Solo aplican con data-ro-portfolio="1"
+ * (entry-client + shell de dist-ro). El apex no marca el atributo.
+ *
+ * Contraste de la bajada (#4a5568 sobre #fcfcfc) ≈ 7,3:1, por encima de 4,5:1.
+ * Acento de texto #9e4f00 ≈ 5,7:1 sobre #fcfcfc.
+ * Oscuro: #f4f1ea sobre #171717 ≈ 15,9:1; acento #ff931e ≈ 8,1:1.
+ */
+html[data-ro-portfolio="1"] {
+  color-scheme: light;
+  --background: #fcfcfc;
+  --foreground: #171717;
+  --card: #fcfcfc;
+  --card-foreground: #171717;
+  --popover: #fcfcfc;
+  --popover-foreground: #171717;
+  --muted-foreground: #4a5568;
+  --primary: #9e4f00;
+  --primary-foreground: #fcfcfc;
+  --secondary-foreground: #171717;
+  --accent-foreground: #171717;
+  --border: #c5cdd6;
+  --ro-focus: #9e4f00;
+  background-color: #fcfcfc;
+  color: #171717;
+}
+
+html[data-ro-portfolio="1"].dark {
+  color-scheme: dark;
+  --background: #171717;
+  --foreground: #f4f1ea;
+  --card: #22201e;
+  --card-foreground: #f4f1ea;
+  --popover: #22201e;
+  --popover-foreground: #f4f1ea;
+  --muted: #2a2724;
+  --muted-foreground: #d6d3cd;
+  --primary: #ff931e;
+  --primary-foreground: #171717;
+  --secondary: #2a2724;
+  --secondary-foreground: #f4f1ea;
+  --accent: #2a2724;
+  --accent-foreground: #f4f1ea;
+  --border: #3f3a36;
+  --ro-focus: #ff931e;
+  background-color: #171717;
+  color: #f4f1ea;
+}
+
+html[data-ro-portfolio="1"] body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html[data-ro-portfolio="1"]:not(.dark) .bg-white,
+html[data-ro-portfolio="1"]:not(.dark) .bg-background {
+  background-color: #fcfcfc;
+}
+
+html[data-ro-portfolio="1"]:not(.dark) .text-white {
+  color: #fcfcfc;
+}
+
+html[data-ro-portfolio="1"]:not(.dark) .bg-black {
+  background-color: #171717;
+}
+
+html[data-ro-portfolio="1"]:not(.dark) .text-black {
+  color: #171717;
+}
+
+html[data-ro-portfolio="1"] .ro-hero {
+  padding-bottom: calc(var(--bottom-nav-total, 4rem) + 1.25rem);
+}
+
+@media (min-width: 768px) {
+  html[data-ro-portfolio="1"] .ro-hero {
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ro-portfolio="1"] .ro-hero,
+  html[data-ro-portfolio="1"] .ro-hero *,
+  html[data-ro-portfolio="1"] .ro-profile-tabs,
+  html[data-ro-portfolio="1"] .ro-profile-tabs * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* /qa/ro/: el aviso QA tapa el header fijo; el frame calcula cuánto baja (--ro-qa-banner-offset). */
+html[data-ro-portfolio="1"] header.fixed.top-0 {
+  top: var(--ro-qa-banner-offset, 0px);
+}
+
+/* Dock móvil: «Consultoría» medía 77px en 74px y salía «Consulto…». */
+@media (max-width: 420px) {
+  html[data-ro-portfolio="1"] .liquid-nav-cta__label {
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+}
+
+/* Flujo de Mejora Continua bajo 390px: la fila medía ~348px y «Refinamiento» salía cortado a 360. */
+@media (max-width: 389px) {
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="list"][aria-label^="Fases"],
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="list"][aria-label^="Continuous"] {
+    min-width: 0;
+    width: 100%;
+    gap: 0;
+    padding-inline: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] {
+    gap: 0;
+    min-width: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] > button {
+    width: 3.75rem;
+    padding-inline: 0;
+  }
+  html[data-ro-portfolio="1"] #flujo-mejora-continua [role="listitem"] > button > span:last-child {
+    font-size: 0.5625rem;
+  }
+}
+
+/* Dock móvil: a 360px «Consultoría» seguía recortada (71px en 68px). */
+@media (max-width: 379px) {
+  html[data-ro-portfolio="1"] .liquid-nav-cta__label {
+    font-size: 0.625rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+/*
+ * Móvil con el aviso de cookies pendiente: el overlay fijo tapa los CTA del hero
+ * («Ver trabajo», «Contacto») en 360/390. Mientras <html data-consent-pending>,
+ * los CTA suben sobre la barra de KPIs, igual que en la home (#421 B).
+ * Al elegir, vuelve el orden original.
+ */
+@media (max-width: 430px) {
+  html[data-ro-portfolio="1"][data-consent-pending] .ro-hero .min-w-0 {
+    display: flex;
+    flex-direction: column;
+  }
+  html[data-ro-portfolio="1"][data-consent-pending] .ro-hero .min-w-0 > div:last-child {
+    order: 1;
+    margin-top: 1.25rem;
+  }
+  html[data-ro-portfolio="1"][data-consent-pending] .ro-hero .min-w-0 > ul {
+    order: 2;
+  }
+}
+
+/*
+ * Tarjetas de UX Tools: mismas clases de superficie que el visor de Prototipos
+ * (rounded-2xl, border-border, bg-card). El radio rounded-2xl es 1rem =
+ * --vn-radius-lg y --radius-xl de design-tokens («Cards elevated»).
+ * Color, borde y texto salen de --card / --border / --foreground /
+ * --muted-foreground de este archivo, en claro y en oscuro.
+ *
+ * En móvil el dock fijo y el botón «volver arriba» tapan el final del
+ * viewport. El margen de scroll deja cada enlace de la pestaña por encima
+ * de esa franja, y bajo el header (idioma y tema). El padding extra deja
+ * subir el último enlace por encima del botón flotante.
+ */
+@media (max-width: 1023.98px) {
+  html[data-ro-portfolio="1"] .ro-ux-tools {
+    padding-bottom: calc(var(--vn-touch-comfort) + var(--vn-space-4));
+  }
+
+  html[data-ro-portfolio="1"] .ro-ux-tools a {
+    scroll-margin-top: calc(var(--header-height) + var(--vn-space-3));
+    scroll-margin-bottom: calc(var(--back-to-top-offset) + var(--vn-touch-comfort) + var(--vn-space-2));
+  }
+}

@@ -103,6 +103,8 @@ export interface ServicioCard extends ServiceCardData {
 export const SERVICIOS_HERO = {
   badge: "Viento Norte · pymes",
   eyebrow: "Servicios",
+  /** Oferta con precio en el primer pantallazo móvil (misma cadena que la home; términos en SERVICIOS_CARDS). */
+  offer: "Web en 72h · $30.000 · 100%",
   /** Alineado con la home: "Tecnología para empresas." */
   title: "Tecnología para empresas: elige cómo partimos.",
   audience: "Elige el paso y sigue el recorrido.",
@@ -130,7 +132,7 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
     ],
     price: "$30.000 CLP",
     priceNote:
-      "Pago 50/50: 50% al partir y 50% al entregar. El pago se coordina después del primer contacto. Dominio, hosting y tienda online se cotizan aparte.",
+      "Pago 100% en un solo pago. El pago se coordina después del primer contacto. Dominio, hosting y tienda online se cotizan aparte.",
     cta: "Quiero mi web",
     intent: "Web nueva",
     thumbnail: {
@@ -147,8 +149,8 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
   },
   {
     id: "revision-gratis",
-    eyebrow: "Gratis",
-    title: "Revisión gratis de un flujo",
+    eyebrow: "Revisión",
+    title: "Revisión de un flujo",
     audience:
       "Para pymes que ya tienen web, tienda o formulario y quieren saber si cualquier persona puede usarlo.",
     closedScope: "Entra un flujo. Sin compromiso.",
@@ -159,9 +161,8 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
       "Lista priorizada de barreras y cómo corregirlas.",
       "Conversación de 30 min para revisar los hallazgos.",
     ],
-    price: "Gratis",
     priceNote: "Sin compromiso. Un flujo por empresa.",
-    cta: "Pedir revisión gratis",
+    cta: "Pedir revisión de un flujo",
     intent: "Revisión gratis de un flujo",
     thumbnail: {
       kind: "device",
@@ -238,12 +239,12 @@ export const BRAND_CASES: readonly BrandCase[] = [
   },
   {
     id: "mobiliario-edu",
-    client: "Pyme de mobiliario educacional",
+    client: "Edu 21",
     kicker: "Freelance · Viento Norte",
     problem: "El servicio se explicaba en piezas sueltas y el camino de la familia no se veía.",
     whatWeDid: "Heurística, storyboard del servicio y benchmark. El mismo embudo.",
     images: [],
-    ctaLabel: "Ver la revisión gratis",
+    ctaLabel: "Ver la revisión de un flujo",
     ctaAnchor: "revision-gratis",
   },
 ];
@@ -288,9 +289,7 @@ export const SERVICIOS_STEPS = {
 export const SERVICIOS_UI = {
   skipLink: "Ir al contenido principal",
   optionsHeading: "Tres formas de partir",
-  optionsLead: "Estrena tu web, parte gratis revisando un flujo o conversemos un proyecto a tu medida.",
-  logosHeading: "Experiencia de Rö",
-  logosNote: "Empresas donde Rö trabajó antes de Viento Norte. No son clientes de Viento Norte.",
+  optionsLead: "Estrena tu web, parte revisando un flujo o conversemos un proyecto a tu medida.",
   contactHeading: "Cuéntanos qué necesitas",
   contactLead: "Sin compromiso.",
   emailLead: "¿Prefieres el correo? Escríbenos a",
@@ -304,6 +303,9 @@ export const SERVICIOS_UI = {
   },
   heroImageCaption: "Ejemplo · sitio de una pyme",
   heroAddressBar: "ejemplo · tu web",
+  agencyHeading: "Agencia UX y empresa UX para pymes en Chile",
+  agencyBody:
+    "Viento Norte es una consultora UX y una agencia UX en Chile. Si buscas una empresa UX para ordenar un flujo, revisar un flujo o publicar una web, puedes partir por una de las tres opciones de esta página. La web para pymes queda lista en 72 horas hábiles por $30.000 CLP.",
 } as const;
 
 export const SERVICIOS_FORM = {
@@ -315,7 +317,7 @@ export const SERVICIOS_FORM = {
   intentLegend: "¿Qué te gustaría conversar? *",
   intentLabels: {
     "Web nueva": "Web nueva",
-    "Revisión gratis de un flujo": "Revisión gratis de un flujo",
+    "Revisión gratis de un flujo": "Revisión de un flujo",
     "Consultoría UX": "Consultoría UX",
     "Otro servicio digital": "Otro servicio digital",
   } as Record<ServiciosIntent, string>,
@@ -358,9 +360,9 @@ export function webPrice(): string {
 }
 
 export const SERVICIOS_SEO = {
-  title: "Servicios para pymes · Viento Norte",
+  title: "Consultoría UX y agencia UX para pymes en Chile · Viento Norte",
   description:
-    "Web profesional para tu Pyme en 72 horas por $30.000, revisión de accesibilidad de un flujo y consultoría UX. Viento Norte, Chile.",
+    "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.",
   canonical: "https://vientonorte.io/servicios/",
 } as const;
 
@@ -501,8 +503,8 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
     ? [
         {
           anchor: "revision-gratis",
-          label: "Revisión gratis",
-          linkLabel: "Ver el servicio: Revisión gratis",
+          label: "Revisión de un flujo",
+          linkLabel: "Ver el servicio: Revisión de un flujo",
           cases: [
             {
               id: "vientonorte-wcag",
@@ -576,16 +578,17 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
       },
       {
         id: "mobiliario-edu",
-        name: "Pyme de mobiliario educacional",
+        name: "Edu 21",
         casoHref: "/casos/mobiliario-edu/",
         tags: { rubro: "Edtech", servicio: "Diseño" },
-        addressBar: "mobiliario-edu · estrategia",
+        addressBar: "edu 21 · estrategia",
         mockupFit: "contain",
-        // Brief vn-productos-grilla-2026-10-01 §2; etapas en docs/staging/mobiliario-edu-pack/PERMISO.md L26-28.
+        // Brief vn-productos-grilla-2026-10-01 §2; etapas en docs/staging/mobiliario-edu-pack/PERMISO.md.
+        // Nombre público Edu 21: instrucción de Rö, 17 dic 2026. El id y las imágenes siguen en mobiliario-edu.
         summary: "Taller de diseño de servicios en tres etapas: heurística, estrategia y herramientas comerciales.",
         findings: [
-          "Heurística del sitio web",
-          "Benchmark de la competencia",
+          "Heurística del sitio web: CTA, rotulación y contenido desactualizado",
+          "Chatbot sin árbol de respuestas, con correo integrado",
           "Estrategia de servicios y productos",
           "Pitch comercial y storyboard del servicio",
         ],
@@ -594,9 +597,54 @@ export const SERVICIOS_VN_CASE_GROUPS: readonly VnCaseGroup[] = [
         startingPoint: "Informe SEO del sitio (junio de 2022): carga de 15,4 s y SEO «Deficiente».",
         image: {
           png: "images/cases/mobiliario-edu/03-service-strategy.png",
-          alt: "Mapa de estrategia de servicio (detalle difuminado por confidencialidad).",
+          alt: "Mapa de estrategia de servicio de Edu 21 (detalle difuminado por confidencialidad).",
           width: 1200,
           height: 672,
+        },
+      },
+      {
+        id: "coworking",
+        name: "Coworking",
+        tags: { rubro: "Espacios de trabajo", servicio: "Diseño" },
+        addressBar: "coworking · embudo",
+        mockupFit: "contain",
+        // Hallazgos ya publicados en el arsenal (method-funnel-structure, a11y, i18n, service-discovery).
+        // Nombre en la grilla: instrucción de Rö, 17 dic 2026. Imagen en cases/coworking, no en method/.
+        summary:
+          "Diagnóstico del sitio y de las redes: el embudo, el idioma y la oferta no estaban listos para el prospecto.",
+        findings: [
+          "El embudo tiene pasos, pero están mal aplicados al prospecto.",
+          "Falta un segundo idioma y el texto no está pensado para quien no es local.",
+          "El contraste y la lectura fallan.",
+          "Los servicios están escondidos y hay poca información de cara al prospecto.",
+        ],
+        image: {
+          png: "images/cases/coworking/funnel-structure.png",
+          alt: "Hallazgo de embudo de un coworking: pasos suficientes, mal aplicados al prospecto.",
+          width: 825,
+          height: 1400,
+        },
+      },
+      {
+        id: "pasos-de-gigante",
+        name: "Pasos de Gigante",
+        tags: { rubro: "Ciudad", servicio: "Diseño" },
+        addressBar: "pasos de gigante · propuesta",
+        mockupFit: "contain",
+        // Propuesta docx, 15 ene 2022. Equipo Rodrigo Gaete. No es un producto lanzado.
+        summary:
+          "Propuesta de 2022 para el concurso de innovación ciudadana de Providencia. No es un producto lanzado.",
+        findings: [
+          "Personas mayores con movilidad reducida en la comuna.",
+          "Cartografía social, encuesta y un manual de servicios co-diseñado.",
+          "Canvas: app accesible, juntas de vecinos, web, móvil y mensajería.",
+        ],
+        startingPoint: "Concurso de innovación ciudadana, Municipalidad de Providencia, 15 de enero de 2022.",
+        image: {
+          png: "images/cases/pasos-de-gigante/canvas.png",
+          alt: "Canvas de Pasos de Gigante: propuesta de valor, canales y personas con movilidad reducida.",
+          width: 1600,
+          height: 1038,
         },
       },
       {

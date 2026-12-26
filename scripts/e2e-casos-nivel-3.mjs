@@ -33,7 +33,7 @@ try {
   const caseLink = page.locator('#experiencias a[href$="/casos/mobiliario-edu/"]').first();
   await caseLink.click();
   await page.waitForURL(/\/casos\/mobiliario-edu\/$/);
-  if ((await page.locator("h1").first().textContent())?.trim() !== "Pyme de mobiliario educacional") {
+  if ((await page.locator("h1").first().textContent())?.trim() !== "Edu 21") {
     fail(`h1 del caso: ${await page.locator("h1").first().textContent()}`);
   }
 
@@ -51,12 +51,12 @@ try {
   if (canonical !== "https://vientonorte.io/casos/mobiliario-edu/pitch-ventas/") fail(`canonical ${canonical}`);
   const robots = await page.locator('meta[name="robots"]').getAttribute("content");
   if (!/noindex/i.test(robots || "")) fail(`pieza indexable: ${robots}`);
-  if ((await page.locator("body").innerText()).match(/edu[ _-]?21/i)) fail("el nombre del cliente aparece en la pieza");
+  if (!(await page.locator("body").innerText()).match(/edu[ _-]?21/i)) fail("falta el nombre público Edu 21 en la pieza");
 
   const trigger = page.locator("[data-slide] button").first();
   await trigger.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.locator('[role="dialog"]:not([data-consent-banner])');
   await dialog.waitFor({ state: "visible" });
   const before = (await dialog.innerText()).slice(0, 80);
   await page.keyboard.press("ArrowRight");

@@ -3,6 +3,9 @@
  * Helpers para inicializar Google Tag Manager y manipular el dataLayer.
  */
 
+import { isAnalyticsHost } from './host-guard';
+import { safePageLocation, sanitizeAnalyticsUrlFields, sanitizeReferrer } from './url-sanitize';
+
 declare global {
   interface Window {
     dataLayer: unknown[];
@@ -21,21 +24,69 @@ declare global {
  * initGTM('GTM-ABC1234');
  */
 /**
+ * A5 (Hackdr) · gate interno de consentimiento, defensa en profundidad: aunque alguien llame a
+ * initGTM / initGA4 / initGoogleAdsTag / fireAdsConversion directo, sin aceptación guardada no hacen nada.
+ * Lee `vn-consent-v1` (mismo criterio que isConsentGranted en lib/consent.ts; no se importa para no
+ * crear un ciclo, porque consent.ts importa initGTM).
+ */
+function analyticsConsentGranted(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    // `localStorage` global (igual que readConsent en lib/consent.ts): si un test reemplaza
+    // `window` por un stub sin localStorage, ambos criterios siguen leyendo el mismo guardado.
+    const c = JSON.parse(localStorage.getItem('vn-consent-v1') || 'null');
+    return Boolean(c && c.version === 1 && c.analytics === true && c.ads === true);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sprint 3 (MM-73, B1 de TL) · `gtag('set', { page_location })` en el dataLayer.
+ *
+ * En producción GA4 entra solo por el contenedor GTM: el Google tag no tiene `page_location`
+ * configurada y lee `document.location` crudo (query y hash incluidos). Un `set` encolado ANTES de
+ * `gtm.js` (y refrescado en cada page_view) lo reemplaza por la URL saneada. Nunca se omite el
+ * campo: si la URL no se puede sanear cae a `origin + pathname` (ver `safePageLocation`).
+ * `page_referrer` se sanea igual (un referrer interno trae la query completa) y solo se envía si hay.
+ *
+ * Sin aceptación o fuera de los hosts públicos es no-op (mismo gate que el resto).
+ * Debe empujarse el objeto `arguments` (formato gtag): un array plano no lo procesa GTM.
+ */
+function gtagCommand(_command: string, _params: Record<string, unknown>): void {
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer.push(arguments);
+}
+
+export function syncGtagPageLocation(): void {
+  if (typeof window === 'undefined' || !isAnalyticsHost() || !analyticsConsentGranted()) return;
+  window.dataLayer = window.dataLayer ?? [];
+  const params: Record<string, unknown> = { page_location: safePageLocation() };
+  const referrer = typeof document !== 'undefined' ? sanitizeReferrer(document.referrer) : '';
+  if (referrer) params.page_referrer = referrer;
+  gtagCommand('set', params);
+}
+
+/**
  * Inyecta gtag.js para GA4. Los page_view se envían manualmente (HashRouter).
  */
 export function initGA4(ga4Id: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   if (document.querySelector(`script[data-ga4-id="${ga4Id}"]`)) return;
 
   window.dataLayer = window.dataLayer ?? [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer.push(args);
-  };
+  // Conserva el gtag del Consent Mode (index.html). No lo pises.
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer.push(args);
+    };
+  }
   window.gtag('js', new Date());
   window.gtag('config', ga4Id, {
     send_page_view: false,
-    // Incluir la URL completa para preservar parámetros UTM en la sesión inicial
-    page_location: typeof location !== 'undefined' ? location.href : undefined,
+    // Preserva utm_* / gclid / gbraid / wbraid en la sesión inicial; sin el resto de la query (PII).
+    page_location: safePageLocation(), // N4: nunca undefined
   });
 
   const script = document.createElement('script');
@@ -54,7 +105,8 @@ export function initGA4(ga4Id: string): void {
  *                       o solo el account ID `AW-XXXXXXXXXX`.
  */
 export function initGoogleAdsTag(conversionId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   // Extraer solo la parte AW-XXXXXXXXXX (sin el sufijo /label)
   const accountId = conversionId.split('/')[0];
   if (!accountId.startsWith('AW-')) return;
@@ -107,17 +159,22 @@ export function fireAdsConversion(
   sendTo: string,
   params?: Record<string, unknown>
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return; // N6 (#445): mismo host-guard que las init*
+  if (!analyticsConsentGranted()) return; // A5
   if (typeof window.gtag !== 'function') return;
   window.gtag('event', 'conversion', { send_to: sendTo, ...params });
 }
 
 export function initGTM(gtmId: string): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsHost()) return;
+  if (!analyticsConsentGranted()) return; // A5 (#421): consentimiento, fail-closed
   if (document.querySelector(`script[data-gtm-id="${gtmId}"]`)) return; // ya inicializado
 
   // Inicializar dataLayer
   window.dataLayer = window.dataLayer ?? [];
+
+  // B1 (#445) · antes que gtm.js: el Google tag del contenedor tomaría document.location crudo.
+  syncGtagPageLocation();
 
   // Script principal de GTM
   const script = document.createElement('script');
@@ -161,8 +218,49 @@ export function initGTM(gtmId: string): void {
  * @example
  * pushDataLayer({ event: 'dashfin_import_csv_success', value: 42 });
  */
+/** N1 · último `page_view` pedido antes de aceptar; se emite una sola vez al aceptar. */
+let pendingPageView: Record<string, unknown> | null = null;
+
+/**
+ * N1 (Hackdr) · mismo criterio de consentimiento que las funciones de carga (A5): sin aceptación
+ * guardada no se encola nada en el dataLayer. Un `page_view` previo a la aceptación se guarda y
+ * se emite al aceptar (ver flushPendingPageView).
+ */
 export function pushDataLayer(data: Record<string, unknown>): void {
   if (typeof window === 'undefined') return;
+  // Sprint 3 (MM-73) · último control: aunque un llamador pase una URL cruda, sale saneada
+  // (idempotente). También cubre el page_view pendiente que se emite al aceptar.
+  const safe = sanitizeAnalyticsUrlFields(data);
+  if (!analyticsConsentGranted()) {
+    if (safe.event === 'page_view') pendingPageView = safe;
+    return;
+  }
   window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push(data);
+  window.dataLayer.push(safe);
+}
+
+/**
+ * N1 · criterio de consentimiento para los `gtag('event', …)` directos (el stub inline de gtag
+ * también empuja al dataLayer, así que deben pasar por el mismo gate).
+ */
+export function canPushAnalytics(): boolean {
+  return analyticsConsentGranted();
+}
+
+/**
+ * D1 (Hackdr) · al rechazar se descarta el `page_view` guardado: un rechazo seguido de una
+ * aceptación (p. ej. desde «Preferencias de cookies») no debe emitir un page_view anterior.
+ */
+export function clearPendingPageView(): void {
+  pendingPageView = null;
+}
+
+/** N1 · emite el `page_view` pendiente si ya hay aceptación. Idempotente (lo vacía). */
+export function flushPendingPageView(): void {
+  if (typeof window === 'undefined' || !pendingPageView || !analyticsConsentGranted()) return;
+  const pv = sanitizeAnalyticsUrlFields(pendingPageView); // Sprint 3: idempotente, defensa en profundidad
+  pendingPageView = null;
+  window.dataLayer = window.dataLayer ?? [];
+  syncGtagPageLocation(); // B1: el `set` va antes del page_view que se emite al aceptar
+  window.dataLayer.push(pv);
 }

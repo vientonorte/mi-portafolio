@@ -13,6 +13,8 @@ import { CompanyLogo } from "../atoms/CompanyLogo";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
 import { scrollToSection } from "../../lib/scroll-to-section";
+import { isRoPortfolioSite } from "../../lib/site-contact";
+import { apexSpaHref } from "../../lib/site-nav";
 import { cn } from "../../lib/utils";
 
 /** Portada tipo logo (EXPERIENCE_COVER_META fit "contain"): llena el marco sin recortar. */
@@ -89,6 +91,8 @@ export function Experience() {
   const t = tRoot.experience;
   const experiences = getExperiences(language);
   const es = language === "es";
+  // Solo ro: el detalle abierto no repite cargo, empresa ni periodo de la fila, ni logros iguales al impacto.
+  const ro = isRoPortfolioSite();
   const prefersReducedMotion = useReducedMotion();
   const baseId = useId();
 
@@ -203,10 +207,10 @@ export function Experience() {
                     className="shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold leading-tight">
+                    <p className={cn("text-sm font-semibold leading-tight", ro ? "whitespace-normal break-words" : "truncate")}>
                       {exp.position}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className={cn("text-xs text-muted-foreground", ro ? "whitespace-normal break-words" : "truncate")}>
                       {exp.company}
                       <span className="text-muted-foreground/80"> · {exp.period}</span>
                     </p>
@@ -281,6 +285,17 @@ export function Experience() {
                           ) : null}
 
                           <CardHeader className="pb-2">
+                            {ro ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge
+                                  variant="outline"
+                                  className="border-primary/25 font-mono text-[10px] uppercase tracking-[0.14em] text-primary"
+                                >
+                                  {exp.stage}
+                                </Badge>
+                              </div>
+                            ) : (
+                            <>
                             <div className="flex flex-wrap items-center gap-2">
                               <Badge
                                 variant="outline"
@@ -299,60 +314,67 @@ export function Experience() {
                                 · {exp.period}
                               </span>
                             </CardDescription>
+                            </>
+                            )}
                           </CardHeader>
 
                           <CardContent className="space-y-3 pt-0">
                             <p className="text-sm font-semibold leading-snug text-primary">
                               {exp.impact}
                             </p>
-                            <ul className="space-y-1.5" role="list">
-                              {exp.achievements.slice(0, 3).map((line) => (
-                                <li
-                                  key={line.slice(0, 48)}
-                                  className="text-sm leading-snug text-muted-foreground"
-                                >
-                                  · {line}
-                                </li>
-                              ))}
-                            </ul>
-
-                            {exp.detailGroups && exp.detailGroups.length > 0 ? (
-                              <details className="experience-detail group rounded-lg border border-border/60 bg-card/40">
-                                <summary
-                                  className={cn(
-                                    "flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary",
-                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
-                                  )}
-                                >
-                                  <span>
-                                    {es ? "Ver detalle" : "View detail"}
-                                    <span className="sr-only"> · {exp.company}</span>
-                                  </span>
-                                  <ChevronDown
-                                    className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                                    aria-hidden
-                                  />
-                                </summary>
-                                <div className="space-y-3 px-3 pb-3 pt-1">
-                                  {exp.detailGroups.map((group) => (
-                                    <section key={group.title} aria-label={group.title}>
-                                      <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/80">
-                                        {group.title}
-                                      </h4>
-                                      <ul className="mt-1.5 space-y-1.5" role="list">
-                                        {group.items.map((item) => (
-                                          <li
-                                            key={item.slice(0, 48)}
-                                            className="text-sm leading-snug text-muted-foreground"
-                                          >
-                                            · {item}
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    </section>
+                            {/* Apex: logros y Ver detalle de la versión aprobada. En ro el detalle no repite esos bloques. */}
+                            {!ro ? (
+                              <>
+                                <ul className="space-y-1.5" role="list">
+                                  {exp.achievements.slice(0, 3).map((line) => (
+                                    <li
+                                      key={line.slice(0, 48)}
+                                      className="text-sm leading-snug text-muted-foreground"
+                                    >
+                                      · {line}
+                                    </li>
                                   ))}
-                                </div>
-                              </details>
+                                </ul>
+
+                                {exp.detailGroups && exp.detailGroups.length > 0 ? (
+                                  <details className="experience-detail group rounded-lg border border-border/60 bg-card/40">
+                                    <summary
+                                      className={cn(
+                                        "flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-primary",
+                                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+                                      )}
+                                    >
+                                      <span>
+                                        {es ? "Ver detalle" : "View detail"}
+                                        <span className="sr-only"> · {exp.company}</span>
+                                      </span>
+                                      <ChevronDown
+                                        className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                                        aria-hidden
+                                      />
+                                    </summary>
+                                    <div className="space-y-3 px-3 pb-3 pt-1">
+                                      {exp.detailGroups.map((group) => (
+                                        <section key={group.title} aria-label={group.title}>
+                                          <h4 className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/80">
+                                            {group.title}
+                                          </h4>
+                                          <ul className="mt-1.5 space-y-1.5" role="list">
+                                            {group.items.map((item) => (
+                                              <li
+                                                key={item.slice(0, 48)}
+                                                className="text-sm leading-snug text-muted-foreground"
+                                              >
+                                                · {item}
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        </section>
+                                      ))}
+                                    </div>
+                                  </details>
+                                ) : null}
+                              </>
                             ) : null}
 
                             {exp.tools && exp.tools.length > 0 && (
@@ -392,9 +414,14 @@ export function Experience() {
                                   variant="ghost"
                                   size="sm"
                                   className="gap-1 px-0 text-primary hover:text-primary"
-                                  onClick={() =>
-                                    navigate(`/empresa/${exp.companyId}`)
-                                  }
+                                  onClick={() => {
+                                    const path = `/empresa/${exp.companyId}`;
+                                    if (isRoPortfolioSite()) {
+                                      window.location.assign(apexSpaHref(path));
+                                      return;
+                                    }
+                                    navigate(path);
+                                  }}
                                 >
                                   {t.viewCases}
                                   <ChevronRight className="h-4 w-4" />
@@ -424,10 +451,16 @@ export function Experience() {
           <GraduationCap className="h-5 w-5 text-primary" aria-hidden />
           {es ? "Formación y certificados" : "Education and certificates"}
         </h3>
-        <ul className="mt-3 space-y-1.5" role="list">
+        <ul
+          className={cn(
+            "mt-3",
+            ro ? "list-disc space-y-1.5 pl-5 marker:text-primary/70" : "space-y-1.5",
+          )}
+          role="list"
+        >
           {FORMACION[language].main.map((line) => (
             <li key={line} className="text-sm leading-snug text-muted-foreground">
-              · {line}
+              {ro ? line : `· ${line}`}
             </li>
           ))}
         </ul>
@@ -446,10 +479,16 @@ export function Experience() {
               aria-hidden
             />
           </summary>
-          <ul className="space-y-1.5 px-3 pb-3 pt-1" role="list">
+          <ul
+            className={cn(
+              "pb-3 pt-1",
+              ro ? "list-disc space-y-1.5 pl-8 pr-3 marker:text-primary/70" : "space-y-1.5 px-3",
+            )}
+            role="list"
+          >
             {FORMACION[language].more.map((line) => (
               <li key={line} className="text-sm leading-snug text-muted-foreground">
-                · {line}
+                {ro ? line : `· ${line}`}
               </li>
             ))}
           </ul>

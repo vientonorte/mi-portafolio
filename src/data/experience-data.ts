@@ -1,5 +1,6 @@
 import { portfolioImages } from "../lib/portfolio-image-urls";
 import type { Language } from "../lib/i18n";
+import { isRoPortfolioSite } from "../lib/site-contact";
 import type { UpcomingFigmaLink } from "./upcoming-cases";
 
 /**
@@ -59,8 +60,33 @@ const experienceCatalog: LocalizedExperience[] = [
     logo: portfolioImages.brands.micro1,
     es: {
       company: "micro1",
+      position: "Instructor",
+      period: "Dic 2026 — Actualidad",
+      location: "Estados Unidos",
+      stage: "AI · Docencia",
+      context: "Instructor en micro1.",
+      role: "Instructor en micro1.",
+      impact: "Instructor en micro1, diciembre 2026",
+      achievements: ["Instructor en micro1, diciembre 2026"],
+    },
+    en: {
+      company: "micro1",
+      position: "Instructor",
+      period: "Dec 2026 — Present",
+      location: "United States",
+      stage: "AI · Teaching",
+      context: "Instructor at micro1.",
+      role: "Instructor at micro1.",
+      impact: "Instructor at micro1, December 2026",
+      achievements: ["Instructor at micro1, December 2026"],
+    },
+  },
+  {
+    logo: portfolioImages.brands.micro1,
+    es: {
+      company: "micro1",
       position: "AI Trainer / Gameplay Data Capture Specialist · Jornada parcial",
-      period: "Jul 2026 — Actualidad",
+      period: "Jul 2026 — Nov 2026",
       location: "Estados Unidos · Remoto",
       stage: "AI · Data capture",
       context:
@@ -78,7 +104,7 @@ const experienceCatalog: LocalizedExperience[] = [
     en: {
       company: "micro1",
       position: "AI Trainer / Gameplay Data Capture Specialist · Part-time",
-      period: "Jul 2026 — Present",
+      period: "Jul 2026 — Nov 2026",
       location: "United States · Remote",
       stage: "AI · Data capture",
       context:
@@ -99,13 +125,13 @@ const experienceCatalog: LocalizedExperience[] = [
     logo: portfolioImages.brands.vientoNorte,
     evidenceSectionId: "evidencia-vn",
     evidenceCta: {
-      es: "Ver evidencia · Monitas, pyme de mobiliario educacional, funnels, FO",
-      en: "View evidence · Monitas, educational furniture SME, funnels, FO",
+      es: "Ver evidencia · Monitas, Edu 21, funnels, FO",
+      en: "View evidence · Monitas, Edu 21, funnels, FO",
     },
     es: {
       company: "Viento Norte",
       position: "UX Manager · Jornada completa",
-      period: "Mar 2019 — Actualidad · 7 años 6 meses",
+      period: "Mar 2019 — Actualidad · 7 años 10 meses",
       location: "Gran Santiago, RM, Chile · Remoto",
       stage: "Consultoría · N2N",
       context:
@@ -114,7 +140,7 @@ const experienceCatalog: LocalizedExperience[] = [
         "Implementación n2n de operaciones digitales y UX; diseño aplicado a negocio, web y experiencia de cliente.",
       impact: "Interfaces + n2n: e-comm, educación, enterprise y FO con dueño del dato",
       achievements: [
-        "UI/UX de producto: e-comm (Monitas), educación (pyme de mobiliario educacional), patrones y funnels nacionales",
+        "UI/UX de producto: e-comm (Monitas), educación (Edu 21), patrones y funnels nacionales",
         "Operaciones digitales con cumplimiento por diseño (n2n) y design ops",
         "Marca VN: consultoría, demos, FO y práctica independiente (poemario, foto, documental)",
       ],
@@ -123,7 +149,7 @@ const experienceCatalog: LocalizedExperience[] = [
     en: {
       company: "Viento Norte",
       position: "UX Manager · Full-time",
-      period: "Mar 2019 — Present · 7 yrs 6 mos",
+      period: "Mar 2019 — Present · 7 yrs 10 mos",
       location: "Greater Santiago, Chile · Remote",
       stage: "Consulting · N2N",
       context:
@@ -132,11 +158,41 @@ const experienceCatalog: LocalizedExperience[] = [
         "End-to-end digital ops and UX; design applied to business, web, and customer experience.",
       impact: "Interfaces + n2n: e-comm, education, enterprise, and FO with data ownership",
       achievements: [
-        "Product UI/UX: e-comm (Monitas), education (educational furniture SME), national patterns and funnels",
+        "Product UI/UX: e-comm (Monitas), education (Edu 21), national patterns and funnels",
         "Digital operations with compliance by design (n2n) and design ops",
         "VN brand: consulting, demos, FO, and independent practice (poetry, photo, documentary)",
       ],
       tools: ["Web development", "Customer experience design", "Figma", "Design Ops"],
+    },
+  },
+  {
+    es: {
+      company: "Maas & Fruta.global",
+      position: "Design Researcher",
+      period: "Oct 2026 — Nov 2026",
+      location: "Chile",
+      stage: "Research · Movilidad",
+      context:
+        "Estudio «La movilidad de las personas en Chile» para Maas & Fruta.global.",
+      role: "Design Researcher del estudio, con dedicación de 6 semanas.",
+      impact: "Estudio «La movilidad de las personas en Chile», oct–nov 2026",
+      achievements: [
+        "Design Researcher en el estudio «La movilidad de las personas en Chile»",
+      ],
+    },
+    en: {
+      company: "Maas & Fruta.global",
+      position: "Design Researcher",
+      period: "Oct 2026 — Nov 2026",
+      location: "Chile",
+      stage: "Research · Mobility",
+      context:
+        "Study «La movilidad de las personas en Chile» for Maas & Fruta.global.",
+      role: "Design Researcher on the study, over 6 weeks.",
+      impact: "Study «La movilidad de las personas en Chile», Oct–Nov 2026",
+      achievements: [
+        "Design Researcher on the study «La movilidad de las personas en Chile»",
+      ],
     },
   },
   {
@@ -768,8 +824,13 @@ const experienceCatalog: LocalizedExperience[] = [
   },
 ];
 
+const FRUTA_COMPANY = "Maas & Fruta.global";
+
 export function getExperiences(language: Language): ExperienceEntry[] {
-  return experienceCatalog.map((item) => ({
+  const catalog = isRoPortfolioSite()
+    ? experienceCatalog.filter((item) => item.es.company !== FRUTA_COMPANY)
+    : experienceCatalog;
+  return catalog.map((item) => ({
     ...item[language],
     logo: item.logo,
     companyId: item.companyId,

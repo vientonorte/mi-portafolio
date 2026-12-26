@@ -7,7 +7,7 @@ import "../styles/design-system.css";
 import { CasoView } from "./CasoView";
 import { CASOS } from "../data/casos";
 import { analyticsConfig } from "../vn-core/analytics/config";
-import { initGTM } from "../vn-core/analytics/gtm";
+import { bootGtmIfGranted } from "../lib/consent";
 import { initTracking } from "../lib/track";
 import { preloadAllTranslations } from "../lib/i18n";
 
@@ -32,5 +32,5 @@ const app = (
 if (rootEl.firstElementChild) hydrateRoot(rootEl, app);
 else createRoot(rootEl).render(app);
 
-if (analyticsConfig.gtmId) initGTM(analyticsConfig.gtmId);
+bootGtmIfGranted(analyticsConfig.gtmId);
 initTracking();

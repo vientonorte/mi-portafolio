@@ -6,7 +6,6 @@ import {
   HomeDiagnosisCta,
   HomeFunnel,
   HomeOptions,
-  HomeProof,
   HomeSteps,
   SLA_NOTE,
 } from "./HomeFunnel";
@@ -18,8 +17,8 @@ import {
  *   2. Cómo partimos: 1 Diagnóstico · 2 Propuesta · 3 Entrega.
  *   3. Tres formas de partir: precio «desde» importado de SERVICIOS_CARDS + «ver detalle».
  *   4. Casos canon: Maraña, Pareti, Teatro Di Popolo.
- *   5. Experiencia de Rö (LogoWall): Transvip, Karri, Claro; no son clientes VN.
- *   6. El mismo CTA al final, justo antes del formulario #contacto.
+ *   5. El mismo CTA al final, justo antes del formulario #contacto.
+ * Sin «Experiencia de Rö» (Rö 11-dic: su experiencia va en ro.vientonorte.io, no en Viento Norte).
  * «Experiencias» vive en /servicios/#experiencias.
  */
 
@@ -71,7 +70,6 @@ export function HomeMarketingSections() {
       <HomeSteps />
       <HomeOptions />
       <HomeCases />
-      <HomeProof />
       <HomeFunnel />
     </div>
   );

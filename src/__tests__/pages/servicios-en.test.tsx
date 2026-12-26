@@ -37,12 +37,21 @@ describe("/en/servicios/ contenido", () => {
     expect(hits).toEqual([]);
   });
 
+  it("keeps #revision-gratis and shows no «free» in visible copy", () => {
+    expect(doc.getElementById("revision-gratis")?.getAttribute("data-card")).toBe("revision-gratis");
+    expect(visibleText(doc)).not.toMatch(/\bfree\b/i);
+    expect(doc.body.textContent).toContain("Review of one flow");
+    expect(doc.body.textContent).toContain("Request a review of one flow");
+  });
+
   it("misma forma: tarjetas, ids, intent y precio CLP importado", () => {
     expect(SERVICIOS_CARDS_EN.map((c) => c.id)).toEqual(SERVICIOS_CARDS.map((c) => c.id));
     expect(SERVICIOS_CARDS_EN.map((c) => c.intent)).toEqual(SERVICIOS_CARDS.map((c) => c.intent));
     expect(SERVICIOS_CARDS_EN[0].price).toBe(SERVICIOS_CARDS[0].price);
     expect(SERVICIOS_CARDS_EN[2].price).toBeUndefined();
     expect(doc.querySelector("#web-pymes [data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(doc.querySelector("#web-pymes")?.textContent).toContain("Full payment upfront, in one payment");
+    expect(doc.querySelector("#web-pymes")?.textContent).not.toContain("50/50");
   });
 
   it("form: etiquetas EN, valores de intent y form_id (source) sin cambios", () => {
@@ -62,10 +71,11 @@ describe("/en/servicios/ contenido", () => {
       expect(a.getAttribute("hreflang")).toBe("es");
       expect(a.getAttribute("data-lang-current")).toBe("en");
     }
-    expect([...doc.querySelectorAll("#servicios-logos img")].map((i) => i.getAttribute("alt"))).toEqual([
-      "Transvip",
-      "Karri",
-    ]);
+    // Rö 11-dic: sin «Rö's experience» en /en/servicios/ (va solo en ro.vientonorte.io).
+    expect(doc.getElementById("servicios-logos")).toBeNull();
+    expect(doc.querySelector("[data-logo-wall]")).toBeNull();
+    expect(doc.body.textContent ?? "").not.toContain("Rö's experience");
+    expect(doc.body.textContent ?? "").not.toContain("Rö’s experience");
     expect(doc.getElementById("experiencias")).toBeNull();
     const navHrefs = [...doc.querySelectorAll("header a")].map((a) => a.getAttribute("href"));
     expect(navHrefs).toContain("/en/servicios/");
@@ -105,9 +115,12 @@ describe("/en/servicios/ head", () => {
     expect(es).toMatch(/<html lang="es"/);
     expect(es).toContain('<link rel="canonical" href="https://vientonorte.io/servicios/" />');
     expect(es).toContain('hreflang="en" href="https://vientonorte.io/en/servicios/"');
-    expect(es).toContain("<title>Servicios para pymes · Viento Norte</title>");
+    expect(es).toContain("<title>Consultoría UX y agencia UX para pymes en Chile · Viento Norte</title>");
     const head = es.slice(0, es.indexOf("</head>"));
-    expect(head).toContain("revisión de accesibilidad de un flujo");
+    expect(head).toContain("Agencia UX para pymes en Chile");
+    expect(head).toContain("revisión de un flujo");
+    expect(head).toContain("72 horas hábiles");
+    expect(head).toContain("$30.000 CLP");
     expect(head).toContain("Revisión de accesibilidad de un flujo (WCAG)");
     expect(head).not.toMatch(/gratis|free/i);
   });

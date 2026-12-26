@@ -1,10 +1,23 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { beforeAll, vi } from 'vitest';
+import { beforeAll, beforeEach, vi } from 'vitest';
+import { CONSENT_STORAGE_KEY, CONSENT_VERSION } from '@/lib/consent';
 import { preloadAllTranslations } from '@/lib/i18n/loader';
 
 beforeAll(async () => {
   await preloadAllTranslations();
+});
+
+/** Por defecto los tests asumen aceptación, como una persona que ya eligió. Los tests de consentimiento lo pisan. */
+beforeEach(() => {
+  try {
+    localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({ analytics: true, ads: true, ts: 1, version: CONSENT_VERSION })
+    );
+  } catch {
+    /* jsdom sin storage */
+  }
 });
 
 function createMotionComponent(tag: string) {

@@ -1,8 +1,15 @@
 import { json } from './lib/cors.js';
 import { persistLead } from './api/public.js';
 import { buildAdminEmail, buildVisitorConfirmation } from './lib/email-templates.js';
-import { sendGa4MpEvent } from './lib/ga4-mp.js';
+import {
+  queueGa4MpEvent,
+  mpLeadType,
+  mpPackageId,
+  SERVER_LEAD_EVENT,
+  SERVER_LEAD_CHANNEL_CONTACT,
+} from './lib/ga4-mp.js';
 import { checkContactRateLimit, checkFillTime } from './lib/antibot.js';
+import { stripControl } from './lib/sanitize.js';
 
 const MAX_NAME = 120;
 const MAX_EMAIL = 254;
@@ -101,7 +108,7 @@ async function sendVisitorConfirmation(env, payload) {
   }
 }
 
-export async function handleContact(request, env, cors) {
+export async function handleContact(request, env, cors, ctx) {
   // H2 · rate limit por IP antes de leer el body (cuenta también honeypot e
   // inválidos). Límite/ventana: CONTACT_RATE_LIMIT / CONTACT_RATE_WINDOW_SEC.
   const rate = await checkContactRateLimit(env, request);
@@ -146,7 +153,9 @@ export async function handleContact(request, env, cors) {
     return json({ ok: false, error: 'No se pudo enviar el mensaje. Intenta de nuevo.' }, 400, cors);
   }
 
-  if (!name || typeof name !== 'string' || name.trim().length < 2) {
+  // A6 · name se limpia de caracteres de control ANTES de validar el largo.
+  const cleanName = typeof name === 'string' ? stripControl(name) : '';
+  if (cleanName.length < 2) {
     return json({ ok: false, error: 'Nombre inválido' }, 400, cors);
   }
   if (!email || !isValidEmail(String(email).trim())) {
@@ -159,11 +168,12 @@ export async function handleContact(request, env, cors) {
     return json({ ok: false, error: 'Se requiere consentimiento de contacto' }, 400, cors);
   }
 
-  const safeName = name.trim().slice(0, MAX_NAME);
+  const safeName = cleanName.slice(0, MAX_NAME);
   const safeEmail = String(email).trim().toLowerCase();
   const safeMessage = message.trim().slice(0, MAX_MESSAGE);
-  const safeIntent = typeof intent === 'string' ? intent.trim().slice(0, 80) : '';
-  const safeSource = typeof source === 'string' ? source.trim().slice(0, 40) : 'form';
+  // A6 · intent y source sin CR/LF ni control: van al asunto y al cuerpo del aviso.
+  const safeIntent = typeof intent === 'string' ? stripControl(intent).slice(0, 80) : '';
+  const safeSource = typeof source === 'string' ? stripControl(source).slice(0, 40) : 'form';
   const safeLanguage = language === 'en' ? 'en' : 'es';
   const attribution = {
     utm_source: cleanUtm(utm_source),
@@ -232,16 +242,15 @@ export async function handleContact(request, env, cors) {
   }
 
   if (stored || sent.ok) {
-    const packageId =
-      typeof body.packageId === 'string'
-        ? body.packageId.trim().slice(0, 40)
-        : '';
-    await sendGa4MpEvent(env, {
-      eventName: 'generate_lead',
+    // H2 · solo con consentimiento de analítica (`consent_analytics === true`), fail-closed.
+    // H1 · lead_type y package_id por allowlist. H4 · no bloquea la respuesta.
+    queueGa4MpEvent(env, ctx, body, {
+      // Renombrado de 'generate_lead' (dedupe con el dataLayer del navegador). Sin PII.
+      eventName: SERVER_LEAD_EVENT,
       params: {
-        lead_type: safeIntent || 'contact',
-        channel: 'contact',
-        package_id: packageId,
+        lead_type: mpLeadType(safeIntent, 'contact'),
+        channel: SERVER_LEAD_CHANNEL_CONTACT,
+        package_id: mpPackageId(body.packageId),
         utm_source: attribution.utm_source,
         utm_medium: attribution.utm_medium,
         utm_campaign: attribution.utm_campaign,

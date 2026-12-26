@@ -181,33 +181,54 @@ export function ServiceCards({
                 </div>
               </CardDetail>
               <div className="mt-auto space-y-4 border-t border-border/60 pt-4">
-                {card.price ? (
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{labels.price}</p>
-                    <p className="text-2xl font-bold tracking-tight text-foreground" data-price>
-                      {card.price}
-                    </p>
-                  </div>
-                ) : card.priceNote ? (
-                  <p className="text-sm text-muted-foreground" data-price-note>
-                    {card.priceNote}
-                  </p>
-                ) : null}
                 {card.closedScope ? (
                   <p className="text-sm text-muted-foreground" data-closed-scope>
                     {card.closedScope}
                   </p>
                 ) : null}
-                <Button asChild size="lg" className={cn(ctaClassName, "w-full")}>
-                  <a
-                    href={card.href ?? "#contacto"}
-                    data-intent={card.intent}
-                    aria-describedby={`${card.id}-title`}
-                    onClick={onChoose ? (e) => onChoose(e, card) : undefined}
+                <div
+                  className={cn(
+                    "flex flex-col gap-4",
+                    card.id === "web-pymes" && "sm:flex-row sm:items-end sm:justify-between"
+                  )}
+                  data-price-cta={card.id}
+                >
+                  {card.price ? (
+                    <div className={cn(card.id === "web-pymes" ? "shrink-0" : "min-w-0")}>
+                      <p className="text-sm font-semibold text-foreground">{labels.price}</p>
+                      <p
+                        className={cn(
+                          "font-bold tracking-tight text-foreground",
+                          card.id === "web-pymes" ? "whitespace-nowrap text-xl sm:text-2xl" : "text-2xl"
+                        )}
+                        data-price
+                      >
+                        {card.price}
+                      </p>
+                    </div>
+                  ) : card.priceNote ? (
+                    <p className="text-sm text-muted-foreground" data-price-note>
+                      {card.priceNote}
+                    </p>
+                  ) : null}
+                  <Button
+                    asChild
+                    size="lg"
+                    className={cn(
+                      ctaClassName,
+                      card.id === "web-pymes" ? "w-full sm:w-auto sm:shrink-0 sm:px-3 sm:text-base" : "w-full"
+                    )}
                   >
-                    {card.cta}
-                  </a>
-                </Button>
+                    <a
+                      href={card.href ?? "#contacto"}
+                      data-intent={card.intent}
+                      aria-describedby={`${card.id}-title`}
+                      onClick={onChoose ? (e) => onChoose(e, card) : undefined}
+                    >
+                      {card.cta}
+                    </a>
+                  </Button>
+                </div>
               </div>
             </GlassCard>
           </li>

@@ -1,4 +1,19 @@
+import { readStoredLanguage } from "./language-storage";
+import { isRoPortfolioSite } from "./site-contact";
 import { serviciosHref } from "./servicios-links";
+
+/** Origen público del apex. La ficha de ro no publica /servicios/, /noticias/ ni /privacidad/. */
+export const APEX_PUBLIC_ORIGIN = "https://vientonorte.io";
+
+function documentLang(): "es" | "en" {
+  return readStoredLanguage();
+}
+
+function apexPath(path: string, fragment?: string): string {
+  const href = `${APEX_PUBLIC_ORIGIN}${path}`;
+  if (!fragment) return href;
+  return `${href}#${fragment.replace(/^#/, "")}`;
+}
 
 /**
  * SSOT del nav minimal canónico (Rö, 2-oct: «el nav de la home debería ser el componente
@@ -35,21 +50,33 @@ export function homeHref(): string {
   return import.meta.env.BASE_URL || "/";
 }
 
-/** /servicios/ (o /servicios/#ancla) respetando base de Vite. */
+/** /servicios/ (o /servicios/#ancla) respetando base de Vite. En ro, el apex. */
 export function siteServiciosHref(fragment?: string): string {
+  if (isRoPortfolioSite()) {
+    const path = documentLang() === "en" ? "/en/servicios/" : "/servicios/";
+    return apexPath(path, fragment);
+  }
   return serviciosHref(fragment);
 }
 
-/** /privacidad/ (política, página estática prerenderizada) respetando base de Vite. */
+/** /privacidad/ (política, página estática prerenderizada) respetando base de Vite. En ro, el apex. */
 export function sitePrivacyHref(): string {
+  if (isRoPortfolioSite()) return apexPath("/privacidad/");
   const base = import.meta.env.BASE_URL || "/";
   return `${base.endsWith("/") ? base : `${base}/`}privacidad/`;
 }
 
-/** /noticias/ (página estática prerenderizada) respetando base de Vite. */
+/** /noticias/ (página estática prerenderizada) respetando base de Vite. En ro, el apex. */
 export function siteNoticiasHref(): string {
+  if (isRoPortfolioSite()) return apexPath("/noticias/");
   const base = import.meta.env.BASE_URL || "/";
   return `${base.endsWith("/") ? base : `${base}/`}noticias/`;
+}
+
+/** Hash de la SPA del apex. En ro esas rutas no se publican. */
+export function apexSpaHref(path: string): string {
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return `${APEX_PUBLIC_ORIGIN}/#${clean}`;
 }
 
 /** /sobre-mi/. `#/sobre-mi` redirige aquí; no es una URL pública. */

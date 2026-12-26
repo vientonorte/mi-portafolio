@@ -6,6 +6,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NavItem } from "../../lib/nav-types";
 import { ROUTES } from "../../lib/routes";
 import { sitePrivacyHref } from "../../lib/site-nav";
+import { openConsentPreferences } from "../../lib/consent";
+import { useConsentSurface } from "../../lib/use-consent-surface";
+import { COOKIE_PREFERENCES_LABEL } from "./CookieConsentBanner";
 import { scrollToSection } from "../../lib/scroll-to-section";
 import { useLanguage } from "../../lib/LanguageContext";
 import { useTranslation } from "../../lib/i18n";
@@ -36,11 +39,21 @@ export interface MobileMenuSection {
   label: string;
 }
 
+/**
+ * «Preferencias de cookies» del menú: solo en superficies con el aviso montado
+ * (#vn-consent-mount). Sin aviso el botón no haría nada, así que no se muestra.
+ */
+export function consentFooterItems(locale: "es" | "en", available: boolean): MobileMenuFooterItem[] {
+  return available
+    ? [{ id: "cookies", label: COOKIE_PREFERENCES_LABEL[locale], kind: "consent" }]
+    : [];
+}
+
 export interface MobileMenuFooterItem {
   id: string;
   label: string;
   href?: string;
-  kind: "href" | "external" | "spa";
+  kind: "href" | "external" | "spa" | "consent";
 }
 
 /**
@@ -221,7 +234,23 @@ export function MobileMenuPanel({
               <ul className="flex flex-wrap gap-2 px-4" role="list">
                 {footerItems.map((item) => (
                   <li key={item.id}>
-                    {item.kind === "spa" ? (
+                    {item.kind === "consent" ? (
+                      <Button
+                        variant="outline"
+                        type="button"
+                        data-consent-preferences
+                        onClick={() => {
+                          // El foco vuelve al botón del menú (disparador) al elegir en el aviso.
+                          const opener = document.querySelector<HTMLElement>(
+                            '[aria-controls="mobile-menu"]'
+                          );
+                          onClose();
+                          window.setTimeout(() => openConsentPreferences(opener), 0);
+                        }}
+                      >
+                        {item.label}
+                      </Button>
+                    ) : item.kind === "spa" ? (
                       <Button
                         variant="outline"
                         type="button"
@@ -262,6 +291,7 @@ export function MobileMenu({
   moreStartIndex,
   onNavigate,
 }: MobileMenuProps) {
+  const consentAvailable = useConsentSurface();
   const navigate = useNavigate();
   const location = useLocation();
   const { language } = useLanguage();
@@ -348,6 +378,7 @@ export function MobileMenu({
         { id: "linkedin", label: footer.linkedin, href: SITE_CONTACT.linkedin, kind: "external" },
         { id: "privacy", label: footer.privacy, href: sitePrivacyHref(), kind: "href" },
         { id: "uxtools", label: footer.uxtools, href: VIENTO_NORTE_LINKS.uxtools, kind: "external" },
+        ...consentFooterItems(language === "en" ? "en" : "es", consentAvailable),
       ]}
       onSpa={(href) => {
         onClose();

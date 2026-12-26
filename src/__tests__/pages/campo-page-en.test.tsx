@@ -11,7 +11,7 @@ import { render, localizeCampoShell } from "@/campo/entry-server";
 import { CampoPage } from "@/campo/CampoPage";
 import { campoCopy, type CampoCopy } from "@/campo/campo-copy";
 import { CAMPO_EN_URL } from "@/campo/campo-content.en";
-import { CAMPO_URL } from "@/campo/campo-content";
+import { CAMPO_URL, CAMPO_SHOW_VIDEO } from "@/campo/campo-content";
 import { CAMPO_INTENTS } from "@/servicios/servicios-content";
 import { CONTACT_SUCCESS_MESSAGE, CONTACT_SUCCESS_MESSAGE_EN, PRIVACY_NOTICE_LINK } from "@/components/molecules/PrivacyNotice";
 import { SERVICIOS_FORM_EN } from "@/servicios/servicios-content.en";
@@ -88,12 +88,14 @@ describe("/en/campo/ content", () => {
     const text = doc.body.textContent ?? "";
     const soon = doc.getElementById("proximamente")!;
     expect(soon.querySelector("h2")!.textContent).toBe("Coming soon");
-    expect(soon.textContent).toMatch(/Figma \(SVG or PNG\), Miro \(table or stickies\) and Google Docs \(\.docx\)/);
-    expect(soon.textContent).toContain("Not available yet.");
+    expect(soon.textContent).toMatch(/Figma \(SVG or PNG\), Miro \(table or sticky notes\) and Google Docs \(\.docx file\)/);
+    expect(soon.textContent).toContain("These features are not available yet.");
     expect(text).not.toMatch(/in development/i);
     expect(text).not.toMatch(/\.fig\b/i);
     expect(text).not.toMatch(/Miro \(cards\)|tarjetas/i);
-    expect(text.match(/cloud/gi) ?? []).toHaveLength(1);
+    // título y frase, los dos dentro del bloque «Coming soon»
+    expect(text.match(/cloud/gi) ?? []).toHaveLength(2);
+    expect(soon.textContent!.match(/cloud/gi) ?? []).toHaveLength(2);
     expect(soon.textContent).toMatch(/cloud/i);
     expect(text).not.toMatch(/[$€]\s?\d|USD|CLP|\bUF\b/);
     expect(text).not.toMatch(/\d+\s?%|\b\d{2,}\+? (clients|teams|users)/i);
@@ -102,11 +104,38 @@ describe("/en/campo/ content", () => {
 
   it("keeps the decided copy: custody line, quote on request, installation quoted, 2 business days", () => {
     const text = doc.body.textContent ?? "";
-    expect(text).toContain("Your data stays on the device or on your infrastructure. VN doesn't store it.");
+    expect(text).toContain("Your data stays on your device or on your infrastructure. Viento Norte doesn't store it.");
     expect(text).toContain("Price: quote on request");
-    expect(text).toContain("Installation is on your infrastructure and with your domain.");
-    expect(text).toContain("The deliverable and timelines are agreed in writing at the start.");
-    expect(text).toContain("Reply within 2 business days.");
+    expect(text).toContain("We install Campo on your infrastructure and with your domain.");
+    expect(text).toContain("Before we start, we agree in writing on what we deliver and when.");
+    expect(text).toContain("We reply within 2 business days.");
+    expect(text).toContain("Your team follows the same protocol in the field. The data ends up complete and comparable.");
+    expect(text).not.toMatch(/standardized|\bVN\b|evenly/i);
+    const buttons = [...doc.querySelectorAll("[data-section='hero'] a, [data-section='hero'] button")].map((b) => b.textContent!.trim());
+    expect(buttons).toContain("Request a quote");
+    expect(buttons).toContain("See how we protect your data");
+  });
+
+  it("«How the app looks»: short caption, 5 sections with a description, and a «Local version» block without «free» or «no charge»", () => {
+    const sec = doc.getElementById("asi-se-ve")!;
+    expect(sec.querySelector("h2 + p")!.textContent).toBe(
+      "«My studies» screen, with sample data. The app has five sections: Studies, Field, Log, Evidence and Guide. The app is in Spanish for now; this screen is shown in English."
+    );
+    const items = [...sec.querySelectorAll("[data-campo-sections] li")].map((li) => [
+      li.querySelector("strong")!.textContent,
+      li.querySelector("span:last-child")!.textContent,
+    ]);
+    expect(items).toEqual([
+      ["Studies", "Your study history and templates to get started."],
+      ["Field", "Choose the tool you'll use in the field."],
+      ["Log", "Turn on the mic and recording, start tasks and take field notes."],
+      ["Evidence", "The data you collect in the field, in one place."],
+      ["Guide", "Your profile, onboarding and FAQ."],
+    ]);
+    expect(sec.querySelector("[data-campo-local-version]")!.textContent).toBe(
+      "Local version: runs only on your device, without personalization, with default privacy settings."
+    );
+    expect(sec.textContent).not.toMatch(/\bfree\b|gratis|no charge|sin cobro/i);
   });
 
   it("one H1 in English, breadcrumbs and skip link in English", () => {
@@ -125,22 +154,38 @@ describe("/en/campo/ content", () => {
   });
 });
 
-describe("/en/campo/ video", () => {
-  it("same video, English subtitles by default, English alt and music credit next to it", () => {
-    const v = doc.querySelector("#video video")!;
-    expect(v).not.toBeNull();
-    expect(v.hasAttribute("autoplay")).toBe(false);
-    expect(v.getAttribute("preload")).toBe("none");
-    expect(v.getAttribute("aria-label")).toBe(en.ui.videoAlt);
-    expect(v.getAttribute("aria-label")).toMatch(/music, in Spanish, with English subtitles/);
-    expect([...v.querySelectorAll("track")].map((t) => [t.getAttribute("srclang"), t.hasAttribute("default")])).toEqual([
-      ["es", false],
-      ["en", true],
-    ]);
-    expect(doc.querySelector("#video figcaption")!.textContent).toContain("No voiceover: music, with English subtitles.");
-    expect(visibleText(doc.querySelector("#video [data-campo-video-credit]")!)).toBe(
-      "Music: original Viento Norte"
+describe("/en/campo/ audience", () => {
+  it("Journalism card has the exact phrase «field investigation» (PO)", () => {
+    expect(doc.querySelector('[data-audience="Journalism"]')!.textContent).toContain(
+      "Every reporter fills in the same sheets in each field investigation."
     );
+  });
+});
+
+describe("/en/campo/ video", () => {
+  it("video oculto: 0 <video>, sin .mp4/.vtt; póster EN estático (-en) con alt; la transcripción sigue debajo", () => {
+    expect(CAMPO_SHOW_VIDEO).toBe(false);
+    expect(doc.querySelectorAll("video, track, source[type^='video']")).toHaveLength(0);
+    expect(html).not.toMatch(/\.(mp4|vtt)\b/i);
+    const poster = doc.querySelector("#video img[data-campo-poster]")!;
+    expect(poster).not.toBeNull();
+    expect(poster.getAttribute("src")).toBe("/images/campo/campo-video-poster-v4.4-en.webp");
+    expect(poster.getAttribute("alt")).toBe(en.ui.posterAlt);
+    expect(poster.getAttribute("alt")).toMatch(/Your team.*Your researchers.*People/);
+    expect(poster.getAttribute("width")).toBe("1280");
+    expect(poster.getAttribute("height")).toBe("720");
+    expect(poster.getAttribute("loading")).toBe("lazy");
+    // N1: with the video hidden the heading must not promise a video
+    expect(doc.querySelector("#video h2")!.textContent).toBe(CAMPO_SHOW_VIDEO ? "Campo in 21 seconds" : "Campo at a glance");
+    expect(en.videoCopy.heading).toBe(CAMPO_SHOW_VIDEO ? "Campo in 21 seconds" : "Campo at a glance");
+    // sin notas de producción; la transcripción sigue, sin prefijo
+    const figcaption = doc.querySelector("#video figcaption")!;
+    expect(figcaption.textContent).not.toMatch(/No voiceover|Music:|Text summary/);
+    expect(doc.querySelector("[data-campo-video-credit]")).toBeNull();
+    expect(visibleText(figcaption.querySelector("[data-campo-video-transcript]")!)).toBe(
+      "You define your protocol in Google Docs or Sheets, and your team records the data the same way in the field."
+    );
+    expect(poster.compareDocumentPosition(figcaption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(html).not.toMatch(new RegExp(["pi" + "per", "shar" + "vard", "voice" + ": "].join("|"), "i"));
   });
 });

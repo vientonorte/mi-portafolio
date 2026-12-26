@@ -3,6 +3,13 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/servicios/entry-server";
 
+/** Texto visible del body: sin script, style, noscript ni template. */
+const visibleText = (html: string) => {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script, style, noscript, template").forEach((el) => el.remove());
+  return doc.body?.textContent ?? "";
+};
+
 const parse = (html: string) => new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 
 afterEach(() => vi.unstubAllEnvs());
@@ -116,9 +123,9 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     ]);
   });
 
-  it("section order: hero → logos (bajo el pliegue, PO 4-dic) → opciones → casos-vn → conceptos → contacto", () => {
+  it("section order: hero → opciones → casos-vn → conceptos → contacto (sin «Experiencia de Rö», Rö 11-dic)", () => {
     const ids = [...doc.querySelectorAll("main > section")].map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "opciones", "agencia-ux", "experiencias", "contacto"]);
   });
 
   it("built dist (if present, base '/') has no placeholders", () => {
@@ -127,7 +134,14 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     const built = readFileSync(dist, "utf8");
     if (built.includes('src="/qa/')) return; // dist de QA: cubierto abajo
     expect(built).not.toContain("data-placeholder");
-    expect(built).not.toMatch(/pendiente/i);
+    // Solo el texto visible: los comentarios y el código de <script> (p. ej. «se marca pendiente»
+    // en el catch del script inline de consentimiento) no son copy.
+    expect(visibleText(built)).not.toMatch(/pendiente/i);
+  });
+
+  it("«pendiente» dentro de un <p> sí se detecta; dentro de <script> no", () => {
+    expect(visibleText("<html><body><p>Imagen pendiente de exportar</p></body></html>")).toMatch(/pendiente/i);
+    expect(visibleText("<html><body><script>// se marca pendiente</script><p>Listo</p></body></html>")).not.toMatch(/pendiente/i);
   });
 });
 
@@ -151,14 +165,13 @@ describe("/servicios/ v2 — prerender base '/qa/' (QA)", () => {
     expect(html).not.toContain("Imagen pendiente de exportar");
   });
 
-  it("experience strip right below the hero, casos before cómo trabajamos", () => {
+  it("opciones right below the hero, casos before cómo trabajamos", () => {
     const { doc } = renderQa();
     const sections = [...doc.querySelectorAll("main > section")];
     expect(sections[0].id).toBe("inicio");
-    expect(sections[1].id).toBe("servicios-logos");
-    expect(sections[2].id).toBe("opciones");
+    expect(sections[1].id).toBe("opciones");
     const ids = sections.map((s) => s.id).filter(Boolean);
-    expect(ids).toEqual(["inicio", "servicios-logos", "opciones", "experiencias", "contacto"]);
+    expect(ids).toEqual(["inicio", "opciones", "agencia-ux", "experiencias", "contacto"]);
     const cards = [...doc.querySelectorAll("[data-card]")];
     // Los placeholders viajan con su tarjeta (id), no con la posición
     expect(cards.map((c) => c.getAttribute("data-card"))).toEqual(["web-pymes", "revision-gratis", "consultoria-ux"]);

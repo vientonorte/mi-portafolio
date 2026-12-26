@@ -76,8 +76,8 @@ function slide(
 export const CASOS: readonly Caso[] = [
   {
     slug: "mobiliario-edu",
-    title: "Pyme de mobiliario educacional",
-    clientLabel: "Pyme de mobiliario educacional",
+    title: "Edu 21",
+    clientLabel: "Edu 21",
     summary:
       "Piezas publicadas de esta asesoría. Cada pieza muestra una selección de láminas, no el archivo completo.",
     hashId: "mobiliario-edu",
@@ -87,11 +87,11 @@ export const CASOS: readonly Caso[] = [
         title: "Pitch de ventas y simulación",
         role: "Service UX Designer",
         year: "2023",
-        clientLabel: "Pyme de mobiliario educacional",
+        clientLabel: "Edu 21",
         whatIDid:
           "Investigué el proceso del equipo de ventas y, con esos hallazgos, escribí el pitch de entrada y el guion de una simulación tipo role-play: el flujo de la conversación, once preguntas para explorar dolores y los perfiles a interpretar.",
         context:
-          "Una pyme de mobiliario educacional buscaba mejorar cómo conseguía nuevos posibles negocios. Esta pieza es la etapa comercial de la asesoría: pasar de la estrategia de servicios a la conversación de venta, con herramientas para el equipo y un ensayo controlado de esa conversación.",
+          "Edu 21 buscaba mejorar cómo conseguía nuevos posibles negocios. Esta pieza es la etapa comercial de la asesoría: pasar de la estrategia de servicios a la conversación de venta, con herramientas para el equipo y un ensayo controlado de esa conversación.",
         process: [
           "Investigar el proceso del equipo de ventas, para entender cómo se conseguían nuevos posibles negocios y en qué se trababa la conversación.",
           "Escribir el pitch de entrada: un flujo para conversar con cordialidad, empatía y escucha activa, identificar dolores del prospecto y llevar la conversación al siguiente nivel.",

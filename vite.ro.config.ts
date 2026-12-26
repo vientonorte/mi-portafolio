@@ -20,6 +20,23 @@ const appModule = path.resolve(__dirname, 'src/App.tsx');
 const canonicalSobreMi = path.resolve(__dirname, 'src/sobre-mi/CanonicalSobreMi.tsx');
 const appShim = path.resolve(__dirname, 'src/ro/app-shim.ts');
 
+const navigablePrototypes = path.resolve(__dirname, 'src/data/navigable-prototypes.ts');
+const roNavigablePrototypes = path.resolve(__dirname, 'src/ro/navigable-prototypes.ro.ts');
+
+/** Lista vacía del apex → fichas de ro. Ningún build del apex importa el módulo de ro. */
+function vnRoPrototypes(): Plugin {
+  return {
+    name: 'vn-ro-prototypes',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!importer || !source.includes('navigable-prototypes')) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (resolved && resolved.id.split('?')[0] === navigablePrototypes) return roNavigablePrototypes;
+      return resolved;
+    },
+  };
+}
+
 /** `../App` desde CanonicalSobreMi → src/ro/app-shim.ts. Cualquier otra llegada a src/App.tsx = error. */
 function vnRoNoApp(): Plugin {
   return {
@@ -40,7 +57,12 @@ function vnRoNoApp(): Plugin {
 
 export default defineConfig({
   ...base,
-  plugins: [vnRoNoApp(), ...plugins],
+  // El apex no define este flag: el pill de copywriting no entra en dist/sobre-mi/.
+  define: {
+    ...(typeof base.define === 'object' && base.define ? base.define : {}),
+    'import.meta.env.VITE_RO_PORTFOLIO': JSON.stringify('1'),
+  },
+  plugins: [vnRoNoApp(), vnRoPrototypes(), ...plugins],
   // Los assets de public/ se copian por referencia en scripts/build-ro.mjs (sin CV, sin sw.js, sin el sitio entero).
   publicDir: false,
   build: {

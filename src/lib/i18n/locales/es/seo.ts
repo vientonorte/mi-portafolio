@@ -4,9 +4,9 @@ export const seo = {
         'Viento Norte, consultoría UX, privacidad de datos, Ley 21.719, Privacy by Design, accesibilidad WCAG 2.2, inteligencia artificial negocios, dueño del dato, pyme Chile',
       pages: {
         home: {
-          title: 'Tecnología para empresas · Viento Norte',
+          title: 'Viento Norte · Consultoría y agencia UX para empresas en Chile',
           description:
-            'Tecnología para empresas en Chile: privacidad de datos (Ley 21.719), WCAG 2.2 y el flujo en tu CMS o CRM. Diagnóstico 5–7 días. Revisión de accesibilidad de un flujo. Kickoff 30 min.',
+            'Consultoría y agencia UX para empresas en Chile. Revisión de un flujo y web para pymes.',
         },
         proyectos: {
           title: 'Negocios · UX Lead',
@@ -41,7 +41,7 @@ export const seo = {
         privacy: {
           title: 'Privacidad · Viento Norte',
           description:
-            'Privacy by design: minimización, finalidad, control. Sin cookies publicitarias ni venta de datos.',
+            'Privacy by design: minimización, finalidad, control. Sin venta de datos. Incluye la medición con Google Analytics 4 y Google Ads.',
         },
         news: {
           title: 'News para empresas',

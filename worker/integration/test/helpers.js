@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:test';
+import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { vi } from 'vitest';
 import worker from '../../src/index.js';
 
@@ -15,13 +15,19 @@ export function makeEmailMock() {
  * hace fallar el test (no hay red). FormSubmit salió del worker el 13-oct: un fetch a
  * formsubmit.co rompe el test a propósito.
  */
-export function mockOutbound() {
+export function mockOutbound({ hangMp = false } = {}) {
   const calls = [];
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input.url;
     const body = init.body ? JSON.parse(init.body) : null;
-    calls.push({ url, body });
+    calls.push({ url, body, signal: init.signal });
     if (url.startsWith('https://www.google-analytics.com/mp/collect')) {
+      // hangMp: GA no responde nunca; solo el AbortSignal del worker lo corta.
+      if (hangMp) {
+        return new Promise((_, reject) => {
+          init.signal?.addEventListener('abort', () => reject(init.signal.reason ?? new Error('aborted')));
+        });
+      }
       return new Response(null, { status: 204 });
     }
     throw new Error(`fetch saliente no mockeado: ${url}`);
@@ -39,7 +45,26 @@ export async function call(path, { method = 'GET', body, origin = ORIGIN, header
     headers: h,
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   });
-  return worker.fetch(request, { ...env, ...envOverrides });
+  // Contexto de ejecución real: el MP va en ctx.waitUntil (no bloquea la respuesta).
+  const ctx = createExecutionContext();
+  const res = await worker.fetch(request, { ...env, ...envOverrides }, ctx);
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
+/**
+ * Igual que `call`, pero mide cuánto tarda la RESPUESTA (sin esperar ctx.waitUntil) y devuelve
+ * una promesa que se cumple cuando terminan las tareas en segundo plano.
+ */
+export async function callTimed(path, { method = 'POST', body, origin = ORIGIN, envOverrides = {} } = {}) {
+  const h = new Headers({ 'Content-Type': 'application/json' });
+  if (origin) h.set('Origin', origin);
+  const request = new Request(`${BASE}${path}`, { method, headers: h, body: JSON.stringify(body) });
+  const ctx = createExecutionContext();
+  const t0 = Date.now();
+  const res = await worker.fetch(request, { ...env, ...envOverrides }, ctx);
+  const elapsedMs = Date.now() - t0;
+  return { res, elapsedMs, background: waitOnExecutionContext(ctx) };
 }
 
 export async function readCollection(key) {

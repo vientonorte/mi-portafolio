@@ -37,9 +37,9 @@ export const NOSOTROS_PRINCIPIOS = [
 ] as const;
 
 /**
- * Casos: con nombre SOLO Maraña, Pareti y Teatro Di Popolo.
- * Mobiliario educacional: etiqueta «pyme de mobiliario educacional».
- * Ningún otro nombre de cliente (brief PO 2026-10-22).
+ * Casos con nombre: Maraña, Pareti, Teatro Di Popolo y Edu 21.
+ * Edu 21: nombre público pedido por Rö el 17 dic 2026. El id sigue en mobiliario-edu.
+ * Ningún otro nombre de cliente (brief PO 2026-10-22, salvo esa orden).
  * Los enlaces apuntan a casos que ya existen en el sitio o en el portafolio.
  */
 export function nosotrosCasos() {
@@ -70,7 +70,7 @@ export function nosotrosCasos() {
     },
     {
       id: "mobiliario-edu",
-      name: "Pyme de mobiliario educacional",
+      name: "Edu 21",
       body: "Taller de diseño de servicios en tres etapas: heurística, estrategia y herramientas comerciales.",
       href: siteServiciosHref("consultoria-ux"),
       cta: "Ver caso",

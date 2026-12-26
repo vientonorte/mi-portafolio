@@ -1,4 +1,5 @@
 import { trackEvent } from "../vn-core/analytics/fo-events";
+import { isConsentGranted } from "./consent";
 import { getFirstTouch, UTM_KEYS, type FirstTouch } from "./utm";
 
 /**
@@ -36,6 +37,8 @@ export function formLeadParams(input: FormLeadInput, touch: FirstTouch | null = 
 /** Dispara generate_lead solo si `httpStatus === 200`. Devuelve true si se disparó. */
 export function trackFormLead(httpStatus: number | undefined, input: FormLeadInput): boolean {
   if (httpStatus !== 200) return false;
+  // Consent Mode básico: sin aceptación no se envía generate_lead (ni se carga GTM).
+  if (!isConsentGranted()) return false;
   trackEvent("generate_lead", formLeadParams(input));
   return true;
 }

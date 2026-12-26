@@ -1,4 +1,5 @@
 import { attributionFields, type FirstTouch } from "../lib/utm";
+import { isConsentGranted } from "../lib/consent";
 import {
   SERVICIOS_FORM,
   SERVICIOS_INTENTS,
@@ -64,6 +65,8 @@ export function buildServiciosPayload(
     email: v.correo.trim(),
     message,
     consent: v.consent === true,
+    // Aviso de cookies (PO 9-dic): el worker manda MP solo si es true. Distinto de `consent` (contacto).
+    consent_analytics: isConsentGranted(),
     source: source.slice(0, 40),
     intent: v.intent.slice(0, 80),
     language,

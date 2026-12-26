@@ -8,7 +8,7 @@ import { webkit } from "playwright";
 const base = (process.argv[2] || "http://127.0.0.1:4173").replace(/\/$/, "");
 const shots = process.argv[3];
 const browser = await webkit.launch();
-const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' })).newPage();
 await page.goto(`${base}/sobre-mi/`, { waitUntil: "networkidle" });
 const errors = [];
 

@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ServiciosPage } from "@/servicios/ServiciosPage";
 import { formLeadParams, trackFormLead } from "@/lib/form-lead";
 import { FIRST_TOUCH_KEY } from "@/lib/utm";
+import { CONSENT_STORAGE_KEY, CONSENT_VERSION } from "@/lib/consent";
 
 type DL = Array<Record<string, unknown>>;
 const dl = () => ((window as unknown as { dataLayer?: DL }).dataLayer ?? []);
@@ -12,6 +13,10 @@ const PII = /ana@pyme\.cl|Ana Prueba|Necesito una web|\+56|@/;
 
 beforeEach(() => {
   (window as unknown as { dataLayer: DL }).dataLayer = [];
+  localStorage.setItem(
+    CONSENT_STORAGE_KEY,
+    JSON.stringify({ analytics: true, ads: true, ts: 1, version: CONSENT_VERSION })
+  );
   sessionStorage.setItem(
     FIRST_TOUCH_KEY,
     JSON.stringify({ utm_source: "linkedin", utm_medium: "social", utm_campaign: "web-pymes-oct26", landing_path: "/servicios/", ts: 1 })

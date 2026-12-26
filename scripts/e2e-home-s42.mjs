@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* global process, console, URL, setTimeout, window, document, navigator, sessionStorage, getComputedStyle */
+/* global process, console, URL, setTimeout, window, document, navigator, sessionStorage, getComputedStyle, localStorage */
 /**
  * E2E home v2 — `/` sobre el build local (vite preview). Nunca contra producción.
  *
@@ -21,7 +21,7 @@
  *  2. Hero v2: un solo CTA «Pide tu diagnóstico» → #contacto; DeviceMockup en la caja
  *     baseline (±2 px); CTA visible, sin solape con el mockup, y sin quedar bajo el
  *     dock (WCAG 2.4.11) a 320×760, 360×640, 375×667 y 390×844, sin scroll.
- *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos, #home-logos,
+ *  3. Secciones v2 presentes: #home-pasos, #home-servicios, #home-casos,
  *     #home-funnel, #contacto.
  *  4. Sin scroll horizontal en 320, 375 y 1440.
  *  5. Sin CTA flotante en / (ni «Agendar» fijo): solo header/nav pueden ser fixed/sticky con enlaces.
@@ -32,6 +32,17 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+/**
+ * El aviso de cookies (#421) ahora vive en la home y empuja el contenido en una primera visita.
+ * Este e2e mide el layout de la home (baseline v2), no el consentimiento: parte de una persona
+ * que ya eligió. El aviso se cubre en scripts/e2e-consent-banner.mjs.
+ */
+const PRIOR_CONSENT = () => {
+  try {
+    localStorage.setItem('vn-consent-v1', JSON.stringify({ analytics: false, ads: false, ts: 1, version: 1 }));
+  } catch { /* sin storage */ }
+};
+
 const args = process.argv.slice(2);
 const MEASURE = args.includes('--measure');
 const BASE = (args.find((a) => !a.startsWith('--')) || 'http://127.0.0.1:4174').replace(/\/$/, '');
@@ -41,7 +52,7 @@ const SHOT_PREFIX = process.env.E2E_SHOT_PREFIX || 'after';
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const HERO_CTA_TEXT = 'Pide tu diagnóstico';
-const HOME_SECTIONS = ['home-pasos', 'home-servicios', 'home-casos', 'home-logos', 'home-funnel', 'contacto'];
+const HOME_SECTIONS = ['home-pasos', 'home-servicios', 'home-casos', 'home-funnel', 'contacto'];
 /** Base path del deploy (p. ej. '/' o '/sub/'), derivado de la URL base del preview. */
 const BASE_PATH = (() => {
   const p = new URL(`${BASE}/`).pathname;
@@ -131,7 +142,7 @@ async function interceptGoogle(context, sink) {
 async function checkFirstVisit(browser) {
   const sink = { gtagRequests: [], collect: [] };
   // Contexto nuevo = caché, storage y SW limpios.
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await interceptGoogle(context, sink);
   await context.addInitScript(() => {
     try {
@@ -141,6 +152,7 @@ async function checkFirstVisit(browser) {
       /* noop */
     }
   });
+  await context.addInitScript(PRIOR_CONSENT);
   const page = await context.newPage();
   let loadEvents = 0;
   let mainNavRequests = 0;
@@ -232,6 +244,7 @@ async function openPage(browser, vp, { mobile = false } = {}) {
   await context.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//, (r) =>
     r.fulfill({ status: 204, body: '' })
   );
+  await context.addInitScript(PRIOR_CONSENT);
   const page = await context.newPage();
   await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
   await page.waitForSelector('#inicio [data-testid="hero-mockup"] img', { timeout: 25000 });
@@ -367,6 +380,7 @@ async function checkNoFloatingCta(browser) {
     await context.route(/^https:\/\/([a-z0-9-]+\.)*(googletagmanager\.com|google-analytics\.com|analytics\.google\.com)\//, (r) =>
       r.fulfill({ status: 204, body: '' })
     );
+    await context.addInitScript(PRIOR_CONSENT);
     const page = await context.newPage();
     const offenders = [];
     try {
@@ -407,6 +421,7 @@ const FORBIDDEN = [/\/#\//, /\/news\//, /\/qa\//, /\/mi-portafolio\//, /\/servic
 
 async function checkHeroCtas(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await context.addInitScript(PRIOR_CONSENT);
   const page = await context.newPage();
   try {
     await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });
@@ -434,6 +449,7 @@ async function checkHeroCtas(browser) {
 
 async function checkHomeSections(browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  await context.addInitScript(PRIOR_CONSENT);
   const page = await context.newPage();
   try {
     await page.goto(`${BASE}/`, { waitUntil: 'load', timeout: 45000 });

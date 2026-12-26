@@ -14,12 +14,12 @@ const shellRaw = readFileSync(resolve(process.cwd(), "campo/index.html"), "utf8"
 const PAGES = [
   {
     locale: "es" as const,
-    sentence: "Tus datos quedan en el dispositivo o en tu infraestructura. VN no los guarda.",
+    sentence: "Tus datos quedan en tu dispositivo o en tu infraestructura. Viento Norte no los guarda.",
     toggle: { text: "English", lang: "en", href: "/en/campo/" },
   },
   {
     locale: "en" as const,
-    sentence: "Your data stays on the device or on your infrastructure. VN doesn't store it.",
+    sentence: "Your data stays on your device or on your infrastructure. Viento Norte doesn't store it.",
     toggle: { text: "Español", lang: "es", href: "/campo/" },
   },
 ];
@@ -59,6 +59,31 @@ describe.each(PAGES)("/$locale campo UX writing", ({ locale, sentence, toggle })
     // quedan solo 2: hero y el título (lead) de Privacidad
     expect(doc.querySelector("[data-section='hero']")!.textContent).toContain(sentence);
     expect(doc.getElementById("privacidad")!.textContent).toMatch(VARIANT_RE);
+  });
+
+  it("sin notas meta de producción ni jerga interna (texto, HTML y head)", () => {
+    const META =
+      /Sin voz|No voiceover|Música:|Music:|Resumen en texto|Text summary|translated for this page|Lo central de Campo|What Campo is about|Los datos de la pantalla son de ejemplo|The screen uses sample data|OK de Rö/i;
+    const jerga = /\b(gratis|free|homogeniza\w*|estandarizad\w*|standardized)\b/i;
+    const siglas = /\b(QA|SSOT|PR|TODO|v4|VN)\b/; // sensible a mayúsculas: «todo tu equipo» es español normal
+    for (const hay of [text, html, shell]) {
+      expect(hay).not.toMatch(META);
+      expect(hay.replace(/<script[\s\S]*?<\/script>/g, "")).not.toMatch(jerga);
+    }
+    // siglas: solo en lo que se lee o se anuncia (texto, aria-label, alt, title y meta), no en clases ni nombres de archivo
+    const shellDoc = new DOMParser().parseFromString(shell, "text/html");
+    const attrs = [
+      ...[...doc.querySelectorAll("[aria-label],[alt],[title]")].flatMap((n) => ["aria-label", "alt", "title"].map((a) => n.getAttribute(a) ?? "")),
+      ...[...shellDoc.querySelectorAll("meta[content]")]
+        .filter((m) => !/^(viewport|theme-color|robots|referrer)$/.test(m.getAttribute("name") ?? "") && m.getAttribute("http-equiv") === null)
+        .map((m) => m.getAttribute("content") ?? ""),
+      shellDoc.title,
+    ];
+    for (const hay of [text, ...attrs]) expect(hay).not.toMatch(siglas);
+    expect(shell).not.toMatch(/<!--(?!ssr-outlet)[\s\S]*?-->/); // solo queda el marcador del prerender
+    // «de ejemplo» / «sample» una sola vez en el pie del teléfono (la etiqueta dentro de la pantalla es otro bloque)
+    const caption = doc.querySelector("#asi-se-ve h2 + p")!.textContent!;
+    expect(caption.match(/de ejemplo|sample data/gi) ?? []).toHaveLength(1);
   });
 
   it("honeypot fuera de pantalla, aria-hidden, tabindex -1, autocomplete off y sin display:none", () => {

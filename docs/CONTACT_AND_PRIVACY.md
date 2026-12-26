@@ -44,7 +44,7 @@ CTAs cableados: hero consultoría, strip modalidades, path `route/radar-gratis`,
 Navegador (canal principal, si hay secrets de Google Forms)
   └─ Google Forms iframe POST
        ├─ Copia al email del visitante (config en el form)
-       └─ Notificación al dueño → gaete.gaona@gmail.com
+       └─ Notificación al dueño → <INBOX_DUEÑO>
             (alias público contacto@vientonorte.cl vía Email Routing)
        └─ FormSubmit iframe POST (respaldo si Google Forms falla o no está configurado)
             └─ Worker Cloudflare (respaldo silencioso)
@@ -93,7 +93,7 @@ navigateToContactAssistant(navigate, {
 
 ### 1. Google Forms (canal principal recomendado)
 
-Crear el formulario en la cuenta **gaete.gaona@gmail.com** (dueño del form).
+Crear el formulario en la cuenta **<INBOX_DUEÑO>** (dueño del form).
 
 #### Campos del formulario
 
@@ -112,7 +112,7 @@ En **Configuración** del formulario → pestaña **Respuestas**:
 
 1. Activar **Recopilar direcciones de correo electrónico** → **Permitir que los encuestados introduzcan su dirección de correo**.
 2. Activar **Enviar a los encuestados una copia de sus respuestas**.
-3. Activar **Recibir notificaciones por correo de envíos nuevos** (llega a `gaete.gaona@gmail.com`).
+3. Activar **Recibir notificaciones por correo de envíos nuevos** (llega a `<INBOX_DUEÑO>`).
 
 El alias público **contacto@vientonorte.cl** sigue siendo el que muestra el sitio; las notificaciones las recibe Gmail del dueño del form (sección 2 Email Routing).
 
@@ -158,7 +158,7 @@ En GitHub: **Settings → Secrets → Actions** → mismos nombres. Tras el push
 
 1. Envío desde `/#/contacto` (formulario o asistente).
 2. Fila nueva en la hoja de respuestas de Google Forms.
-3. Email de notificación en `gaete.gaona@gmail.com`.
+3. Email de notificación en `<INBOX_DUEÑO>`.
 4. Copia en el inbox del visitante (si activaste el paso 2).
 
 ---
@@ -166,7 +166,7 @@ En GitHub: **Settings → Secrets → Actions** → mismos nombres. Tras el push
 ### 2. Activar FormSubmit (respaldo)
 
 1. Envía un mensaje de prueba desde [Contacto](https://vientonorte.io/#/contacto).
-2. Revisa `gaete.gaona@gmail.com`.
+2. Revisa `<INBOX_DUEÑO>`.
 3. Abre el enlace de **activación** que envía FormSubmit (solo la primera vez).
 4. Repite el envío de prueba; debe llegar con `Reply-To` del visitante.
 
@@ -174,7 +174,7 @@ En GitHub: **Settings → Secrets → Actions** → mismos nombres. Tras el push
 
 En Cloudflare → Email Routing (`vientonorte.cl`):
 
-- Destino verificado: `gaete.gaona@gmail.com`
+- Destino verificado: `<INBOX_DUEÑO>`
 - Alias: `contacto@vientonorte.cl` → reenvío a Gmail
 
 Permite que `mailto:contacto@vientonorte.cl` y el alias público funcionen sin mostrar Gmail en el sitio.
@@ -197,7 +197,7 @@ Ver detalle en [`worker/README.md`](../worker/README.md).
 |----------|---------|-----|
 | `VITE_GOOGLE_FORM_ACTION_URL` | — | Action URL del Google Form (`…/formResponse`) |
 | `VITE_GOOGLE_FORM_ENTRY_*` | — | IDs `entry.XXXXX` por campo |
-| `VITE_FORM_SUBMIT_INBOX` | `gaete.gaona@gmail.com` | Inbox FormSubmit (respaldo) |
+| `VITE_FORM_SUBMIT_INBOX` | `<INBOX_DUEÑO>` | Inbox FormSubmit (respaldo) |
 | `VITE_CONTACT_API_URL` | Worker prod | Override del relay backup |
 | `VITE_GA_MEASUREMENT_ID` | — | GA4 (opcional) |
 | `VITE_GTM_ID` | — | GTM (opcional) |

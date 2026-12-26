@@ -38,7 +38,7 @@ const launch = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   : {};
 const browser = await chromium.launch(launch);
 try {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   for (const [path, lang] of [['campo/', 'es'], ['en/campo/', 'en']]) {
     const res = await page.goto(`${BASE}/${path}`, { waitUntil: 'domcontentloaded' });
@@ -90,7 +90,7 @@ try {
     },
   };
   for (const vp of [{ width: 1440, height: 900 }, { width: 320, height: 800 }]) {
-    const c = await browser.newContext({ viewport: vp });
+    const c = await browser.newContext({ viewport: vp, serviceWorkers: 'block' });
     const p = await c.newPage();
     for (const [path, want] of Object.entries(UX)) {
       const key = `/${path} @${vp.width}`;
@@ -143,7 +143,7 @@ try {
   }
 
   // Sin scroll horizontal a 320 px.
-  const narrow = await browser.newContext({ viewport: { width: 320, height: 800 } });
+  const narrow = await browser.newContext({ viewport: { width: 320, height: 800 }, serviceWorkers: 'block' });
   const np = await narrow.newPage();
   for (const path of ['campo/', 'en/campo/']) {
     await np.goto(`${BASE}/${path}`, { waitUntil: 'networkidle' });

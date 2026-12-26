@@ -23,7 +23,10 @@ import { PageSection } from "../layout/PageSection";
 import { SectionHeader } from "../molecules/SectionHeader";
 import { useLanguage } from "../../lib/LanguageContext";
 import { analytics } from "../../lib/analytics";
-import { getCvDocxUrl, getCvDownloadUrl } from "../../lib/site-contact";
+import { getCvDocxUrl, getCvDownloadUrl, isRoPortfolioSite } from "../../lib/site-contact";
+import { RoHero } from "../../ro/RoHero";
+import { RoProfileTabs } from "../../ro/RoProfileTabs";
+import { RoMethodFlow } from "../../ro/RoMethodFlow";
 import { cn } from "../../lib/utils";
 import {
   PERFIL_CYCLE,
@@ -74,8 +77,8 @@ const STAT_CHIPS = {
 } as const;
 
 const LINE = {
-  es: "Interfaces de producto en empresas reales. Hoy: Viento Norte (n2n) y micro1 (AI data, EE.UU.). Antes: UX Lead SURA (regional, hasta jun. 2026).",
-  en: "Product interfaces for real companies. Now: Viento Norte (n2n) and micro1 (AI data, US). Before: UX Lead SURA (regional, through Jun 2026).",
+  es: "Interfaces de producto en empresas reales. Hoy: Viento Norte (n2n) e Instructor en micro1 (EE.UU.). Antes: AI Trainer en micro1 (jul–nov 2026) y UX Lead SURA (regional, hasta jun. 2026).",
+  en: "Product interfaces for real companies. Now: Viento Norte (n2n) and Instructor at micro1 (US). Before: AI Trainer at micro1 (Jul–Nov 2026) and UX Lead at SURA (regional, through Jun 2026).",
 } as const;
 
 const TITLE_ROLE = {
@@ -89,6 +92,7 @@ export function About() {
   const { language } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const es = language === "es";
+  const ro = isRoPortfolioSite();
   const roleList = roles[language];
   const equation = PERFIL_EQUATION[language];
   const fields = PERFIL_FIELDS[language];
@@ -119,8 +123,15 @@ export function About() {
       padding="compact"
       width="content"
       tone="muted"
-      aria-labelledby="about-heading"
+      aria-labelledby={ro ? "ro-hero-heading" : "about-heading"}
     >
+      {ro ? (
+        <>
+          <RoHero />
+          <RoProfileTabs />
+        </>
+      ) : (
+        <>
       <SectionHeader
         badge={es ? "Sobre mí" : "About me"}
         badgeIcon={User}
@@ -133,7 +144,7 @@ export function About() {
         }
       />
 
-      {/* ── Ficha reclutador (denso bajo) ── */}
+      {/* ── Ficha reclutador (denso bajo) — solo apex ── */}
       <motion.div
         {...fadeUp}
         className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-[160px_1fr] sm:items-start sm:gap-8"
@@ -153,8 +164,8 @@ export function About() {
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {es
-              ? "+ AI Trainer · micro1 (EE.UU. · jornada parcial)"
-              : "+ AI Trainer · micro1 (US · part-time)"}
+              ? "+ Instructor · micro1 (EE.UU.)"
+              : "+ Instructor · micro1 (US)"}
           </p>
           <p className="mt-3 max-w-prose text-sm leading-relaxed text-muted-foreground">
             {LINE[language]}
@@ -181,52 +192,54 @@ export function About() {
             })}
           </ul>
 
-          <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-start sm:gap-3">
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                analytics.downloadCV();
-                window.open(getCvDownloadUrl(language), "_blank", "noopener,noreferrer");
-              }}
-              className="border-2 group min-h-11"
-            >
-              <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-              PDF
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                analytics.downloadCV();
-                window.open(getCvDocxUrl(language), "_blank", "noopener,noreferrer");
-              }}
-              className="border-2 group min-h-11"
-            >
-              <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
-              Word (ATS)
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-muted-foreground"
-              aria-expanded={showQuote}
-              onClick={() => setShowQuote((v) => !v)}
-            >
-              {showQuote
-                ? es
-                  ? "Ocultar cita"
-                  : "Hide quote"
-                : es
-                  ? "Cita de trabajo"
-                  : "Working quote"}
-              {showQuote ? (
-                <ChevronUp className="ml-1 h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden />
-              )}
-            </Button>
+          <div className="mt-4 flex flex-col items-center gap-2 sm:items-start">
+            <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-start sm:gap-3">
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  analytics.downloadCV();
+                  window.open(getCvDownloadUrl(language), "_blank", "noopener,noreferrer");
+                }}
+                className="border-2 group min-h-11"
+              >
+                <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                PDF
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  analytics.downloadCV();
+                  window.open(getCvDocxUrl(language), "_blank", "noopener,noreferrer");
+                }}
+                className="border-2 group min-h-11"
+              >
+                <Download className="mr-2 h-4 w-4 transition-transform group-hover:translate-y-0.5" />
+                Word (ATS)
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground"
+                aria-expanded={showQuote}
+                onClick={() => setShowQuote((v) => !v)}
+              >
+                {showQuote
+                  ? es
+                    ? "Ocultar cita"
+                    : "Hide quote"
+                  : es
+                    ? "Cita de trabajo"
+                    : "Working quote"}
+                {showQuote ? (
+                  <ChevronUp className="ml-1 h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <ChevronDown className="ml-1 h-3.5 w-3.5" aria-hidden />
+                )}
+              </Button>
+            </div>
           </div>
 
           {showQuote && (
@@ -270,21 +283,31 @@ export function About() {
           </ul>
         </div>
       </motion.div>
+        </>
+      )}
 
       {/* ── Ciclo: dots + un detalle (práctica: un paso a la vez) ── */}
       <div
         id="perfil-estrategico"
-        className="mx-auto mt-10 max-w-3xl scroll-mt-24 border-t border-border/40 pt-8"
+        className={cn(
+          "mx-auto max-w-3xl scroll-mt-24",
+          ro ? "mt-12" : "mt-10 border-t border-border/40 pt-8",
+        )}
       >
         <p className="text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
           {PERFIL_TAGLINE[language]}
         </p>
+        {ro ? null : (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           {es
             ? "Ciclo de decisión · toca un paso"
             : "Decision cycle · tap a step"}
         </p>
+        )}
 
+        {/* ro: solo el Flujo de Mejora Continua (pedido de Rö 22-dic 14:32); el ciclo queda solo en apex. */}
+        {ro ? null : (
+        <>
         {/* Dot rail — same pattern as timeline / Flujo Mejora Continua */}
         <div
           className="mt-5 flex flex-wrap items-center justify-center gap-1 sm:gap-2"
@@ -418,6 +441,12 @@ export function About() {
             {equation.result}
           </span>
         </p>
+
+        </>
+        )}
+
+        {/* ro: un solo bloque de método, el Flujo de Mejora Continua visible. */}
+        {ro ? <RoMethodFlow /> : null}
       </div>
     </PageSection>
   );

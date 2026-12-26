@@ -15,6 +15,8 @@ import { useLanguage } from "../../lib/LanguageContext";
 import { Badge } from "../ui/badge";
 import { cn } from "../../lib/utils";
 import { ROUTES } from "../../lib/routes";
+import { isRoPortfolioSite } from "../../lib/site-contact";
+import { apexSpaHref } from "../../lib/site-nav";
 
 const CHIPS = {
   es: [
@@ -103,6 +105,9 @@ export function Skills() {
   const chips = CHIPS[language];
   const [activePhase, setActivePhase] = useState<string>("ux-analytics");
 
+  // ro muestra el flujo dentro del bloque de método de About (un solo bloque).
+  if (isRoPortfolioSite()) return null;
+
   const activeBlurb =
     FLOW_PHASES.find((p) => p.id === activePhase)?.blurb[language] ?? "";
 
@@ -157,6 +162,10 @@ export function Skills() {
                     type="button"
                     onClick={() => {
                       setActivePhase(phase.id);
+                      if (isRoPortfolioSite()) {
+                        window.location.assign(apexSpaHref(ROUTES.processPhase(phase.id)));
+                        return;
+                      }
                       navigate(ROUTES.processPhase(phase.id));
                     }}
                     onMouseEnter={() => setActivePhase(phase.id)}
