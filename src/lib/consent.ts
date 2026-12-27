@@ -237,7 +237,6 @@ let crossTabInstalled = false;
 export function installCrossTabConsentSync(): void {
   if (typeof window === "undefined" || crossTabInstalled) return;
   crossTabInstalled = true;
-  installMeasurementSendGuard();
   window.addEventListener("storage", (e: StorageEvent) => {
     if (e.key !== null && e.key !== CONSENT_STORAGE_KEY) return;
     try {
@@ -289,7 +288,10 @@ export function bootGtmIfGranted(
   installCrossTabConsentSync(); // N3
   if (!gtmId) return () => {};
   const start = () => {
-    if (isConsentGranted()) loadGtm(gtmId);
+    if (isConsentGranted()) {
+      installMeasurementSendGuard();
+      loadGtm(gtmId);
+    }
   };
   start();
   return onConsentChange(start);
