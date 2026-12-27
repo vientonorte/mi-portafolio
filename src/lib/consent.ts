@@ -142,6 +142,42 @@ export function acceptConsent(): ConsentChoice {
   return choice;
 }
 
+// WebKit no aplica la CSP agregada a los envíos que gtag hace al salir de la página: se cortan también en JS.
+// Se consulta el consentimiento en cada envío, así cubre una pestaña restaurada que no recibió el aviso.
+let measurementLatched = false;
+const MEASUREMENT_URL = /google-analytics\.com|analytics\.google\.com|doubleclick\.net|googleadservices\.com|googlesyndication\.com|google\.[a-z.]+\/(pagead|ccm|g\/collect|measurement|ads)/;
+
+export function latchMeasurement(): void {
+    measurementLatched = true;
+}
+
+export function installMeasurementSendGuard(): void {
+    if (typeof window === "undefined") return;
+    const w = window as Window & { __vnSendGuard?: boolean };
+    if (w.__vnSendGuard) return;
+    w.__vnSendGuard = true;
+
+    const blocked = (url: unknown) => MEASUREMENT_URL.test(String(url)) && (measurementLatched || !isConsentGranted());
+
+    if (window.navigator?.sendBeacon) {
+        const originalSendBeacon = window.navigator.sendBeacon.bind(window.navigator);
+        window.navigator.sendBeacon = (url: string | URL, data?: BodyInit | null): boolean => {
+            if (blocked(url)) return true;
+            return originalSendBeacon(url, data);
+        };
+    }
+
+    if (window.fetch) {
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+            if (blocked(typeof input === "object" && "url" in input ? input.url : input)) {
+                return Promise.resolve(new Response(null, { status: 204 }));
+            }
+            return originalFetch(input, init);
+        };
+    }
+}
+
 // Se instala ANTES de avisar el rechazo a GTM: el propio 'consent update' puede disparar envíos.
 // Dura hasta la próxima carga de la página; si vuelve a aceptar, se mide desde esa carga.
 const REVOKED_CSP = [
@@ -155,6 +191,9 @@ export function blockMeasurementUntilReload(): void {
   if (typeof document === "undefined") return;
 
   if (!document.querySelector('script[src*="googletagmanager.com"]')) return;
+
+  installMeasurementSendGuard();
+  latchMeasurement();
 
   if (document.querySelector('meta[data-vn-revoked]')) return;
 
@@ -198,6 +237,7 @@ let crossTabInstalled = false;
 export function installCrossTabConsentSync(): void {
   if (typeof window === "undefined" || crossTabInstalled) return;
   crossTabInstalled = true;
+  installMeasurementSendGuard();
   window.addEventListener("storage", (e: StorageEvent) => {
     if (e.key !== null && e.key !== CONSENT_STORAGE_KEY) return;
     try {
