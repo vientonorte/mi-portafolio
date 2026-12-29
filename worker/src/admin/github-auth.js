@@ -1,5 +1,11 @@
 import { json } from '../lib/cors.js';
 import { createSessionCookie } from '../lib/session.js';
+import {
+  GITHUB_OAUTH_TIMEOUT_MS,
+  credentialedFetch,
+  isRedirectStatus,
+  isTimeoutError,
+} from '../lib/outbound.js';
 
 const GITHUB_AUTH = 'https://github.com/login/oauth/authorize';
 const GITHUB_TOKEN = 'https://github.com/login/oauth/access_token';
@@ -45,34 +51,67 @@ export async function handleGithubCallback(request, env, cors, url) {
     return json({ ok: false, error: 'OAuth GitHub no configurado' }, 503, cors);
   }
 
-  const tokenRes = await fetch(GITHUB_TOKEN, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code,
-      redirect_uri: `${url.origin}/api/admin/auth/github/callback`,
-    }),
-  });
-
-  const tokenData = await tokenRes.json();
-  if (!tokenData.access_token) {
+  let tokenRes;
+  try {
+    // redirect manual + timeout 8 s en el intercambio de código (lleva client_secret).
+    tokenRes = await credentialedFetch(
+      fetch,
+      GITHUB_TOKEN,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          client_id: clientId,
+          client_secret: clientSecret,
+          code,
+          redirect_uri: `${url.origin}/api/admin/auth/github/callback`,
+        }),
+      },
+      GITHUB_OAUTH_TIMEOUT_MS
+    );
+  } catch (err) {
+    const error = isTimeoutError(err) ? 'GitHub OAuth no respondió a tiempo' : 'GitHub OAuth no disponible';
+    return json({ ok: false, error }, 502, cors);
+  }
+  if (isRedirectStatus(tokenRes.status) || !tokenRes.ok) {
     return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
   }
 
-  const userRes = await fetch(GITHUB_USER, {
-    headers: {
-      Authorization: `Bearer ${tokenData.access_token}`,
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'mi-portafolio-admin',
-    },
-  });
+  const tokenData = await tokenRes.json().catch(() => null);
+  if (!tokenData?.access_token) {
+    return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
+  }
 
-  const user = await userRes.json();
+  let userRes;
+  try {
+    // Segunda llamada OAuth: Bearer del access_token, mismo redirect manual y timeout.
+    userRes = await credentialedFetch(
+      fetch,
+      GITHUB_USER,
+      {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'mi-portafolio-admin',
+        },
+      },
+      GITHUB_OAUTH_TIMEOUT_MS
+    );
+  } catch (err) {
+    const error = isTimeoutError(err) ? 'GitHub OAuth no respondió a tiempo' : 'GitHub OAuth no disponible';
+    return json({ ok: false, error }, 502, cors);
+  }
+  if (isRedirectStatus(userRes.status) || !userRes.ok) {
+    return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
+  }
+
+  const user = await userRes.json().catch(() => null);
+  if (!user) {
+    return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
+  }
   const allowed = (env.ADMIN_GITHUB_USER || 'vientonorte').toLowerCase();
 
   if (!user.login || user.login.toLowerCase() !== allowed) {

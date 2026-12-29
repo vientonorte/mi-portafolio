@@ -29,6 +29,12 @@ import { requireAdmin } from '../lib/require-admin.js';
 import { verifyFintocSignature } from '../lib/fintoc-signature.js';
 // El status usa solo un KV dedicado de límites; el webhook no tiene rate limit propio.
 import { checkPayStatusRateLimit } from '../lib/antibot.js';
+import {
+  FINTOC_TIMEOUT_MS,
+  credentialedFetch,
+  isRedirectStatus,
+  isTimeoutError,
+} from '../lib/outbound.js';
 
 const FINTOC_PAYMENT_LINKS_URL = 'https://api.fintoc.com/v1/payment_links';
 const LINK_PREFIX = 'pay:link:';
@@ -220,18 +226,30 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
   const fetchImpl = deps.fetch ?? fetch;
   let res;
   try {
-    res = await fetchImpl(FINTOC_PAYMENT_LINKS_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: env.FINTOC_SECRET_KEY,
-        'Content-Type': 'application/json',
-        // Dos creaciones con la misma referencia (carrera o reintento) devuelven el mismo link.
-        'Idempotency-Key': idempotencyKeyFor(reference),
+    // redirect manual + timeout 8 s: la llave no sigue un 3xx y la petición no queda colgada.
+    // Si vence el timeout, se devuelve la misma referencia para reintentar con la misma Idempotency-Key.
+    res = await credentialedFetch(
+      fetchImpl,
+      FINTOC_PAYMENT_LINKS_URL,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: env.FINTOC_SECRET_KEY,
+          'Content-Type': 'application/json',
+          // Dos creaciones con la misma referencia (carrera o reintento) devuelven el mismo link.
+          'Idempotency-Key': idempotencyKeyFor(reference),
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    return json({ ok: false, error: 'fintoc_unreachable', reference }, 502, cors);
+      FINTOC_TIMEOUT_MS
+    );
+  } catch (err) {
+    const error = isTimeoutError(err) ? 'fintoc_timeout' : 'fintoc_unreachable';
+    return json({ ok: false, error, reference }, 502, cors);
+  }
+  // 3xx: error controlado; no se lee Location ni se reenvía la llave a otro destino.
+  if (isRedirectStatus(res.status)) {
+    return json({ ok: false, error: 'fintoc_error', status: res.status, reference }, 502, cors);
   }
   if (!res.ok) {
     const err = await res.json().catch(() => null);

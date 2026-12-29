@@ -204,6 +204,7 @@ describe('POST /api/pay/link', () => {
     expect(url).toBe('https://api.fintoc.com/v1/payment_links');
     expect(init.headers.Authorization).toBe(TEST_KEY);
     expect(init.headers['Idempotency-Key']).toBe(idempotencyKeyFor(REF));
+    expect(init.redirect).toBe('manual');
     expect(JSON.parse(init.body)).toMatchObject({ amount: 1234, currency: 'CLP', max_completed_sessions: 1, metadata: { reference: REF, product: 'vn' } });
     // Sin producto explícito, el link igual se crea con metadata.product.
     await worker.fetch(linkRequest({ amount: 50 }, await adminCookie(env)), env, ctx);
