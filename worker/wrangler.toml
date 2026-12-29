@@ -22,8 +22,9 @@ CONTACT_MIN_FILL_MS = "3000"
 # Además exige Origin dentro de ALLOWED_ORIGIN (lista exacta; sin Origin → 403).
 LEADS_RATE_LIMIT = "5"
 LEADS_RATE_WINDOW_SEC = "600"
-# rrLIDpQf · escrituras públicas: límite por IP (KV, IP hasheada) y tope de body 16 KiB.
-# Booking y diagnóstico: 5 / 10 min. Demo/heat: 400 / 10 min (sesión normal de la demo).
+# rrLIDpQf · escrituras públicas: límite por IP y tope de body 16 KiB.
+# Booking y diagnóstico: 5 / 10 min en KV. Demo/heat: 400 / 10 min en memoria
+# por instancia (sin escritura KV; una sesión normal dispara cientos de POST).
 BOOKING_RATE_LIMIT = "5"
 BOOKING_RATE_WINDOW_SEC = "600"
 DIAGNOSTICO_RATE_LIMIT = "5"

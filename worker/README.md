@@ -75,15 +75,15 @@ Herramienta de agentes; el formulario del sitio usa `/api/contact`. Desde el Spr
 
 ## Escrituras públicas · límite por IP y tope de body
 
-`POST /api/booking`, `/api/diagnostico` y `/api/demo/heat` aplican límite por IP **antes** de leer el body. Al superarlo responden `429` + `Retry-After`, sin guardar registros ni enviar correos. Cada ruta tiene contador propio (IP hasheada):
+`POST /api/booking`, `/api/diagnostico` y `/api/demo/heat` aplican límite por IP **antes** de leer el body. Al superarlo responden `429` + `Retry-After`, sin guardar registros ni enviar correos. Booking y diagnóstico usan KV (IP hasheada). Demo/heat usa un contador **en memoria por instancia**, con tamaño acotado (`DEMO_HEAT_MEMORY_MAX_KEYS`, default 2048): no escribe en `ADMIN_KV` ni en `RATE_LIMIT_KV`.
 
-| Ruta | Variable | Default |
-|------|----------|---------|
-| `/api/booking` (público) | `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s |
-| `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s |
-| `/api/demo/heat` | `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s |
+| Ruta | Variable | Default | Dónde cuenta |
+|------|----------|---------|--------------|
+| `/api/booking` (público) | `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s | KV |
+| `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s | KV |
+| `/api/demo/heat` | `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s | memoria por instancia |
 
-El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`.
+El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`. El cupo en memoria evita una escritura KV por cada uno de esos POST. El dato de calor de la demo sigue guardándose en KV como hasta ahora; solo el contador del límite deja de hacerlo.
 
 `/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico` y `/api/demo/heat` comparten el tope de body de 16 KiB.
 

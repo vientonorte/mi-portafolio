@@ -14,9 +14,11 @@ import { handleContact } from '../contact.js';
 import { handleCreateBooking, handleCreateDiagnostico, handleCreateLead } from '../api/public.js';
 import { handleDemoHeatIngest } from '../api/demo-heat.js';
 import {
+  checkDemoHeatRateLimit,
   DEFAULT_BOOKING_RATE_LIMIT,
   DEFAULT_DEMO_HEAT_RATE_LIMIT,
   DEFAULT_DIAGNOSTICO_RATE_LIMIT,
+  resetDemoHeatRateLimitMemory,
 } from '../lib/antibot.js';
 import { MAX_PUBLIC_BODY_BYTES } from '../lib/read-json-body.js';
 
@@ -133,6 +135,7 @@ function dxOf(env) {
 }
 
 beforeEach(() => {
+  resetDemoHeatRateLimitMemory();
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: 'true' }), { status: 200 }))
@@ -194,6 +197,7 @@ describe('CMA 2 · demo/heat con umbral propio y sesión normal', () => {
     expect(toml).toMatch(/DEMO_HEAT_RATE_WINDOW_SEC\s*=\s*"\d+"/);
     const readme = readFileSync(resolve(here, '../../README.md'), 'utf8');
     expect(readme).toMatch(/DEMO_HEAT_RATE_LIMIT/);
+    expect(readme).toMatch(/memoria por instancia/);
   });
 
   it('una sesión normal completa de la demo de 5 min no recibe 429', async () => {
@@ -222,6 +226,26 @@ describe('CMA 2 · demo/heat con umbral propio y sesión normal', () => {
     expect(res.status).toBe(429);
     expect(blocked.bodyUsed).toBe(false);
     expect(env.ADMIN_KV.put.mock.calls.length).toBe(writesBefore);
+  });
+
+  it('el límite de demo/heat no escribe en KV', async () => {
+    const rl = makeKv();
+    const env = makeEnv({ RATE_LIMIT_KV: rl });
+    const req = jsonReq('/api/demo/heat', HEAT);
+    expect((await checkDemoHeatRateLimit(env, req)).limited).toBe(false);
+    expect(rl.put).not.toHaveBeenCalled();
+    expect(rl.get).not.toHaveBeenCalled();
+    expect(env.ADMIN_KV.put).not.toHaveBeenCalled();
+    expect(env.ADMIN_KV.get).not.toHaveBeenCalled();
+    expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('rl:'))).toBe(false);
+    expect([...rl.store.keys()]).toHaveLength(0);
+
+    const ingestEnv = makeEnv({ RATE_LIMIT_KV: makeKv() });
+    expect((await handleDemoHeatIngest(jsonReq('/api/demo/heat', HEAT), ingestEnv, CORS)).status).toBe(202);
+    expect(ingestEnv.RATE_LIMIT_KV.put).not.toHaveBeenCalled();
+    const adminKeys = ingestEnv.ADMIN_KV.put.mock.calls.map(([key]) => key);
+    expect(adminKeys.every((key) => key.startsWith('vn:demo-heat:'))).toBe(true);
+    expect(adminKeys.some((key) => key.startsWith('rl:'))).toBe(false);
   });
 });
 
