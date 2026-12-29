@@ -109,7 +109,7 @@ function timingSafeStringEqual(a, b) {
  * real, así que falla CERRADO: sin VN_BOOKING_WEBHOOK_KEY configurado se
  * rechaza todo request con `eventId` (y por lo tanto no sale confirmación).
  */
-function isTrustedBookingWebhook(request, env) {
+export function isTrustedBookingWebhook(request, env) {
   const expected = env.VN_BOOKING_WEBHOOK_KEY;
   if (!expected) {
     console.warn(

@@ -26,10 +26,10 @@ describe('CORS', () => {
     expect(res.headers.get('Access-Control-Allow-Credentials')).toBe('true');
   });
 
-  it('localhost (dev en :3000) está permitido', async () => {
+  it('localhost contra el host de producción → 403', async () => {
     const res = await call('/api/health', { origin: 'http://localhost:3000' });
-    expect(res.status).toBe(200);
-    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:3000');
+    expect(res.status).toBe(403);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
   });
 
   it('origen no permitido → 403 sin headers CORS, también en POST /api/contact', async () => {

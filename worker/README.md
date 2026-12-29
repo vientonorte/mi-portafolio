@@ -51,13 +51,9 @@ npx --no-install wrangler deploy --keep-vars
 
 URL prod: `https://mi-portafolio-contact.vientonorte.workers.dev/api/contact`
 
-### 4. CORS local (opcional)
+### 4. CORS local
 
-En `wrangler.toml`, añadir a `ALLOWED_ORIGIN`:
-
-```
-ALLOWED_ORIGIN = "https://vientonorte.github.io,http://localhost:3000"
-```
+Producción y `[env.qa]` no incluyen `localhost` ni `127.0.0.1` en `ALLOWED_ORIGIN`. En `wrangler dev` el worker corre en loopback y acepta esos orígenes locales, sin mezclarlos con la lista de producción.
 
 ## Envío de correo
 

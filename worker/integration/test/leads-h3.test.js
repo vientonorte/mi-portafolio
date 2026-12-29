@@ -57,14 +57,18 @@ describe('H3 · /api/leads exige Origin permitido', () => {
     }
   );
 
-  it('Origin de la lista (vientonorte.io y localhost:3000 listado) → 201', async () => {
+  it('Origin de la lista (vientonorte.io) → 201', async () => {
     mockOutbound();
-    for (const origin of [ORIGIN, 'http://localhost:3000']) {
-      await clearKv();
-      const res = await postLead({ origin });
-      expect(res.status).toBe(201);
-      expect(res.headers.get('Access-Control-Allow-Origin')).toBe(origin);
-    }
+    const res = await postLead({ origin: ORIGIN });
+    expect(res.status).toBe(201);
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe(ORIGIN);
+  });
+
+  it('localhost contra el host de producción → 403', async () => {
+    mockOutbound();
+    const res = await postLead({ origin: 'http://localhost:3000' });
+    expect(res.status).toBe(403);
+    expect(await readCollection('vn:leads')).toHaveLength(0);
   });
 });
 
