@@ -183,7 +183,7 @@ Permite que `mailto:contacto@vientonorte.cl` y el alias público funcionen sin m
 
 Se despliega con el comando canónico (ver Deploy abajo y `DEPLOY.md`).
 
-URL: `https://mi-portafolio-contact.vientonorte.workers.dev/api/contact`
+URL: `https://contact.vientonorte.io/api/contact`
 
 Email Sending desde `contacto@vientonorte.cl` **solo** funciona si la zona `vientonorte.cl` está en la cuenta Cloudflare. Sin eso, el Worker intenta FormSubmit server-side (puede recibir 429); no afecta al canal principal del navegador.
 

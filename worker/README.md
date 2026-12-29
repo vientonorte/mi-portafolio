@@ -49,7 +49,7 @@ npx --no-install wrangler secret put CONTACT_INBOX
 npx --no-install wrangler deploy --keep-vars
 ```
 
-URL prod: `https://mi-portafolio-contact.vientonorte.workers.dev/api/contact`
+URL prod: `https://contact.vientonorte.io/api/contact`
 
 ### 4. CORS local
 
@@ -114,7 +114,7 @@ npx wrangler r2 bucket create mi-portafolio-images
 
 1. GitHub → Settings → Developer settings → OAuth App
 2. Homepage: `https://vientonorte.io/`
-3. Callback: `https://mi-portafolio-contact.vientonorte.workers.dev/api/admin/auth/github/callback`
+3. Callback: `https://contact.vientonorte.io/api/admin/auth/github/callback`
 
 ```bash
 npx --no-install wrangler secret put SESSION_SECRET      # openssl rand -base64 32
