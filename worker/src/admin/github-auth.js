@@ -80,7 +80,14 @@ export async function handleGithubCallback(request, env, cors, url) {
     return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
   }
 
-  const tokenData = await tokenRes.json().catch(() => null);
+  let tokenData = null;
+  try {
+    tokenData = await tokenRes.json();
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return json({ ok: false, error: 'GitHub OAuth no respondió a tiempo' }, 502, cors);
+    }
+  }
   if (!tokenData?.access_token) {
     return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
   }
@@ -108,7 +115,14 @@ export async function handleGithubCallback(request, env, cors, url) {
     return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
   }
 
-  const user = await userRes.json().catch(() => null);
+  let user = null;
+  try {
+    user = await userRes.json();
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return json({ ok: false, error: 'GitHub OAuth no respondió a tiempo' }, 502, cors);
+    }
+  }
   if (!user) {
     return json({ ok: false, error: 'No se obtuvo token de GitHub' }, 401, cors);
   }

@@ -99,6 +99,20 @@ function hangUntilAbort(_url, init = {}) {
   });
 }
 
+/** Cabeceras a tiempo; el body no termina hasta que aborta el signal del timeout. */
+function headersThenHangJson(status, init = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: () =>
+      new Promise((_, reject) => {
+        const fail = () => reject(init.signal?.reason ?? new DOMException('timeout', 'TimeoutError'));
+        if (init.signal?.aborted) fail();
+        else init.signal?.addEventListener('abort', fail);
+      }),
+  };
+}
+
 function mockAbortSoon() {
   vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
     const c = new AbortController();
@@ -254,6 +268,52 @@ describe('Fintoc · redirect manual, 3xx, timeout e idempotencia', () => {
     expect([...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith('pay:link:'))).toEqual(['pay:link:' + LINK]);
     assertNoSecrets(body);
   });
+
+  it('TL: timeout al leer el body 201 responde fintoc_timeout con reference y no escribe KV', async () => {
+    const env = payEnv();
+    mockAbortSoon();
+    vi.stubGlobal('fetch', vi.fn(async (_url, init = {}) => headersThenHangJson(201, init)));
+    const res = await worker.fetch(linkRequest({ amount: 1234, reference: REF }, await adminCookie(env)), env, ctx);
+    expect(res.status).toBe(502);
+    const data = await res.json();
+    expect(data).toEqual({ ok: false, error: 'fintoc_timeout', reference: REF });
+    assertNoSecrets(data);
+    expect(fetch.mock.calls[0][1].headers['Idempotency-Key']).toBe(idempotencyKeyFor(REF));
+    expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('pay:'))).toBe(false);
+  });
+
+  it('TL: timeout al leer el body de error responde fintoc_timeout con reference', async () => {
+    const env = payEnv();
+    mockAbortSoon();
+    vi.stubGlobal('fetch', vi.fn(async (_url, init = {}) => headersThenHangJson(500, init)));
+    const res = await worker.fetch(linkRequest({ amount: 1234, reference: REF }, await adminCookie(env)), env, ctx);
+    expect(res.status).toBe(502);
+    const data = await res.json();
+    expect(data).toEqual({ ok: false, error: 'fintoc_timeout', reference: REF });
+    assertNoSecrets(data);
+  });
+
+  it('TL: tras timeout al leer el body, el reintento reusa la misma Idempotency-Key', async () => {
+    const env = payEnv();
+    const cookie = await adminCookie(env);
+    mockAbortSoon();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url, init = {}) => {
+        if (fetch.mock.calls.length === 1) return headersThenHangJson(201, init);
+        return jsonRes({ id: LINK, object: 'payment_link', mode: 'test', url: 'https://pay.fintoc.com/' + LINK, amount: 1234, currency: 'CLP' }, 201);
+      })
+    );
+    const first = await worker.fetch(linkRequest({ amount: 1234, reference: REF }, cookie), env, ctx);
+    expect(first.status).toBe(502);
+    expect((await first.json()).reference).toBe(REF);
+    vi.restoreAllMocks();
+    const retry = await worker.fetch(linkRequest({ amount: 1234, reference: REF }, cookie), env, ctx);
+    expect(retry.status).toBe(201);
+    const keys = fetch.mock.calls.map(([, init]) => init.headers['Idempotency-Key']);
+    expect(keys).toEqual([idempotencyKeyFor(REF), idempotencyKeyFor(REF)]);
+    assertNoSecrets(await retry.json());
+  });
 });
 
 describe('GitHub API · redirect manual, 3xx y timeout', () => {
@@ -296,6 +356,17 @@ describe('GitHub API · redirect manual, 3xx y timeout', () => {
       expect(err.message).not.toContain(GH_TOKEN);
       return true;
     });
+  });
+
+  it('TL: timeout al leer res.json() en 200 OK se relanza y no se toma {} como éxito', async () => {
+    mockAbortSoon();
+    vi.stubGlobal('fetch', vi.fn(async (_url, init = {}) => headersThenHangJson(200, init)));
+    await expect(publishImagePr(githubPublishEnv(), IMAGE_ENTRY, new Uint8Array([1]), 'vientonorte')).rejects.toSatisfy((err) => {
+      expect(err.message).toBe('GitHub no respondió a tiempo');
+      expect(err.message).not.toContain(GH_TOKEN);
+      return true;
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -377,6 +448,30 @@ describe('OAuth GitHub · ambas llamadas', () => {
         const url = typeof input === 'string' ? input : input.url;
         if (url === 'https://github.com/login/oauth/access_token') return jsonRes({ access_token: 'gho_fixture_access_only' });
         return hangUntilAbort(url, init);
+      })
+    );
+    const userTimeout = await oauthCallback(oauthEnv());
+    expect(userTimeout.status).toBe(502);
+    const userBody = await userTimeout.json();
+    expect(userBody.error).toBe('GitHub OAuth no respondió a tiempo');
+    assertNoSecrets(userBody);
+  });
+
+  it('TL: timeout al leer el body del token o de /user responde 502, no 401', async () => {
+    mockAbortSoon();
+    vi.stubGlobal('fetch', vi.fn(async (_url, init = {}) => headersThenHangJson(200, init)));
+    const tokenTimeout = await oauthCallback(oauthEnv());
+    expect(tokenTimeout.status).toBe(502);
+    const tokenBody = await tokenTimeout.json();
+    expect(tokenBody.error).toBe('GitHub OAuth no respondió a tiempo');
+    assertNoSecrets(tokenBody);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input, init = {}) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url === 'https://github.com/login/oauth/access_token') return jsonRes({ access_token: 'gho_fixture_access_only' });
+        return headersThenHangJson(200, init);
       })
     );
     const userTimeout = await oauthCallback(oauthEnv());

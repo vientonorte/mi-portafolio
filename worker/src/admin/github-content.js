@@ -63,7 +63,13 @@ async function gh(env, method, pathname, body) {
   if (isRedirectStatus(res.status)) {
     throw new Error('GitHub respondió con redirección');
   }
-  const data = await res.json().catch(() => ({}));
+  let data = {};
+  try {
+    data = await res.json();
+  } catch (err) {
+    // Timeout al leer el body: no devolver {} como éxito.
+    if (isTimeoutError(err)) throw new Error('GitHub no respondió a tiempo');
+  }
   if (!res.ok) {
     const msg = data.message || `GitHub ${res.status}`;
     throw new Error(msg);

@@ -252,14 +252,28 @@ export async function handleCreatePaymentLink(request, env, cors, deps = {}) {
     return json({ ok: false, error: 'fintoc_error', status: res.status, reference }, 502, cors);
   }
   if (!res.ok) {
-    const err = await res.json().catch(() => null);
-    const code = err?.error?.code ?? err?.code;
+    let errBody = null;
+    try {
+      errBody = await res.json();
+    } catch (err) {
+      if (isTimeoutError(err)) {
+        return json({ ok: false, error: 'fintoc_timeout', reference }, 502, cors);
+      }
+    }
+    const code = errBody?.error?.code ?? errBody?.code;
     if ((res.status === 400 && code === 'invalid_idempotent_request') || (res.status === 503 && code === 'idempotency_unavailable')) {
       return json({ ok: false, error: 'reference_conflict_or_in_progress' }, 409, cors);
     }
     return json({ ok: false, error: 'fintoc_error', status: res.status, reference }, 502, cors);
   }
-  const link = await res.json().catch(() => null);
+  let link = null;
+  try {
+    link = await res.json();
+  } catch (err) {
+    if (isTimeoutError(err)) {
+      return json({ ok: false, error: 'fintoc_timeout', reference }, 502, cors);
+    }
+  }
   if (!link?.id || !link?.url || !LINK_ID_RE.test(link.id)) {
     return json({ ok: false, error: 'fintoc_bad_response' }, 502, cors);
   }
