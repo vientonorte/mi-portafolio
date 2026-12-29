@@ -1,4 +1,6 @@
 import { json } from '../lib/cors.js';
+import { checkDemoHeatRateLimit } from '../lib/antibot.js';
+import { readJsonBody } from '../lib/read-json-body.js';
 import { requireAdmin } from '../lib/require-admin.js';
 import {
   HEAT_PATHS,
@@ -31,12 +33,20 @@ async function readBucket(env, pathId) {
 }
 
 export async function handleDemoHeatIngest(request, env, cors) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  const rate = await checkDemoHeatRateLimit(env, request);
+  if (rate.limited) {
+    return json(
+      { ok: false, error: 'Demasiados envíos. Intenta de nuevo en unos minutos.' },
+      429,
+      { ...cors, 'Retry-After': String(rate.retryAfter) }
+    );
   }
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return json({ ok: false, error: parsed.error }, parsed.status, cors);
+  }
+  const body = parsed.body && typeof parsed.body === 'object' ? parsed.body : {};
 
   const rawPathId = typeof body.pathId === 'string' ? body.pathId.trim() : '';
   if (!isHeatPath(rawPathId)) {

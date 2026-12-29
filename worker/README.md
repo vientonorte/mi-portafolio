@@ -71,6 +71,23 @@ Herramienta de agentes; el formulario del sitio usa `/api/contact`. Desde el Spr
 - **Origin obligatorio** y dentro de `ALLOWED_ORIGIN` (lista exacta; sin Origin, o `localhost` fuera de la lista → `403`, sin KV ni GA4 MP). Un cliente no-navegador puede falsear `Origin`: por eso va junto al límite.
 - **Límite por IP** (KV, IP hasheada, clave `rl:leads:`): `LEADS_RATE_LIMIT` (default 5) por `LEADS_RATE_WINDOW_SEC` (default 600 s) → `429` + `Retry-After`, sin lead nuevo ni evento MP. Contador aparte del de `/api/contact`.
 - `intent` pasa por `stripControl` (A6; en `/api/contact` también `name` y `source`).
+- **Tope de body:** 16 KiB (`MAX_PUBLIC_BODY_BYTES`). Un body mayor responde `413`, con `Content-Length` o sin esa cabecera (se mide el tamaño real por flujo). No se guarda ni se envía nada.
+
+## Escrituras públicas · límite por IP y tope de body
+
+`POST /api/booking`, `/api/diagnostico` y `/api/demo/heat` aplican límite por IP **antes** de leer el body. Al superarlo responden `429` + `Retry-After`, sin guardar registros ni enviar correos. Cada ruta tiene contador propio (IP hasheada):
+
+| Ruta | Variable | Default |
+|------|----------|---------|
+| `/api/booking` (público) | `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s |
+| `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s |
+| `/api/demo/heat` | `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s |
+
+El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`.
+
+`/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico` y `/api/demo/heat` comparten el tope de body de 16 KiB.
+
+El puente de Calendar (`eventId` + `X-VN-BOOKING-KEY`) se reconoce por la clave **antes** de leer el body y no consume el cupo público. Incluir `eventId` sin una clave válida no evita el límite. El puente sigue sujeto al tope de 16 KiB.
 
 Efecto real recién con el deploy del worker (requiere OK explícito de Rö).
 

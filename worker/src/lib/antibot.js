@@ -15,6 +15,12 @@
  * (`rl:leads:…`, LEADS_RATE_LIMIT / LEADS_RATE_WINDOW_SEC, default 5 por 10 min
  * por IP): no comparte cupo con /api/contact.
  *
+ * rrLIDpQf · POST /api/booking, /api/diagnostico y /api/demo/heat usan el mismo
+ * esquema, cada uno con prefijo y variables propias. Booking y diagnóstico:
+ * 5 por 10 min (igual que contacto). Demo/heat: 400 por 10 min, porque el
+ * cliente agrupa eventos y envía del orden de un POST cada 1,8 s durante una
+ * sesión de varios minutos.
+ *
  * Tiempo mínimo de llenado: el frontend manda `formStartedAt` (epoch ms del
  * montaje del formulario). Se rechaza si falta, no es número, viene del
  * futuro, tiene más de 24 h o pasaron menos de CONTACT_MIN_FILL_MS (default
@@ -31,6 +37,15 @@ export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
 export const PAY_STATUS_RATE_LIMIT_PREFIX = 'rl:paystatus:';
 export const DEFAULT_PAY_STATUS_RATE_LIMIT = 30;
 export const DEFAULT_PAY_STATUS_RATE_WINDOW_SEC = 600;
+export const BOOKING_RATE_LIMIT_PREFIX = 'rl:booking:';
+export const DEFAULT_BOOKING_RATE_LIMIT = 5;
+export const DEFAULT_BOOKING_RATE_WINDOW_SEC = 600;
+export const DIAGNOSTICO_RATE_LIMIT_PREFIX = 'rl:diagnostico:';
+export const DEFAULT_DIAGNOSTICO_RATE_LIMIT = 5;
+export const DEFAULT_DIAGNOSTICO_RATE_WINDOW_SEC = 600;
+export const DEMO_HEAT_RATE_LIMIT_PREFIX = 'rl:demoheat:';
+export const DEFAULT_DEMO_HEAT_RATE_LIMIT = 400;
+export const DEFAULT_DEMO_HEAT_RATE_WINDOW_SEC = 600;
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -113,6 +128,42 @@ export function checkPayStatusRateLimit(env, request, now = Date.now()) {
     windowRaw: env.PAY_STATUS_RATE_WINDOW_SEC,
     defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
     defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
+  });
+}
+
+/** rrLIDpQf · límite por IP para POST /api/booking público (sin puente autenticado). */
+export function checkBookingRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: BOOKING_RATE_LIMIT_PREFIX,
+    limitRaw: env.BOOKING_RATE_LIMIT,
+    windowRaw: env.BOOKING_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_BOOKING_RATE_LIMIT,
+    defWindow: DEFAULT_BOOKING_RATE_WINDOW_SEC,
+  });
+}
+
+/** rrLIDpQf · límite por IP para POST /api/diagnostico. */
+export function checkDiagnosticoRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: DIAGNOSTICO_RATE_LIMIT_PREFIX,
+    limitRaw: env.DIAGNOSTICO_RATE_LIMIT,
+    windowRaw: env.DIAGNOSTICO_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_DIAGNOSTICO_RATE_LIMIT,
+    defWindow: DEFAULT_DIAGNOSTICO_RATE_WINDOW_SEC,
+  });
+}
+
+/**
+ * rrLIDpQf · límite por IP para POST /api/demo/heat.
+ * Umbral propio (default 400 / 10 min) para no cortar una sesión normal.
+ */
+export function checkDemoHeatRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: DEMO_HEAT_RATE_LIMIT_PREFIX,
+    limitRaw: env.DEMO_HEAT_RATE_LIMIT,
+    windowRaw: env.DEMO_HEAT_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_DEMO_HEAT_RATE_LIMIT,
+    defWindow: DEFAULT_DEMO_HEAT_RATE_WINDOW_SEC,
   });
 }
 

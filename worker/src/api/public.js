@@ -1,6 +1,11 @@
 import { json, strictAllowedOrigin } from '../lib/cors.js';
 import { stripControl } from '../lib/sanitize.js';
-import { checkLeadsRateLimit } from '../lib/antibot.js';
+import {
+  checkBookingRateLimit,
+  checkDiagnosticoRateLimit,
+  checkLeadsRateLimit,
+} from '../lib/antibot.js';
+import { readJsonBody } from '../lib/read-json-body.js';
 import { getCases, getCompany, getServices } from '../data/catalog.js';
 import { SKILLS_CATALOG, getSkill, getSkills } from '../data/skills.js';
 import { listRecords, newId, nowIso, prependRecord, updateRecord } from '../lib/store.js';
@@ -114,6 +119,26 @@ function isTrustedBookingWebhook(request, env) {
   }
   const header = request.headers.get('X-VN-BOOKING-KEY') || '';
   return timingSafeStringEqual(header, expected);
+}
+
+/**
+ * Reconoce el puente por la clave de cabecera, antes de leer el body.
+ * Sin clave configurada o sin cabecera no hay atajo: aplica el límite público.
+ */
+function hasTrustedBookingWebhookKey(request, env) {
+  const expected = env.VN_BOOKING_WEBHOOK_KEY;
+  if (!expected) return false;
+  const header = request.headers.get('X-VN-BOOKING-KEY') || '';
+  if (!header) return false;
+  return timingSafeStringEqual(header, expected);
+}
+
+function tooManyRequests(rate, cors) {
+  return json(
+    { ok: false, error: 'Demasiados envíos. Intenta de nuevo en unos minutos.' },
+    429,
+    { ...cors, 'Retry-After': String(rate.retryAfter) }
+  );
 }
 
 export function handleHealth(env, cors) {
@@ -251,12 +276,11 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
     );
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
+  const body = parsed.body;
 
   if (body?._gotcha) return json({ ok: true }, 200, cors);
 
@@ -301,12 +325,18 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
 }
 
 export async function handleCreateBooking(request, env, cors, ctx) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  // El puente autenticado se reconoce por la clave antes de leer el body y no
+  // consume el cupo público. eventId sin clave válida no evita el límite.
+  if (!hasTrustedBookingWebhookKey(request, env)) {
+    const rate = await checkBookingRateLimit(env, request);
+    if (rate.limited) return tooManyRequests(rate, cors);
   }
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return json({ ok: false, error: parsed.error }, parsed.status, cors);
+  }
+  const body = parsed.body;
 
   const nameRaw =
     typeof body.name === 'string' ? stripControl(body.name).slice(0, MAX_NAME) : '';
@@ -480,12 +510,14 @@ export async function handleCreateBooking(request, env, cors, ctx) {
 }
 
 export async function handleCreateDiagnostico(request, env, cors) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  const rate = await checkDiagnosticoRateLimit(env, request);
+  if (rate.limited) return tooManyRequests(rate, cors);
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
+  const body = parsed.body;
 
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_NAME) : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
