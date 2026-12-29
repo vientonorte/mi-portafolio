@@ -1,4 +1,4 @@
-import { corsHeaders, isAllowedOrigin, json } from './lib/cors.js';
+import { corsHeaders, isAllowedOrigin, json, strictAllowedOrigin } from './lib/cors.js';
 import { isSharePath } from './lib/public-paths.js';
 import { readSession, clearSessionCookie } from './lib/session.js';
 import { handleContact } from './contact.js';
@@ -24,6 +24,7 @@ import {
   handleCreateBooking,
   handleCreateDiagnostico,
   handleCreateLead,
+  isTrustedBookingWebhook,
   handleGetCases,
   handleGetCompany,
   handleGetServices,
@@ -70,6 +71,16 @@ function redirectExact(location) {
   });
 }
 
+function isAdminWrite(path, method) {
+  if (!path.startsWith('/api/admin/')) return false;
+  return method === 'POST' || method === 'PATCH' || method === 'PUT' || method === 'DELETE';
+}
+
+function rejectDisallowedWriteOrigin(request, env) {
+  if (strictAllowedOrigin(request, env)) return null;
+  return json({ ok: false, error: 'Origen no permitido' }, 403);
+}
+
 function qrGone() {
   return new Response('Gone', {
     status: 410,
@@ -113,6 +124,8 @@ export default {
       return handleBootstrapPage();
     }
     if (path === '/api/admin/auth/bootstrap-form' && request.method === 'POST') {
+      const denied = rejectDisallowedWriteOrigin(request, env);
+      if (denied) return denied;
       return handleBootstrapForm(request, env);
     }
     if (isSharePath(path)) {
@@ -126,6 +139,25 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: cors });
+    }
+
+    // Escrituras del navegador: Origin obligatorio y de la lista. El puente de
+    // Calendar autenticado queda exento; sin clave válida no hay exención.
+    const bookingBridge =
+      path === '/api/booking' &&
+      request.method === 'POST' &&
+      isTrustedBookingWebhook(request, env);
+    const browserWrite =
+      (path === '/api/contact' && request.method === 'POST') ||
+      (path === '/api/leads' && request.method === 'POST') ||
+      (path === '/api/booking' && request.method === 'POST' && !bookingBridge) ||
+      (path === '/api/diagnostico' && request.method === 'POST') ||
+      (path === '/api/demo/heat' && request.method === 'POST') ||
+      (path === '/api/pay/link' && request.method === 'POST') ||
+      isAdminWrite(path, request.method);
+    if (browserWrite) {
+      const denied = rejectDisallowedWriteOrigin(request, env);
+      if (denied) return denied;
     }
 
     // ── Health + catálogo público ──

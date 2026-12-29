@@ -107,7 +107,7 @@ describe('H3 · Origin estricto en /api/leads', () => {
     expect(strictAllowedOrigin(r(null), env)).toBeNull();
     expect(strictAllowedOrigin(r('https://evil.example'), env)).toBeNull();
     expect(strictAllowedOrigin(r('https://vientonorte.io.evil.example'), env)).toBeNull();
-    // localhost solo si está en la lista exacta (a diferencia de isAllowedOrigin)
+    // En host de producción, localhost solo si está en la lista exacta.
     expect(strictAllowedOrigin(r('http://localhost:5173'), env)).toBe('http://localhost:5173');
     expect(strictAllowedOrigin(r('http://localhost:9999'), env)).toBeNull();
     expect(strictAllowedOrigin(r('http://127.0.0.1:5173'), env)).toBeNull();
@@ -128,7 +128,7 @@ describe('H3 · Origin estricto en /api/leads', () => {
   it.each([
     'https://evil.example',
     'null',
-    'http://localhost:9999', // localhost que isAllowedOrigin deja pasar, fuera de la lista
+    'http://localhost:9999',
     'http://127.0.0.1:8080',
   ])('Origin %s fuera de la lista → 403 sin lead ni MP', async (origin) => {
     const env = makeEnv();
