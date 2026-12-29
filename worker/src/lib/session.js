@@ -51,7 +51,7 @@ export async function createSessionCookie(user, env) {
   const sig = await sign(payloadB64, secret);
   const token = `${payloadB64}.${sig}`;
 
-  return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=${MAX_AGE}`;
+  return `${COOKIE_NAME}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${MAX_AGE}`;
 }
 
 export async function readSession(request, env) {
@@ -78,5 +78,5 @@ export async function readSession(request, env) {
 }
 
 export function clearSessionCookie() {
-  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0`;
+  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
