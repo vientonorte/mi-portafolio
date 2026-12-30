@@ -35,6 +35,17 @@ function repoPath(entry) {
   return `public/images/${entry.path}`;
 }
 
+function githubError(message, status) {
+  const err = new Error(message);
+  if (Number.isInteger(status)) err.status = status;
+  return err;
+}
+
+/** Solo un 404 HTTP de GitHub cuenta como rama o archivo inexistente. */
+function isGithubNotFound(err) {
+  return err?.status === 404;
+}
+
 async function gh(env, method, pathname, body) {
   const { owner, repo, token } = repoConfig(env);
   if (!token) throw new Error('GITHUB_CONTENTS_TOKEN no configurado');
@@ -58,21 +69,23 @@ async function gh(env, method, pathname, body) {
       GITHUB_API_TIMEOUT_MS
     );
   } catch (err) {
-    throw new Error(isTimeoutError(err) ? 'GitHub no respondió a tiempo' : 'GitHub no disponible');
+    throw githubError(isTimeoutError(err) ? 'GitHub no respondió a tiempo' : 'GitHub no disponible');
   }
   if (isRedirectStatus(res.status)) {
-    throw new Error('GitHub respondió con redirección');
+    throw githubError('GitHub respondió con redirección', res.status);
   }
-  let data = {};
+  let data;
   try {
     data = await res.json();
   } catch (err) {
-    // Timeout al leer el body: no devolver {} como éxito.
-    if (isTimeoutError(err)) throw new Error('GitHub no respondió a tiempo');
+    // Timeout o body ilegible: no devolver {} como éxito ni como inexistente.
+    if (isTimeoutError(err)) throw githubError('GitHub no respondió a tiempo');
+    if (!res.ok) throw githubError(`GitHub ${res.status}`, res.status);
+    throw githubError('GitHub no disponible');
   }
   if (!res.ok) {
-    const msg = data.message || `GitHub ${res.status}`;
-    throw new Error(msg);
+    const msg = data?.message || `GitHub ${res.status}`;
+    throw githubError(msg, res.status);
   }
   return data;
 }
@@ -97,7 +110,8 @@ async function ensureBranch(env, name) {
   const mainSha = main.object.sha;
   try {
     await gh(env, 'GET', `/git/ref/heads/${name}`);
-  } catch {
+  } catch (err) {
+    if (!isGithubNotFound(err)) throw err;
     await gh(env, 'POST', '/git/refs', {
       ref: `refs/heads/${name}`,
       sha: mainSha,
@@ -110,7 +124,8 @@ async function upsertFile(env, branch, path, base64, message) {
   try {
     const existing = await gh(env, 'GET', `/contents/${encodeURI(path)}?ref=${branch}`);
     sha = existing.sha;
-  } catch {
+  } catch (err) {
+    if (!isGithubNotFound(err)) throw err;
     sha = undefined;
   }
   return gh(env, 'PUT', `/contents/${encodeURI(path)}`, {
