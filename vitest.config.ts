@@ -9,6 +9,9 @@ export default defineConfig({
   plugins: isVitest ? [react()] : [react(), tailwindcss()],
   resolve: {
     alias: {
+      // El proyecto app importa handleContact del worker; no debe romper si
+      // esa cadena llega a cloudflare:workers.
+      'cloudflare:workers': path.resolve(__dirname, 'worker/src/__tests__/stubs/cloudflare-workers.js'),
       '@': path.resolve(__dirname, './src'),
       // Versioned imports from Figma-exported code
       'sonner@2.0.3': 'sonner',

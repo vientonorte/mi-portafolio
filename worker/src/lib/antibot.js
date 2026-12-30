@@ -25,12 +25,8 @@
  * del cliente: frena bots simples, no a uno dirigido.
  */
 
-import {
-  payClientIp,
-  rateLimitIdentity,
-  trustedClientIp,
-} from './client-ip.js';
-import { RATE_LIMIT_DO_NAME } from '../durable/rate-limit-counter.js';
+import { rateLimitIdentity, trustedClientIp } from './client-ip.js';
+import { RATE_LIMIT_DO_NAME } from './rate-limit-do.js';
 
 export const RATE_LIMIT_PREFIX = 'rl:contact:';
 export const LEADS_RATE_LIMIT_PREFIX = 'rl:leads:';
@@ -57,7 +53,16 @@ export const DEMO_HEAT_MEMORY_MAX_KEYS = 2048;
 /** Tope de entradas del respaldo en memoria de formularios (por instancia). */
 export const FALLBACK_MEMORY_MAX_KEYS = 2048;
 
-export { trustedClientIp as clientIp, rateLimitIdentity, payClientIp };
+export { rateLimitIdentity };
+
+/** IP del límite de pagos: el mismo criterio que había en main. */
+export function clientIp(request) {
+  const cf = request.headers.get('CF-Connecting-IP');
+  if (cf) return cf.trim();
+  const xff = request.headers.get('X-Forwarded-For');
+  if (xff) return xff.split(',')[0].trim();
+  return 'unknown';
+}
 
 /** Contador en memoria: no usa ADMIN_KV ni RATE_LIMIT_KV. */
 const demoHeatMemory = new Map();
@@ -183,22 +188,18 @@ export function checkLeadsRateLimit(env, request, now = Date.now()) {
   });
 }
 
-/**
- * L3 · límite por IP para GET /api/pay/status.
- * Sigue en KV (`RATE_LIMIT_KV`); esta tarjeta no cambia pagos.
- */
-export async function checkPayStatusRateLimit(env, request, now = Date.now()) {
-  const kv = env.RATE_LIMIT_KV;
+async function checkRateLimit(env, request, now, { prefix, limitRaw, windowRaw, defLimit, defWindow }) {
+  const kv = env.RATE_LIMIT_KV || env.ADMIN_KV;
   if (!kv) {
-    console.warn('[antibot] sin KV para rate limit (RATE_LIMIT_KV): no se limita.');
+    console.warn('[antibot] sin KV para rate limit (RATE_LIMIT_KV/ADMIN_KV): no se limita.');
     return { limited: false, skipped: true };
   }
-  const limit = intFromEnv(env.PAY_STATUS_RATE_LIMIT, DEFAULT_PAY_STATUS_RATE_LIMIT);
-  const windowSec = intFromEnv(env.PAY_STATUS_RATE_WINDOW_SEC, DEFAULT_PAY_STATUS_RATE_WINDOW_SEC, 60);
+  const limit = intFromEnv(limitRaw, defLimit);
+  const windowSec = intFromEnv(windowRaw, defWindow, 60);
   const nowSec = Math.floor(now / 1000);
   const windowIdx = Math.floor(nowSec / windowSec);
   const retryAfter = Math.max(1, windowSec - (nowSec % windowSec));
-  const key = `${PAY_STATUS_RATE_LIMIT_PREFIX}${await hashIp(payClientIp(request))}:${windowIdx}`;
+  const key = `${prefix}${await hashIp(clientIp(request))}:${windowIdx}`;
 
   try {
     const count = Number.parseInt((await kv.get(key)) || '0', 10) || 0;
@@ -209,6 +210,17 @@ export async function checkPayStatusRateLimit(env, request, now = Date.now()) {
     return { limited: false, skipped: true };
   }
   return { limited: false };
+}
+
+/** L3 (#465) · límite por IP para GET /api/pay/status (consulta pública de estado de cobro). */
+export function checkPayStatusRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: PAY_STATUS_RATE_LIMIT_PREFIX,
+    limitRaw: env.PAY_STATUS_RATE_LIMIT,
+    windowRaw: env.PAY_STATUS_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
+    defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
+  });
 }
 
 /** Límite por IP para POST /api/booking público (sin puente autenticado). */

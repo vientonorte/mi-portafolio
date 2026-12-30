@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   MISSING_CLIENT_IP,
   expandIpv6,
-  payClientIp,
   rateLimitIdentity,
   trustedClientIp,
 } from '../lib/client-ip.js';
+import { clientIp } from '../lib/antibot.js';
 
 function req(headers) {
   return new Request('https://contact.vientonorte.io/api/contact', { method: 'POST', headers });
@@ -45,6 +45,6 @@ describe('IP de confianza para límites de envío', () => {
 
   it('el límite de pagos conserva la lectura previa de IP', () => {
     const request = req({ 'X-Forwarded-For': '198.51.100.77' });
-    expect(payClientIp(request)).toBe('198.51.100.77');
+    expect(clientIp(request)).toBe('198.51.100.77');
   });
 });

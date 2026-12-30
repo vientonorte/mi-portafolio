@@ -16,7 +16,7 @@ import {
   heatKey,
 } from '../lib/demo-heat.js';
 
-export const RATE_LIMIT_DO_NAME = 'vn-rate-limit-v1';
+export { RATE_LIMIT_DO_NAME } from '../lib/rate-limit-do.js';
 export const DEFAULT_DEMO_HEAT_KV_WRITE_BUDGET = 100;
 export const DEFAULT_DEMO_HEAT_FLUSH_EVENTS = 16;
 export const DEFAULT_DEMO_HEAT_FLUSH_MS = 30_000;
@@ -183,6 +183,56 @@ export class RateLimitCounter extends DurableObject {
     return this.flushPath(id, now);
   }
 
+  reserveWrite(nowMs) {
+    const state = this.budgetState(nowMs);
+    if (state.remaining <= 0) return false;
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demo_budget (day, writes) VALUES (?, 1)
+       ON CONFLICT(day) DO UPDATE SET writes = writes + 1`,
+      state.day
+    );
+    this.ctx.storage.sql.exec('DELETE FROM demo_budget WHERE day < ?', state.day);
+    return true;
+  }
+
+  releaseWrite(nowMs) {
+    const day = utcDay(nowMs);
+    this.ctx.storage.sql.exec(
+      'UPDATE demo_budget SET writes = writes - 1 WHERE day = ? AND writes > 0',
+      day
+    );
+  }
+
+  requeueEvents(pathId, events, nowMs) {
+    if (!Array.isArray(events) || !events.length) return;
+    const existing = this.ctx.storage.sql
+      .exec('SELECT events, first_at FROM demo_pending WHERE path_id = ?', pathId)
+      .toArray()[0];
+    let queued = [];
+    if (existing) {
+      try {
+        queued = JSON.parse(existing.events);
+      } catch {
+        queued = [];
+      }
+    }
+    if (!Array.isArray(queued)) queued = [];
+    queued = events.concat(queued).slice(-PENDING_MAX_EVENTS);
+    const firstAt = existing ? Number(existing.first_at) || nowMs : nowMs;
+    this.ctx.storage.sql.exec(
+      `INSERT INTO demo_pending (path_id, events, first_at, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(path_id) DO UPDATE SET
+         events = excluded.events,
+         first_at = excluded.first_at,
+         updated_at = excluded.updated_at`,
+      pathId,
+      JSON.stringify(queued),
+      firstAt,
+      nowMs
+    );
+  }
+
   async flushPath(pathId, nowMs = Date.now()) {
     const now = Number(nowMs) || Date.now();
     const state = this.budgetState(now);
@@ -210,34 +260,40 @@ export class RateLimitCounter extends DurableObject {
       return { persisted: false, queued: 0, ...state };
     }
 
-    const raw = await this.env.ADMIN_KV.get(heatKey(pathId));
-    let current = emptyBucket();
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        current = {
-          ...emptyBucket(),
-          ...parsed,
-          counts: { ...emptyBucket().counts, ...(parsed.counts || {}) },
-          grid: Array.isArray(parsed.grid) ? parsed.grid : emptyBucket().grid,
-          hits: Array.isArray(parsed.hits) ? parsed.hits : [],
-        };
-      } catch {
-        current = emptyBucket();
-      }
+    // Reserva y saca la cola ANTES de esperar KV: un await abre el objeto a
+    // otras peticiones. Sin esto, dos volcados concurrentes pueden pasar el
+    // mismo remaining y un delete posterior puede borrar eventos nuevos.
+    if (!this.reserveWrite(now)) {
+      this.ctx.storage.sql.exec('DELETE FROM demo_pending');
+      return { persisted: false, queued: 0, budgetExhausted: true, ...this.budgetState(now) };
     }
-
-    const next = applyEvents(current, events);
-    await this.env.ADMIN_KV.put(heatKey(pathId), JSON.stringify(next));
-
-    const day = utcDay(now);
-    this.ctx.storage.sql.exec(
-      `INSERT INTO demo_budget (day, writes) VALUES (?, 1)
-       ON CONFLICT(day) DO UPDATE SET writes = writes + 1`,
-      day
-    );
     this.ctx.storage.sql.exec('DELETE FROM demo_pending WHERE path_id = ?', pathId);
-    this.ctx.storage.sql.exec('DELETE FROM demo_budget WHERE day < ?', day);
+
+    try {
+      const raw = await this.env.ADMIN_KV.get(heatKey(pathId));
+      let current = emptyBucket();
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          current = {
+            ...emptyBucket(),
+            ...parsed,
+            counts: { ...emptyBucket().counts, ...(parsed.counts || {}) },
+            grid: Array.isArray(parsed.grid) ? parsed.grid : emptyBucket().grid,
+            hits: Array.isArray(parsed.hits) ? parsed.hits : [],
+          };
+        } catch {
+          current = emptyBucket();
+        }
+      }
+
+      const next = applyEvents(current, events);
+      await this.env.ADMIN_KV.put(heatKey(pathId), JSON.stringify(next));
+    } catch (err) {
+      this.releaseWrite(now);
+      this.requeueEvents(pathId, events, now);
+      throw err;
+    }
 
     return { persisted: true, queued: 0, ...this.budgetState(now) };
   }

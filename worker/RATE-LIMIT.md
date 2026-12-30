@@ -13,6 +13,7 @@ La IP de esos límites sale solo de `CF-Connecting-IP`. `X-Forwarded-For` no eli
 `/api/demo/heat` mantiene el cupo por IP en memoria de cada instancia, con tamaño acotado, sin escribir KV. Los datos de calor sí van a `ADMIN_KV`, pero el mismo Durable Object:
 
 - agrupa eventos (por defecto 16 eventos o 30 s) para no escribir en cada POST;
+- reserva cada escritura del presupuesto diario **antes** de esperar a KV, y solo entonces persiste; si KV falla, libera la reserva y reencola los eventos;
 - aplica un presupuesto diario global de **100 escrituras** (KV gratuito: 1000 escrituras/día; quedan ~900 para leads y login);
 - si el objeto falta o falla, la demo responde igual y **no** escribe KV.
 
@@ -58,9 +59,19 @@ Implicancias:
 
 ## Rollback
 
-1. Volver a desplegar el commit anterior de `main` con el mismo comando `--keep-vars`.
-2. El código viejo vuelve a contar en KV. El namespace SQLite puede quedar provisionado sin uso; no hace falta borrarlo para recuperar el comportamiento anterior.
-3. Borrar la clase (`deleted_classes`) elimina el SQLite y **no** forma parte de un rollback rutinario.
-4. Un rollback no recrea cupos: las ventanas en KV empiezan de cero o retoman claves `rl:*` que aún no hayan expirado.
+Cloudflare documenta que, una vez aplicado un tag de migración, **todos los deploys posteriores deben seguir incluyendo un tag de migración**. Volver a desplegar un commit anterior cuyo `wrangler.toml` no declara `[[migrations]]` puede fallar. `wrangler rollback` a una versión previa a la migración tampoco es el procedimiento de este worker: el script viejo no declara el tag ya aplicado.
+
+Procedimiento válido (sin borrar el namespace SQLite):
+
+1. Partir del código al que se quiere volver (conteo KV anterior), **sin** quitar del toml:
+   - `[[migrations]] tag = "v1-rate-limit-sqlite"` / `new_sqlite_classes = ["RateLimitCounter"]` (prod y `[env.qa]`);
+   - el binding `RATE_LIMIT_DO`;
+   - el export de la clase `RateLimitCounter` (puede quedar sin uso).
+2. Desplegar ese commit con el comando canónico `--keep-vars`. El tag ya aplicado no se reaplica; el runtime solo exige que el toml lo siga declarando.
+3. El código restaurado vuelve a contar envíos en KV. El SQLite puede quedar provisionado e inactivo.
+4. Borrar la clase (`deleted_classes` con un tag nuevo) elimina el SQLite y **no** forma parte de un rollback rutinario.
+5. Un rollback no recrea cupos: las ventanas en KV empiezan de cero o retoman claves `rl:*` que aún no hayan expirado.
+
+No omitir el tag para “deshacer” la migración. Eso no es un rollback válido.
 
 QA: [`QA-E2E.md`](QA-E2E.md). Deploy: [`DEPLOY.md`](DEPLOY.md).

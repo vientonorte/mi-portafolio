@@ -128,6 +128,29 @@ describe('CMA 6 · presupuesto diario de escrituras KV de la demo', () => {
     expect(login.headers.get('Set-Cookie')).toContain('vn_admin_session');
   });
 
+  it('volcados concurrentes no superan el presupuesto ni pierden el cupo reservado', async () => {
+    await configureRateLimitDo({ budget: 2, flushEvents: 1, flushMs: 60_000 });
+    const paths = ['diagnostic', 'prototype', 'process', 'app', 'x-cms-n2n', 'gees-propuesta'];
+    const results = await Promise.all(
+      paths.map((pathId, i) =>
+        call('/api/demo/heat', {
+          method: 'POST',
+          headers: { 'CF-Connecting-IP': `198.51.100.${30 + i}` },
+          body: { pathId, events: [{ type: 'view' }, { type: 'start' }] },
+        })
+      )
+    );
+    expect(results.every((r) => r.status === 202)).toBe(true);
+    await flushDemoHeat();
+
+    const budget = await rateLimitStub().budgetState();
+    expect(budget.writes).toBeLessThanOrEqual(2);
+    expect(budget.remaining).toBe(0);
+    const listed = await env.ADMIN_KV.list({ prefix: 'vn:demo-heat:' });
+    expect(listed.keys.length).toBeLessThanOrEqual(2);
+    expect(listed.keys.length).toBeGreaterThan(0);
+  });
+
   it('con flush alto no escribe KV en cada envío', async () => {
     await configureRateLimitDo({ budget: 100, flushEvents: 16, flushMs: 60_000 });
     const before = (await env.ADMIN_KV.list({ prefix: 'vn:demo-heat:' })).keys.length;
