@@ -50,6 +50,7 @@ function makeEnv(extra = {}) {
     ALLOWED_ORIGIN: ORIGIN,
     VN_BOOKING_WEBHOOK_KEY: KEY,
     CALENDAR_BOOKING_URL: 'https://calendar.app.google/TestBookingUrl',
+    DEMO_HEAT_FLUSH_EVENTS: '1',
     ...extra,
   };
   if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {

@@ -21,6 +21,7 @@ export default defineConfig({
         },
         bindings: {
           RATE_LIMIT_TEST_RESET: '1',
+          DEMO_HEAT_FLUSH_EVENTS: '1',
           ALLOWED_ORIGIN:
             'https://vientonorte.io,https://www.vientonorte.io,https://vientonorte.github.io,https://ro.vientonorte.io',
           CONTACT_FROM: 'contacto@vientonorte.io',

@@ -81,7 +81,7 @@ Herramienta de agentes; el formulario del sitio usa `/api/contact`. Desde el Spr
 | `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s | Durable Object |
 | `/api/demo/heat` | `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s | memoria por instancia |
 
-El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`. El dato de calor se agrupa y se escribe en KV con un presupuesto diario de 100 (ver [`RATE-LIMIT.md`](RATE-LIMIT.md)). Si falta o falla el Durable Object, los formularios usan respaldo en memoria y la demo no persiste eventos.
+El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`. El dato de calor se agrupa en memoria del aislado y se escribe en KV con un presupuesto diario de 100 (ver [`RATE-LIMIT.md`](RATE-LIMIT.md)). Si falta, falla o vence el Durable Object, los formularios usan respaldo en memoria, el arranque admin pasa al contador KV y la demo no persiste eventos.
 
 `/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico` y `/api/demo/heat` comparten el tope de body de 16 KiB.
 

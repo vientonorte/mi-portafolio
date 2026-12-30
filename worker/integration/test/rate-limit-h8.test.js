@@ -145,7 +145,7 @@ describe('CMA 6 · presupuesto diario de escrituras KV de la demo', () => {
 
     const budget = await rateLimitStub().budgetState();
     expect(budget.writes).toBeLessThanOrEqual(2);
-    expect(budget.remaining).toBe(0);
+    expect(budget.writes).toBeGreaterThan(0);
     const listed = await env.ADMIN_KV.list({ prefix: 'vn:demo-heat:' });
     expect(listed.keys.length).toBeLessThanOrEqual(2);
     expect(listed.keys.length).toBeGreaterThan(0);
@@ -155,7 +155,16 @@ describe('CMA 6 · presupuesto diario de escrituras KV de la demo', () => {
     await configureRateLimitDo({ budget: 100, flushEvents: 16, flushMs: 60_000 });
     const before = (await env.ADMIN_KV.list({ prefix: 'vn:demo-heat:' })).keys.length;
     for (let i = 0; i < 3; i += 1) {
-      expect((await call('/api/demo/heat', { method: 'POST', headers: IP, body: HEAT })).status).toBe(202);
+      expect(
+        (
+          await call('/api/demo/heat', {
+            method: 'POST',
+            headers: IP,
+            body: HEAT,
+            envOverrides: { DEMO_HEAT_FLUSH_EVENTS: '16' },
+          })
+        ).status
+      ).toBe(202);
     }
     const mid = (await env.ADMIN_KV.list({ prefix: 'vn:demo-heat:' })).keys.length;
     expect(mid).toBe(before);

@@ -46,6 +46,7 @@ function makeEnv(extra = {}) {
     ADMIN_GITHUB_USER: 'vientonorte',
     VN_BOOKING_WEBHOOK_KEY: 'booking-fixture',
     VN_API_KEY: 'mcp-fixture',
+    DEMO_HEAT_FLUSH_EVENTS: '1',
     ...extra,
   };
   if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {

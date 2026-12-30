@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { vi } from 'vitest';
 import worker from '../../src/index.js';
+import { flushDemoHeatBuffer, resetRateLimitMemory } from '../../src/lib/antibot.js';
 
 export const ORIGIN = 'https://vientonorte.io';
 export const BASE = 'https://contact.vientonorte.io';
@@ -84,6 +85,7 @@ export async function readCollection(key) {
 export async function clearKv() {
   const { keys } = await env.ADMIN_KV.list();
   await Promise.all(keys.map((k) => env.ADMIN_KV.delete(k.name)));
+  resetRateLimitMemory();
   await resetRateLimitDo();
 }
 
@@ -98,6 +100,7 @@ export async function resetRateLimitDo() {
 }
 
 export async function flushDemoHeat() {
+  await flushDemoHeatBuffer(env);
   await rateLimitStub().flushAll();
 }
 

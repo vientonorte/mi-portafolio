@@ -40,6 +40,8 @@ function makeEnv(extra = {}) {
     LEADS_RATE_LIMIT: '1',
     BOOKING_RATE_LIMIT: '1',
     DIAGNOSTICO_RATE_LIMIT: '1',
+    DEMO_HEAT_FLUSH_EVENTS: '1',
+    RATE_LIMIT_DO_TIMEOUT_MS: '40',
     ...extra,
   };
   if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {
@@ -140,20 +142,19 @@ describe('CMA 3 y 4 · respaldo en memoria y registro sin PII', () => {
   });
 });
 
-describe('CMA 5 · arranque admin falla cerrado', () => {
-  it('sin Durable Object no crea sesión aunque el código sea válido', async () => {
+describe('CMA 5 · arranque admin usa KV si el objeto falla', () => {
+  it('si el Durable Object falta y ADMIN_KV responde, el código válido crea sesión', async () => {
     const env = makeEnv({ RATE_LIMIT_DO: undefined });
     const res = await handleBootstrap(
       post('/api/admin/auth/bootstrap', { code: 'codigo-fixture' }),
       env,
       CORS
     );
-    expect(res.status).toBe(503);
-    expect(res.headers.get('Set-Cookie')).toBeNull();
-    expect((await res.json()).ok).toBe(false);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Set-Cookie')).toContain('vn_admin_session');
   });
 
-  it('si el Durable Object falla no crea sesión', async () => {
+  it('si el Durable Object falla y ADMIN_KV responde, el código válido crea sesión', async () => {
     const env = makeEnv();
     attachRateLimitDo(env, { fail: true });
     const res = await handleBootstrap(
@@ -161,8 +162,105 @@ describe('CMA 5 · arranque admin falla cerrado', () => {
       env,
       CORS
     );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Set-Cookie')).toContain('vn_admin_session');
+  });
+
+  it('si el objeto y ADMIN_KV fallan, responde 503 y no crea sesión', async () => {
+    const env = makeEnv({ RATE_LIMIT_DO: undefined });
+    env.ADMIN_KV.get = vi.fn(async () => {
+      throw new Error('kv-down');
+    });
+    const res = await handleBootstrap(
+      post('/api/admin/auth/bootstrap', { code: 'codigo-fixture' }),
+      env,
+      CORS
+    );
     expect(res.status).toBe(503);
     expect(res.headers.get('Set-Cookie')).toBeNull();
+  });
+});
+
+describe('timeout del Durable Object', () => {
+  it('un increment colgado usa el respaldo en memoria y no deja PII en el log', async () => {
+    const env = makeEnv();
+    attachRateLimitDo(env, { hang: true });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await checkContactRateLimit(env, post('/api/contact', CONTACT))).limited).toBe(false);
+    const logged = warn.mock.calls.map((args) => JSON.stringify(args)).join('\n');
+    expect(logged).toMatch(/timeout/);
+    expect(logged).not.toMatch(/203\.0\.113\.40/);
+  });
+
+  it('un recordDemoHeat colgado no escribe KV', async () => {
+    const env = makeEnv();
+    attachRateLimitDo(env, { hang: true });
+    const res = await handleDemoHeatIngest(
+      post('/api/demo/heat', { pathId: 'diagnostic', events: [{ type: 'view' }] }),
+      env,
+      CORS
+    );
+    expect(res.status).toBe(202);
+    expect(env.ADMIN_KV.store.has('vn:demo-heat:diagnostic')).toBe(false);
+  });
+});
+
+describe('cuota · IP bloqueada y presupuesto de demo', () => {
+  it('una IP ya bloqueada no vuelve a llamar al Durable Object', async () => {
+    const env = makeEnv({ CONTACT_RATE_LIMIT: '1' });
+    const ns = env.RATE_LIMIT_DO;
+    expect((await checkContactRateLimit(env, post('/api/contact', CONTACT))).limited).toBe(false);
+    expect((await checkContactRateLimit(env, post('/api/contact', CONTACT))).limited).toBe(true);
+    const callsAfterBlock = ns.state.incrementCalls;
+    expect((await checkContactRateLimit(env, post('/api/contact', CONTACT))).limited).toBe(true);
+    expect(ns.state.incrementCalls).toBe(callsAfterBlock);
+  });
+
+  it('agrupa en memoria antes de llamar al objeto y deja de llamarlo si el presupuesto se agotó', async () => {
+    const env = makeEnv({ DEMO_HEAT_FLUSH_EVENTS: '4' });
+    const ns = env.RATE_LIMIT_DO;
+    ns.get().configureForTests({ budget: 1, flushEvents: 1 });
+    for (let i = 0; i < 3; i += 1) {
+      expect(
+        (
+          await handleDemoHeatIngest(
+            post('/api/demo/heat', { pathId: 'diagnostic', events: [{ type: 'view' }] }),
+            env,
+            CORS
+          )
+        ).status
+      ).toBe(202);
+    }
+    expect(ns.state.recordCalls).toBe(0);
+    expect(
+      (
+        await handleDemoHeatIngest(
+          post('/api/demo/heat', { pathId: 'diagnostic', events: [{ type: 'view' }] }),
+          env,
+          CORS
+        )
+      ).status
+    ).toBe(202);
+    expect(ns.state.recordCalls).toBe(1);
+    await handleDemoHeatIngest(
+      post('/api/demo/heat', {
+        pathId: 'prototype',
+        events: [{ type: 'view' }, { type: 'start' }, { type: 'end' }, { type: 'leave' }],
+      }),
+      env,
+      CORS
+    );
+    expect(ns.state.recordCalls).toBe(2);
+    const afterBudget = ns.state.recordCalls;
+    await handleDemoHeatIngest(
+      post('/api/demo/heat', {
+        pathId: 'process',
+        events: [{ type: 'view' }, { type: 'start' }, { type: 'end' }, { type: 'leave' }],
+      }),
+      env,
+      CORS
+    );
+    expect(ns.state.recordCalls).toBe(afterBudget);
   });
 });
 

@@ -11,8 +11,9 @@
  * por instancia: el primer envío legítimo pasa y, al superar el mismo límite,
  * responden 429. El fallo se registra sin PII.
  *
- * El acceso admin con código de arranque usa el mismo contador y, si el
- * almacenamiento falla, cierra: no crea sesión.
+ * El acceso admin con código de arranque usa el mismo contador. Si el objeto
+ * falla o vence, cuenta en ADMIN_KV (el mecanismo anterior). Solo responde
+ * 503 si ese segundo almacenamiento también falla.
  *
  * /api/demo/heat sigue con cupo por IP en memoria por instancia, acotado y
  * sin escribir KV. Las escrituras de datos de la demo pasan por el
@@ -52,6 +53,10 @@ export const DEFAULT_DEMO_HEAT_RATE_WINDOW_SEC = 600;
 export const DEMO_HEAT_MEMORY_MAX_KEYS = 2048;
 /** Tope de entradas del respaldo en memoria de formularios (por instancia). */
 export const FALLBACK_MEMORY_MAX_KEYS = 2048;
+/** Tope de IP ya bloqueadas recordadas en el aislado. */
+export const BLOCKED_MEMORY_MAX_KEYS = 2048;
+/** Timeout de las llamadas RPC al Durable Object. */
+export const RATE_LIMIT_DO_TIMEOUT_MS = 2000;
 
 export { rateLimitIdentity };
 
@@ -67,6 +72,9 @@ export function clientIp(request) {
 /** Contador en memoria: no usa ADMIN_KV ni RATE_LIMIT_KV. */
 const demoHeatMemory = new Map();
 const fallbackMemory = new Map();
+const blockedMemory = new Map();
+const demoHeatBuffer = new Map();
+let demoBudgetExhaustedDay = '';
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -119,6 +127,48 @@ function rateLimitStub(env) {
   return ns.get(ns.idFromName(RATE_LIMIT_DO_NAME));
 }
 
+function utcDay(nowMs) {
+  return new Date(nowMs).toISOString().slice(0, 10);
+}
+
+function doTimeoutMs(env) {
+  return intFromEnv(env && env.RATE_LIMIT_DO_TIMEOUT_MS, RATE_LIMIT_DO_TIMEOUT_MS);
+}
+
+async function withTimeout(promise, ms) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const err = new Error('timeout');
+          err.name = 'TimeoutError';
+          reject(err);
+        }, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function rememberBlocked(key, retryAfter, now) {
+  const nowSec = Math.floor(now / 1000);
+  pruneMap(blockedMemory, nowSec, BLOCKED_MEMORY_MAX_KEYS, { reserveSlot: true });
+  blockedMemory.set(key, { expiresAt: nowSec + Math.max(1, retryAfter || 1), count: 1 });
+}
+
+function blockedRetryAfter(key, now) {
+  const nowSec = Math.floor(now / 1000);
+  const entry = blockedMemory.get(key);
+  if (!entry || entry.expiresAt <= nowSec) {
+    if (entry) blockedMemory.delete(key);
+    return 0;
+  }
+  return Math.max(1, entry.expiresAt - nowSec);
+}
+
 async function identityKey(prefix, request) {
   const identity = rateLimitIdentity(trustedClientIp(request));
   return `${prefix}${await hashIp(identity)}`;
@@ -129,22 +179,52 @@ async function checkAtomicRateLimit(env, request, now, opts) {
   const limit = intFromEnv(limitRaw, defLimit);
   const windowSec = intFromEnv(windowRaw, defWindow, 60);
   const key = await identityKey(prefix, request);
+  const cachedRetry = blockedRetryAfter(key, now);
+  if (cachedRetry) return { limited: true, retryAfter: cachedRetry };
+
   const stub = rateLimitStub(env);
 
   if (!stub) {
     logStorageFailure(scope, 'missing');
-    if (failClosed) return { limited: true, unavailable: true, retryAfter: windowSec };
+    if (failClosed) return checkBootstrapKvFallback(env, request, now, windowSec);
     return memoryIncrement(fallbackMemory, key, limit, windowSec, now, FALLBACK_MEMORY_MAX_KEYS);
   }
 
   try {
-    const result = await stub.increment({ key, limit, windowSec, nowMs: now });
-    if (result && result.limited) return { limited: true, retryAfter: result.retryAfter };
+    const result = await withTimeout(
+      stub.increment({ key, limit, windowSec, nowMs: now }),
+      doTimeoutMs(env)
+    );
+    if (result && result.limited) {
+      rememberBlocked(key, result.retryAfter, now);
+      return { limited: true, retryAfter: result.retryAfter };
+    }
     return { limited: false, retryAfter: result?.retryAfter };
-  } catch {
-    logStorageFailure(scope, 'error');
-    if (failClosed) return { limited: true, unavailable: true, retryAfter: windowSec };
+  } catch (err) {
+    logStorageFailure(scope, err && err.name === 'TimeoutError' ? 'timeout' : 'error');
+    if (failClosed) return checkBootstrapKvFallback(env, request, now, windowSec);
     return memoryIncrement(fallbackMemory, key, limit, windowSec, now, FALLBACK_MEMORY_MAX_KEYS);
+  }
+}
+
+async function checkBootstrapKvFallback(env, request, now, windowSec) {
+  const kv = env && env.ADMIN_KV;
+  if (!kv) {
+    logStorageFailure('bootstrap', 'kv-missing');
+    return { limited: true, unavailable: true, retryAfter: windowSec };
+  }
+  const limit = intFromEnv(env.BOOTSTRAP_RATE_LIMIT, DEFAULT_BOOTSTRAP_RATE_LIMIT);
+  const window = intFromEnv(env.BOOTSTRAP_RATE_WINDOW_SEC, DEFAULT_BOOTSTRAP_RATE_WINDOW_SEC, 60);
+  try {
+    const identity = rateLimitIdentity(trustedClientIp(request));
+    const key = `bootstrap:rate:${await hashIp(identity)}`;
+    const hits = Number.parseInt((await kv.get(key)) || '0', 10) || 0;
+    if (hits >= limit) return { limited: true, retryAfter: window };
+    await kv.put(key, String(hits + 1), { expirationTtl: window });
+    return { limited: false, retryAfter: window };
+  } catch {
+    logStorageFailure('bootstrap', 'kv-error');
+    return { limited: true, unavailable: true, retryAfter: windowSec };
   }
 }
 
@@ -152,6 +232,9 @@ async function checkAtomicRateLimit(env, request, now, opts) {
 export function resetRateLimitMemory() {
   demoHeatMemory.clear();
   fallbackMemory.clear();
+  blockedMemory.clear();
+  demoHeatBuffer.clear();
+  demoBudgetExhaustedDay = '';
 }
 
 /** Solo tests: vacía el contador en memoria de demo/heat. */
@@ -250,8 +333,8 @@ export function checkDiagnosticoRateLimit(env, request, now = Date.now()) {
 }
 
 /**
- * Arranque admin: mismo contador atómico. Si el almacenamiento falta o falla,
- * no hay cupo de respaldo: el acceso cierra y no se crea sesión.
+ * Arranque admin: Durable Object y, si falla o vence, el contador KV anterior.
+ * 503 solo si también falla ADMIN_KV.
  */
 export function checkBootstrapRateLimit(env, request, now = Date.now()) {
   return checkAtomicRateLimit(env, request, now, {
@@ -296,17 +379,68 @@ export async function checkDemoHeatRateLimit(env, request, now = Date.now()) {
  * Si el objeto falta o falla, no escribe KV.
  */
 export async function persistDemoHeatEvents(env, pathId, events, now = Date.now()) {
+  const day = utcDay(now);
+  if (demoBudgetExhaustedDay === day) {
+    return { persisted: false, budgetExhausted: true };
+  }
+
+  const incoming = Array.isArray(events) ? events : [];
+  const current = demoHeatBuffer.get(pathId) || { events: [], firstAt: now };
+  current.events = current.events.concat(incoming).slice(-400);
+  demoHeatBuffer.set(pathId, current);
+
+  const flushEvents = intFromEnv(env && env.DEMO_HEAT_FLUSH_EVENTS, 16);
+  const flushMs = intFromEnv(env && env.DEMO_HEAT_FLUSH_MS, 30_000, 0);
+  const due = current.events.length >= flushEvents || now - current.firstAt >= flushMs;
+  if (!due) return { persisted: false, queued: current.events.length };
+
+  const batch = current.events;
+  demoHeatBuffer.delete(pathId);
+
   const stub = rateLimitStub(env);
   if (!stub) {
     logStorageFailure('demo-heat', 'missing');
     return { persisted: false };
   }
   try {
-    return await stub.recordDemoHeat({ pathId, events, nowMs: now });
-  } catch {
-    logStorageFailure('demo-heat', 'error');
+    const result = await withTimeout(
+      stub.recordDemoHeat({ pathId, events: batch, nowMs: now }),
+      doTimeoutMs(env)
+    );
+    if (result && result.budgetExhausted) demoBudgetExhaustedDay = day;
+    return result || { persisted: false };
+  } catch (err) {
+    logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
     return { persisted: false };
   }
+}
+
+/** Tests / alarma local: entrega al objeto lo que el aislado aún no envió. */
+export async function flushDemoHeatBuffer(env, now = Date.now()) {
+  const ids = [...demoHeatBuffer.keys()];
+  const results = [];
+  for (const pathId of ids) {
+    const current = demoHeatBuffer.get(pathId);
+    if (!current || !current.events.length) continue;
+    demoHeatBuffer.delete(pathId);
+    const stub = rateLimitStub(env);
+    if (!stub) {
+      results.push({ persisted: false });
+      continue;
+    }
+    try {
+      const result = await withTimeout(
+        stub.recordDemoHeat({ pathId, events: current.events, nowMs: now }),
+        doTimeoutMs(env)
+      );
+      if (result && result.budgetExhausted) demoBudgetExhaustedDay = utcDay(now);
+      results.push(result);
+    } catch (err) {
+      logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
+      results.push({ persisted: false });
+    }
+  }
+  return results;
 }
 
 /**

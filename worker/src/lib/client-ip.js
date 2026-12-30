@@ -108,16 +108,3 @@ export function trustedClientIp(request) {
   if (cf && cf.trim()) return cf.trim();
   return MISSING_CLIENT_IP;
 }
-
-/**
- * IP usada solo por el límite de pagos (fuera de esta tarjeta).
- * Conserva el comportamiento previo: CF-Connecting-IP, si no el primer
- * X-Forwarded-For, si no `unknown`.
- */
-export function payClientIp(request) {
-  const cf = request.headers.get('CF-Connecting-IP');
-  if (cf) return cf.trim();
-  const xff = request.headers.get('X-Forwarded-For');
-  if (xff) return xff.split(',')[0].trim();
-  return 'unknown';
-}

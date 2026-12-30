@@ -4,16 +4,18 @@
  */
 import { applyEvents, emptyBucket, heatKey } from '../lib/demo-heat.js';
 
-export function makeRateLimitDo({ fail = false } = {}) {
+export function makeRateLimitDo({ fail = false, hang = false } = {}) {
   const counters = new Map();
   const pending = new Map();
   let writes = 0;
   let budget = 100;
   let flushEvents = 1;
-  const state = { fail };
+  const state = { fail, hang, incrementCalls: 0, recordCalls: 0 };
 
   const api = {
     async increment({ key, limit, windowSec, nowMs }) {
+      state.incrementCalls += 1;
+      if (state.hang) return new Promise(() => {});
       if (state.fail) throw new Error('do-unavailable');
       const now = Number(nowMs) || Date.now();
       const window = Math.max(60, Number(windowSec) || 600);
@@ -28,6 +30,8 @@ export function makeRateLimitDo({ fail = false } = {}) {
       return { limited: false, retryAfter, count: count + 1 };
     },
     async recordDemoHeat({ pathId, events, nowMs }, kv) {
+      state.recordCalls += 1;
+      if (state.hang) return new Promise(() => {});
       if (state.fail) throw new Error('do-unavailable');
       if (writes >= budget) {
         pending.clear();

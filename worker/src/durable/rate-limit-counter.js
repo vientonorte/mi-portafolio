@@ -20,7 +20,8 @@ export { RATE_LIMIT_DO_NAME } from '../lib/rate-limit-do.js';
 export const DEFAULT_DEMO_HEAT_KV_WRITE_BUDGET = 100;
 export const DEFAULT_DEMO_HEAT_FLUSH_EVENTS = 16;
 export const DEFAULT_DEMO_HEAT_FLUSH_MS = 30_000;
-const COUNTER_MAX_ROWS = 20_000;
+const COUNTER_MAX_ROWS = 4096;
+const COUNTER_PRUNE_EVERY_SEC = 60;
 const PENDING_MAX_EVENTS = 400;
 
 function utcDay(nowMs) {
@@ -36,6 +37,8 @@ export class RateLimitCounter extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.testConfig = null;
+    this.lastPruneSec = 0;
+    this.flushingPaths = new Set();
     ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS counters (
@@ -76,7 +79,7 @@ export class RateLimitCounter extends DurableObject {
     const expiresAt = nowSec + window + 60;
     const safeKey = String(key || '').slice(0, 180);
 
-    this.ctx.storage.sql.exec('DELETE FROM counters WHERE expires_at <= ?', nowSec);
+    this.maybePruneCounters(nowSec);
 
     const rows = this.ctx.storage.sql
       .exec('SELECT count, window_idx FROM counters WHERE key = ?', safeKey)
@@ -97,6 +100,14 @@ export class RateLimitCounter extends DurableObject {
       expiresAt
     );
 
+    return { limited: false, retryAfter, count: count + 1 };
+  }
+
+  maybePruneCounters(nowSec) {
+    if (this.lastPruneSec && nowSec - this.lastPruneSec < COUNTER_PRUNE_EVERY_SEC) return;
+    this.lastPruneSec = nowSec;
+    // Sin índice en expires_at: el prune es cada 60 s y un índice encarecería cada escritura.
+    this.ctx.storage.sql.exec('DELETE FROM counters WHERE expires_at <= ?', nowSec);
     const size = this.ctx.storage.sql.exec('SELECT COUNT(*) AS n FROM counters').toArray()[0];
     if (size && Number(size.n) > COUNTER_MAX_ROWS) {
       this.ctx.storage.sql.exec(
@@ -106,8 +117,6 @@ export class RateLimitCounter extends DurableObject {
         Number(size.n) - COUNTER_MAX_ROWS
       );
     }
-
-    return { limited: false, retryAfter, count: count + 1 };
   }
 
   budgetState(nowMs = Date.now()) {
@@ -235,6 +244,9 @@ export class RateLimitCounter extends DurableObject {
 
   async flushPath(pathId, nowMs = Date.now()) {
     const now = Number(nowMs) || Date.now();
+    if (this.flushingPaths.has(pathId)) {
+      return { persisted: false, queued: 0, busy: true, ...this.budgetState(now) };
+    }
     const state = this.budgetState(now);
     if (state.remaining <= 0) {
       this.ctx.storage.sql.exec('DELETE FROM demo_pending');
@@ -268,6 +280,7 @@ export class RateLimitCounter extends DurableObject {
       return { persisted: false, queued: 0, budgetExhausted: true, ...this.budgetState(now) };
     }
     this.ctx.storage.sql.exec('DELETE FROM demo_pending WHERE path_id = ?', pathId);
+    this.flushingPaths.add(pathId);
 
     try {
       const raw = await this.env.ADMIN_KV.get(heatKey(pathId));
@@ -293,6 +306,8 @@ export class RateLimitCounter extends DurableObject {
       this.releaseWrite(now);
       this.requeueEvents(pathId, events, now);
       throw err;
+    } finally {
+      this.flushingPaths.delete(pathId);
     }
 
     return { persisted: true, queued: 0, ...this.budgetState(now) };
@@ -308,6 +323,10 @@ export class RateLimitCounter extends DurableObject {
   }
 
   async alarm() {
+    if (!this.env.ADMIN_KV) {
+      this.ctx.storage.sql.exec('DELETE FROM demo_pending');
+      return;
+    }
     await this.flushAll(Date.now());
     const left = this.ctx.storage.sql.exec('SELECT COUNT(*) AS n FROM demo_pending').toArray()[0];
     if (left && Number(left.n) > 0) {
@@ -317,6 +336,7 @@ export class RateLimitCounter extends DurableObject {
   }
 
   async scheduleFlush(flushMs) {
+    if (!this.env.ADMIN_KV) return;
     const current = await this.ctx.storage.getAlarm();
     if (current == null) {
       await this.ctx.storage.setAlarm(Date.now() + Math.max(flushMs, 1000));
@@ -329,6 +349,8 @@ export class RateLimitCounter extends DurableObject {
       throw new Error('reset disabled');
     }
     this.testConfig = null;
+    this.lastPruneSec = 0;
+    this.flushingPaths.clear();
     this.ctx.storage.sql.exec('DELETE FROM counters');
     this.ctx.storage.sql.exec('DELETE FROM demo_budget');
     this.ctx.storage.sql.exec('DELETE FROM demo_pending');

@@ -19,7 +19,11 @@ La IP de esos límites sale solo de `CF-Connecting-IP`. `X-Forwarded-For` no eli
 
 Si falta o falla el almacenamiento del límite, contacto, leads, booking y diagnóstico usan un respaldo en memoria por instancia: el primer envío legítimo pasa y, al superar el mismo umbral, responden `429`. El aviso de log es `{ scope, reason }` (`missing` o `error`), sin IP, nombre, correo, teléfono ni cuerpo.
 
-El arranque admin usa el mismo contador (8 intentos / 15 min). Si el almacenamiento falta o falla, responde `503` y no crea sesión.
+El arranque admin usa el mismo contador (8 intentos / 15 min). Si el Durable Object falta, falla o vence (~2 s), cuenta en `ADMIN_KV` con el mecanismo anterior (clave hasheada, sin IP en claro). Responde `503` y no crea sesión solo si ese segundo almacenamiento también falta o falla. Así una inundación de rutas públicas no deja sin acceso al único login.
+
+Las llamadas al objeto tienen timeout de 2 s (`RATE_LIMIT_DO_TIMEOUT_MS`). Un vencimiento sigue el mismo camino que un error: respaldo en memoria en formularios, KV en el arranque, y descarte sin persistir en la demo.
+
+Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC.
 
 `GET /api/pay/status` sigue con su KV `RATE_LIMIT_KV`. Esta tarjeta no cambia pagos, Fintoc, `CONTACT_INBOX` ni Turnstile. El puente autenticado de Calendar en booking sigue exento del cupo público.
 
@@ -46,7 +50,7 @@ Comando canónico (sin cambiar):
 cd worker && npm ci && npx --no-install wrangler deploy --keep-vars
 ```
 
-`--keep-vars` conserva vars y secrets del dashboard. La migración `v1-rate-limit-sqlite` (`new_sqlite_classes = ["RateLimitCounter"]`) va en el toml de producción y repetida en `[env.qa]`. Wrangler no hereda `durable_objects` ni `migrations` en el entorno qa. El worker de qa es otro script: su SQLite no comparte cupos ni presupuesto con producción.
+`--keep-vars` conserva vars y secrets del dashboard. La migración `v1-rate-limit-sqlite` (`new_sqlite_classes = ["RateLimitCounter"]`) va en el toml de producción y repetida en `[env.qa]`. Wrangler no hereda `durable_objects` en el entorno qa; `migrations` sí puede heredarse, y repetirla en qa es válido. El worker de qa es otro script: su SQLite no comparte cupos ni presupuesto con producción.
 
 No crear namespaces ni buckets en Cloudflare desde este cambio. No cambiar de plan.
 
