@@ -9,6 +9,7 @@ import {
   SERVER_LEAD_CHANNEL_CONTACT,
 } from './lib/ga4-mp.js';
 import { checkContactRateLimit, checkFillTime } from './lib/antibot.js';
+import { readJsonBody } from './lib/read-json-body.js';
 import { stripControl } from './lib/sanitize.js';
 
 const MAX_NAME = 120;
@@ -120,12 +121,11 @@ export async function handleContact(request, env, cors, ctx) {
     );
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) {
+    return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
+  const body = parsed.body;
 
   const {
     name,
@@ -141,7 +141,7 @@ export async function handleContact(request, env, cors, ctx) {
     utm_campaign,
     landing_path,
     formStartedAt,
-  } = body || {};
+  } = body && typeof body === 'object' ? body : {};
   // H2 · honeypot: se descarta en silencio con la MISMA forma que un envío
   // real (sin correo, sin KV de leads, sin GA4) para no darle pistas al bot.
   if (_gotcha) {

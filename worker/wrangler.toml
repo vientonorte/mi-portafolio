@@ -23,6 +23,15 @@ CONTACT_MIN_FILL_MS = "3000"
 # Además exige Origin dentro de ALLOWED_ORIGIN (lista exacta; sin Origin → 403).
 LEADS_RATE_LIMIT = "5"
 LEADS_RATE_WINDOW_SEC = "600"
+# rrLIDpQf · escrituras públicas: límite por IP y tope de body 16 KiB.
+# Booking y diagnóstico: 5 / 10 min en KV. Demo/heat: 400 / 10 min en memoria
+# por instancia (sin escritura KV; una sesión normal dispara cientos de POST).
+BOOKING_RATE_LIMIT = "5"
+BOOKING_RATE_WINDOW_SEC = "600"
+DIAGNOSTICO_RATE_LIMIT = "5"
+DIAGNOSTICO_RATE_WINDOW_SEC = "600"
+DEMO_HEAT_RATE_LIMIT = "400"
+DEMO_HEAT_RATE_WINDOW_SEC = "600"
 # CONTACT_INBOX: secret (npx --no-install wrangler secret put CONTACT_INBOX), no va en git.
 # El valor tiene que coincidir con allowed_destination_addresses del binding EMAIL.
 ADMIN_GITHUB_USER = "vientonorte"
@@ -105,6 +114,14 @@ CONTACT_FROM_NAME = "Viento Norte"
 CONTACT_RATE_LIMIT = "5"
 CONTACT_RATE_WINDOW_SEC = "600"
 CONTACT_MIN_FILL_MS = "3000"
+LEADS_RATE_LIMIT = "5"
+LEADS_RATE_WINDOW_SEC = "600"
+BOOKING_RATE_LIMIT = "5"
+BOOKING_RATE_WINDOW_SEC = "600"
+DIAGNOSTICO_RATE_LIMIT = "5"
+DIAGNOSTICO_RATE_WINDOW_SEC = "600"
+DEMO_HEAT_RATE_LIMIT = "400"
+DEMO_HEAT_RATE_WINDOW_SEC = "600"
 ADMIN_GITHUB_USER = "vientonorte"
 STATIC_IMAGE_BASE = "https://vientonorte.io/mi-portafolio"
 WEBAUTHN_RP_ID = "vientonorte.io"

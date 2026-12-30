@@ -15,6 +15,13 @@
  * (`rl:leads:…`, LEADS_RATE_LIMIT / LEADS_RATE_WINDOW_SEC, default 5 por 10 min
  * por IP): no comparte cupo con /api/contact.
  *
+ * rrLIDpQf · POST /api/booking y /api/diagnostico usan el mismo esquema KV,
+ * cada uno con prefijo y variables propias: 5 por 10 min (igual que contacto).
+ * POST /api/demo/heat no escribe en KV: una sesión normal dispara cientos de
+ * POST y el cupo vive en memoria por instancia, con tamaño acotado.
+ * Umbral propio: 400 por 10 min, porque el cliente agrupa eventos y envía
+ * del orden de un POST cada 1,8 s durante una sesión de varios minutos.
+ *
  * Tiempo mínimo de llenado: el frontend manda `formStartedAt` (epoch ms del
  * montaje del formulario). Se rechaza si falta, no es número, viene del
  * futuro, tiene más de 24 h o pasaron menos de CONTACT_MIN_FILL_MS (default
@@ -31,6 +38,19 @@ export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
 export const PAY_STATUS_RATE_LIMIT_PREFIX = 'rl:paystatus:';
 export const DEFAULT_PAY_STATUS_RATE_LIMIT = 30;
 export const DEFAULT_PAY_STATUS_RATE_WINDOW_SEC = 600;
+export const BOOKING_RATE_LIMIT_PREFIX = 'rl:booking:';
+export const DEFAULT_BOOKING_RATE_LIMIT = 5;
+export const DEFAULT_BOOKING_RATE_WINDOW_SEC = 600;
+export const DIAGNOSTICO_RATE_LIMIT_PREFIX = 'rl:diagnostico:';
+export const DEFAULT_DIAGNOSTICO_RATE_LIMIT = 5;
+export const DEFAULT_DIAGNOSTICO_RATE_WINDOW_SEC = 600;
+export const DEFAULT_DEMO_HEAT_RATE_LIMIT = 400;
+export const DEFAULT_DEMO_HEAT_RATE_WINDOW_SEC = 600;
+/** Tope de entradas del contador en memoria de demo/heat (por instancia). */
+export const DEMO_HEAT_MEMORY_MAX_KEYS = 2048;
+
+/** Contador en memoria: no usa ADMIN_KV ni RATE_LIMIT_KV. */
+const demoHeatMemory = new Map();
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -114,6 +134,70 @@ export function checkPayStatusRateLimit(env, request, now = Date.now()) {
     defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
     defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
   });
+}
+
+/** rrLIDpQf · límite por IP para POST /api/booking público (sin puente autenticado). */
+export function checkBookingRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: BOOKING_RATE_LIMIT_PREFIX,
+    limitRaw: env.BOOKING_RATE_LIMIT,
+    windowRaw: env.BOOKING_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_BOOKING_RATE_LIMIT,
+    defWindow: DEFAULT_BOOKING_RATE_WINDOW_SEC,
+  });
+}
+
+/** rrLIDpQf · límite por IP para POST /api/diagnostico. */
+export function checkDiagnosticoRateLimit(env, request, now = Date.now()) {
+  return checkRateLimit(env, request, now, {
+    prefix: DIAGNOSTICO_RATE_LIMIT_PREFIX,
+    limitRaw: env.DIAGNOSTICO_RATE_LIMIT,
+    windowRaw: env.DIAGNOSTICO_RATE_WINDOW_SEC,
+    defLimit: DEFAULT_DIAGNOSTICO_RATE_LIMIT,
+    defWindow: DEFAULT_DIAGNOSTICO_RATE_WINDOW_SEC,
+  });
+}
+
+function pruneDemoHeatMemory(nowSec, { reserveSlot = false } = {}) {
+  for (const [key, entry] of demoHeatMemory) {
+    if (entry.expiresAt <= nowSec) demoHeatMemory.delete(key);
+  }
+  const cap = reserveSlot ? DEMO_HEAT_MEMORY_MAX_KEYS - 1 : DEMO_HEAT_MEMORY_MAX_KEYS;
+  while (demoHeatMemory.size > cap) {
+    const oldest = demoHeatMemory.keys().next().value;
+    demoHeatMemory.delete(oldest);
+  }
+}
+
+/** Solo tests: vacía el contador en memoria de demo/heat. */
+export function resetDemoHeatRateLimitMemory() {
+  demoHeatMemory.clear();
+}
+
+/**
+ * rrLIDpQf · límite por IP para POST /api/demo/heat.
+ * Umbral propio (default 400 / 10 min) para no cortar una sesión normal.
+ * Contador en memoria por instancia, acotado: no escribe en KV.
+ */
+export async function checkDemoHeatRateLimit(env, request, now = Date.now()) {
+  const limit = intFromEnv(env.DEMO_HEAT_RATE_LIMIT, DEFAULT_DEMO_HEAT_RATE_LIMIT);
+  const windowSec = intFromEnv(env.DEMO_HEAT_RATE_WINDOW_SEC, DEFAULT_DEMO_HEAT_RATE_WINDOW_SEC, 60);
+  const nowSec = Math.floor(now / 1000);
+  const windowIdx = Math.floor(nowSec / windowSec);
+  const retryAfter = Math.max(1, windowSec - (nowSec % windowSec));
+  const key = `${await hashIp(clientIp(request))}:${windowIdx}`;
+
+  pruneDemoHeatMemory(nowSec);
+  const current = demoHeatMemory.get(key);
+  const count = current && current.expiresAt > nowSec ? current.count : 0;
+  if (count >= limit) return { limited: true, retryAfter };
+
+  if (!current) pruneDemoHeatMemory(nowSec, { reserveSlot: true });
+  demoHeatMemory.set(key, {
+    count: count + 1,
+    expiresAt: nowSec + windowSec + 60,
+  });
+  return { limited: false };
 }
 
 /**
