@@ -398,6 +398,7 @@ async function sendDemoHeatBatch(env, pathId, events, now) {
       doTimeoutMs(env)
     );
     if (result && result.budgetExhausted) demoBudgetExhaustedDay = day;
+    if (result && result.writeFailed) logStorageFailure('demo-heat', 'error');
     return result || { persisted: false };
   } catch (err) {
     logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');

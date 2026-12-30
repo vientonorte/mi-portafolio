@@ -13,7 +13,7 @@ La IP de esos límites sale solo de `CF-Connecting-IP`. `X-Forwarded-For` no eli
 `/api/demo/heat` mantiene el cupo por IP en memoria de cada instancia, con tamaño acotado, sin escribir KV. Los datos de calor sí van a `ADMIN_KV`, pero el mismo Durable Object:
 
 - agrupa eventos (por defecto 16 eventos o 30 s) para no escribir en cada POST;
-- reserva cada escritura del presupuesto diario **antes** de esperar a KV, y solo entonces persiste; si KV falla, libera la reserva y reencola los eventos;
+- reserva cada escritura del presupuesto diario **antes** de esperar a KV, y solo entonces persiste; si KV falla, libera la reserva, reencola los eventos y programa un reintento;
 - aplica un presupuesto diario global de **100 escrituras** (KV gratuito: 1000 escrituras/día; quedan ~900 para leads y login);
 - si el objeto falta o falla, la demo responde igual y **no** escribe KV.
 
@@ -23,7 +23,7 @@ El arranque admin usa el mismo contador (8 intentos / 15 min). Si el Durable Obj
 
 Las llamadas al objeto tienen timeout de 2 s (`RATE_LIMIT_DO_TIMEOUT_MS`). Un vencimiento sigue el mismo camino que un error: respaldo en memoria en formularios, KV en el arranque, y descarte sin persistir en la demo.
 
-Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC. Si el lote no llega al umbral, un único `waitUntil` por ruta envía lo acumulado a los ~10 s, para no perder sesiones cortas ni el final de cada sesión.
+Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota de verdad (escrituras ya confirmadas), deja de llamarlo el resto de ese día UTC. Una reserva en vuelo no cuenta como presupuesto agotado: la cola se conserva y se reintenta. Si un volcado de la misma ruta ya está esperando KV, los eventos nuevos quedan en cola y el volcado en curso los persiste al terminar, o una alarma los reintenta. Si el lote no llega al umbral, un único `waitUntil` por ruta envía lo acumulado a los ~10 s, para no perder sesiones cortas ni el final de cada sesión.
 
 `GET /api/pay/status` sigue con su KV `RATE_LIMIT_KV`. Esta tarjeta no cambia pagos, Fintoc, `CONTACT_INBOX` ni Turnstile. El puente autenticado de Calendar en booking sigue exento del cupo público.
 
