@@ -3,6 +3,7 @@ User-agent: *
 Allow: /
 
 Sitemap: https://vientonorte.io/sitemap.xml
+Sitemap: https://vientonorte.io/aruma/sitemap.xml
 
 # Superficies no indexables. Sin líneas /#/: el fragmento no llega al servidor (sin efecto).
 Disallow: /admin
