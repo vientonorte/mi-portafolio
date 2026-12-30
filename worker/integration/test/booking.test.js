@@ -62,8 +62,17 @@ describe('POST /api/booking · webhook Apps Script (mock)', () => {
     await call('/api/booking', opts);
     const res = await call('/api/booking', opts);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, deduped: true });
+    const dup = await res.json();
+    expect(dup).toMatchObject({ ok: true, deduped: true });
+    expect(dup.booking).toEqual({
+      id: dup.booking.id,
+      status: dup.booking.status,
+      calendarUrl: dup.booking.calendarUrl,
+    });
+    expect(dup.booking).not.toHaveProperty('email');
+    expect(dup.booking).not.toHaveProperty('name');
     expect(await readCollection('vn:bookings')).toHaveLength(1);
+    expect((await readCollection('vn:bookings'))[0].email).toBe('ana@empresa.cl');
   });
 
   it('clave incorrecta → 401 sin KV ni correo', async () => {

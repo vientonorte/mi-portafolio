@@ -23,7 +23,9 @@ El arranque admin usa el mismo contador (8 intentos / 15 min). Si el Durable Obj
 
 Las llamadas al objeto tienen timeout de 2 s (`RATE_LIMIT_DO_TIMEOUT_MS`). Un vencimiento sigue el mismo camino que un error: respaldo en memoria en formularios, KV en el arranque, y descarte sin persistir en la demo.
 
-Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC. Si el lote no llega al umbral, un único `waitUntil` por ruta envía lo acumulado a los ~10 s, para no perder sesiones cortas ni el final de cada sesión.
+Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 5 min, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC. Si el lote no llega al umbral, un único `waitUntil` por ruta envía lo acumulado a los ~10 s, para no perder sesiones cortas ni el final de cada sesión.
+
+Si un volcado de la demo encuentra otro volcado en curso de la misma ruta, deja los eventos en cola y programa el envío. Si KV falla, reencola y reintenta como máximo 3 veces, respetando el presupuesto diario; al agotar los reintentos espera tráfico nuevo.
 
 `GET /api/pay/status` sigue con su KV `RATE_LIMIT_KV`. Esta tarjeta no cambia pagos, Fintoc, `CONTACT_INBOX` ni Turnstile. El puente autenticado de Calendar en booking sigue exento del cupo público.
 
@@ -58,7 +60,8 @@ Implicancias:
 
 - El primer deploy aplica la migración y crea el namespace SQLite. Las migraciones de Durable Objects no se despliegan de forma gradual.
 - Tras esa migración, deploys posteriores deben seguir declarando el tag `v1-rate-limit-sqlite`.
-- Las claves KV viejas `rl:*` y `bootstrap:rate:*` dejan de escribirse; las que queden caducan solas.
+- Las claves KV viejas `rl:*` de formularios dejan de escribirse en el camino principal; las que queden caducan solas.
+- Las claves `bootstrap:rate:*` siguen usándose como respaldo del login con código de arranque cuando el Durable Object falta, falla o vence. Solo si también falla `ADMIN_KV` se responde 503 y no se crea sesión.
 - `RATE_LIMIT_KV` de pagos no se toca.
 
 ## Rollback

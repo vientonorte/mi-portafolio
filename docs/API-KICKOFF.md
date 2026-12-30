@@ -70,6 +70,10 @@ Content-Type: application/json
 X-VN-API-KEY: <secret>   # solo tools de escritura
 ```
 
+- Body máximo: 32 KiB. Por encima → `413` sin ejecutar tools.
+- Batch máximo: 10 llamadas. Por encima → `400` sin ejecutar ninguna.
+- La clave se compara en tiempo constante.
+
 Tools:
 
 - `list_services` · `get_cases` · `get_company_info` · `list_skills` · `get_skill` (públicas)

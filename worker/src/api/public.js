@@ -1,5 +1,6 @@
 import { json, strictAllowedOrigin } from '../lib/cors.js';
 import { stripControl } from '../lib/sanitize.js';
+import { timingSafeStringEqual } from '../lib/timing-safe.js';
 import {
   checkBookingRateLimit,
   checkDiagnosticoRateLimit,
@@ -82,25 +83,6 @@ function calendarUrl(env) {
 }
 
 /**
- * Comparación en tiempo constante para evitar timing attacks al validar el
- * secreto del puente Calendar → Worker.
- */
-function timingSafeStringEqual(a, b) {
-  const bufA = new TextEncoder().encode(a);
-  const bufB = new TextEncoder().encode(b);
-  // Longitud distinta: igual recorremos el máximo largo para no filtrar
-  // la longitud real por timing, y forzamos resultado falso al final.
-  const maxLength = Math.max(bufA.length, bufB.length, 1);
-  let diff = bufA.length === bufB.length ? 0 : 1;
-  for (let i = 0; i < maxLength; i += 1) {
-    const byteA = i < bufA.length ? bufA[i] : 0;
-    const byteB = i < bufB.length ? bufB[i] : 0;
-    diff |= byteA ^ byteB;
-  }
-  return diff === 0;
-}
-
-/**
  * `eventId` solo lo envía el puente Calendar → Worker (Apps Script) cuando el
  * evento ya está confirmado en Google Calendar — a diferencia del registro de
  * click desde el front (sin `eventId`, ver `recordBookingIntent`).
@@ -108,6 +90,10 @@ function timingSafeStringEqual(a, b) {
  * H1: es la única forma que tiene el Worker de verificar que el booking es
  * real, así que falla CERRADO: sin VN_BOOKING_WEBHOOK_KEY configurado se
  * rechaza todo request con `eventId` (y por lo tanto no sale confirmación).
+ *
+ * El aviso de clave ausente solo sale si el request intenta usar el puente
+ * (cabecera `X-VN-BOOKING-KEY` o, más abajo, un `eventId`). Un booking
+ * público normal no genera ese log.
  */
 export function isTrustedBookingWebhook(request, env) {
   const expected = env.VN_BOOKING_WEBHOOK_KEY;
@@ -123,14 +109,19 @@ export function isTrustedBookingWebhook(request, env) {
 
 /**
  * Reconoce el puente por la clave de cabecera, antes de leer el body.
- * Sin clave configurada o sin cabecera no hay atajo: aplica el límite público.
+ * Sin clave configurada o sin cabecera no hay atajo: aplica Origin estricto
+ * y el límite público. No registra el aviso de clave ausente.
  */
-function hasTrustedBookingWebhookKey(request, env) {
+export function hasTrustedBookingWebhookKey(request, env) {
   const expected = env.VN_BOOKING_WEBHOOK_KEY;
   if (!expected) return false;
   const header = request.headers.get('X-VN-BOOKING-KEY') || '';
   if (!header) return false;
   return timingSafeStringEqual(header, expected);
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function tooManyRequests(rate, cors) {
@@ -281,8 +272,11 @@ export async function handleCreateLead(request, env, cors, { persistOnly = false
     return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
   const body = parsed.body;
+  if (!isPlainObject(body)) {
+    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  }
 
-  if (body?._gotcha) return json({ ok: true }, 200, cors);
+  if (body._gotcha) return json({ ok: true }, 200, cors);
 
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_NAME) : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -337,6 +331,9 @@ export async function handleCreateBooking(request, env, cors, ctx) {
     return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
   const body = parsed.body;
+  if (!isPlainObject(body)) {
+    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  }
 
   const nameRaw =
     typeof body.name === 'string' ? stripControl(body.name).slice(0, MAX_NAME) : '';
@@ -398,7 +395,22 @@ export async function handleCreateBooking(request, env, cors, ctx) {
           package_id: mpPackageId(packageId),
         },
       });
-      return json({ ok: true, booking: updated, deduped: true }, 200, cors);
+      // El puente de Calendar (Apps Script) no lee el body: solo hace POST.
+      // La respuesta pública del duplicado queda alineada con el alta: id,
+      // status y calendarUrl. El registro guardado sí conserva el merge.
+      return json(
+        {
+          ok: true,
+          booking: {
+            id: updated.id,
+            status: updated.status,
+            calendarUrl: updated.calendarUrl,
+          },
+          deduped: true,
+        },
+        200,
+        cors
+      );
     }
   }
 
@@ -518,6 +530,9 @@ export async function handleCreateDiagnostico(request, env, cors) {
     return json({ ok: false, error: parsed.error }, parsed.status, cors);
   }
   const body = parsed.body;
+  if (!isPlainObject(body)) {
+    return json({ ok: false, error: 'JSON inválido' }, 400, cors);
+  }
 
   const name = typeof body.name === 'string' ? body.name.trim().slice(0, MAX_NAME) : '';
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';

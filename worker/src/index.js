@@ -24,7 +24,7 @@ import {
   handleCreateBooking,
   handleCreateDiagnostico,
   handleCreateLead,
-  isTrustedBookingWebhook,
+  hasTrustedBookingWebhookKey,
   handleGetCases,
   handleGetCompany,
   handleGetServices,
@@ -144,11 +144,13 @@ export default {
     }
 
     // Escrituras del navegador: Origin obligatorio y de la lista. El puente de
-    // Calendar autenticado queda exento; sin clave válida no hay exención.
+    // Calendar autenticado queda exento solo con clave válida en cabecera.
+    // Sin cabecera no se consulta isTrustedBookingWebhook: un booking público
+    // no genera el aviso de clave ausente. Sin clave válida no hay exención.
     const bookingBridge =
       path === '/api/booking' &&
       request.method === 'POST' &&
-      isTrustedBookingWebhook(request, env);
+      hasTrustedBookingWebhookKey(request, env);
     const browserWrite =
       (path === '/api/contact' && request.method === 'POST') ||
       (path === '/api/leads' && request.method === 'POST') ||
