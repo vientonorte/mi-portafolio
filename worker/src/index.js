@@ -41,6 +41,8 @@ import { handleMcp } from './mcp/server.js';
 import { handleShare } from './api/share.js';
 import { handleDemoHeatIngest, handleDemoHeatRead } from './api/demo-heat.js';
 
+export { RateLimitCounter } from './durable/rate-limit-counter.js';
+
 // QR FRUTA retirado. No cuenta, no lee ni escribe KV, no reenvía la query (claves).
 const QR_REDIRECT = 'https://vientonorte.io/contacto/';
 const ROOT_REDIRECT = 'https://vientonorte.io/';
