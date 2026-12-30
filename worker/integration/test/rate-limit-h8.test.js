@@ -161,7 +161,7 @@ describe('CMA 6 · presupuesto diario de escrituras KV de la demo', () => {
             method: 'POST',
             headers: IP,
             body: HEAT,
-            envOverrides: { DEMO_HEAT_FLUSH_EVENTS: '16' },
+            envOverrides: { DEMO_HEAT_FLUSH_EVENTS: '16', DEMO_HEAT_DEFER_MS: '0' },
           })
         ).status
       ).toBe(202);

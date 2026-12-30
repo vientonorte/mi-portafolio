@@ -74,7 +74,10 @@ const demoHeatMemory = new Map();
 const fallbackMemory = new Map();
 const blockedMemory = new Map();
 const demoHeatBuffer = new Map();
+const demoHeatDeferred = new Set();
 let demoBudgetExhaustedDay = '';
+/** Espera del envío diferido de la demo. waitUntil admite hasta 30 s. */
+export const DEMO_HEAT_DEFER_MS = 10_000;
 export const DEFAULT_CONTACT_MIN_FILL_MS = 3000;
 export const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 const FUTURE_SKEW_MS = 5000;
@@ -234,6 +237,7 @@ export function resetRateLimitMemory() {
   fallbackMemory.clear();
   blockedMemory.clear();
   demoHeatBuffer.clear();
+  demoHeatDeferred.clear();
   demoBudgetExhaustedDay = '';
 }
 
@@ -378,7 +382,53 @@ export async function checkDemoHeatRateLimit(env, request, now = Date.now()) {
  * Persiste eventos de la demo vía el Durable Object (presupuesto + lote).
  * Si el objeto falta o falla, no escribe KV.
  */
-export async function persistDemoHeatEvents(env, pathId, events, now = Date.now()) {
+async function sendDemoHeatBatch(env, pathId, events, now) {
+  const day = utcDay(now);
+  if (demoBudgetExhaustedDay === day) {
+    return { persisted: false, budgetExhausted: true };
+  }
+  const stub = rateLimitStub(env);
+  if (!stub) {
+    logStorageFailure('demo-heat', 'missing');
+    return { persisted: false };
+  }
+  try {
+    const result = await withTimeout(
+      stub.recordDemoHeat({ pathId, events, nowMs: now }),
+      doTimeoutMs(env)
+    );
+    if (result && result.budgetExhausted) demoBudgetExhaustedDay = day;
+    return result || { persisted: false };
+  } catch (err) {
+    logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
+    return { persisted: false };
+  }
+}
+
+function takeDemoHeatBatch(pathId) {
+  const current = demoHeatBuffer.get(pathId);
+  if (!current || !current.events.length) return null;
+  demoHeatBuffer.delete(pathId);
+  demoHeatDeferred.delete(pathId);
+  return current.events;
+}
+
+function scheduleDemoHeatFlush(env, pathId, ctx) {
+  if (!ctx || typeof ctx.waitUntil !== 'function') return;
+  if (demoHeatDeferred.has(pathId)) return;
+  demoHeatDeferred.add(pathId);
+  const delay = intFromEnv(env && env.DEMO_HEAT_DEFER_MS, DEMO_HEAT_DEFER_MS, 0);
+  ctx.waitUntil(
+    (async () => {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      const batch = takeDemoHeatBatch(pathId);
+      if (!batch) return;
+      await sendDemoHeatBatch(env, pathId, batch, Date.now());
+    })()
+  );
+}
+
+export async function persistDemoHeatEvents(env, pathId, events, now = Date.now(), ctx) {
   const day = utcDay(now);
   if (demoBudgetExhaustedDay === day) {
     return { persisted: false, budgetExhausted: true };
@@ -392,27 +442,14 @@ export async function persistDemoHeatEvents(env, pathId, events, now = Date.now(
   const flushEvents = intFromEnv(env && env.DEMO_HEAT_FLUSH_EVENTS, 16);
   const flushMs = intFromEnv(env && env.DEMO_HEAT_FLUSH_MS, 30_000, 0);
   const due = current.events.length >= flushEvents || now - current.firstAt >= flushMs;
-  if (!due) return { persisted: false, queued: current.events.length };
-
-  const batch = current.events;
-  demoHeatBuffer.delete(pathId);
-
-  const stub = rateLimitStub(env);
-  if (!stub) {
-    logStorageFailure('demo-heat', 'missing');
-    return { persisted: false };
+  if (!due) {
+    scheduleDemoHeatFlush(env, pathId, ctx);
+    return { persisted: false, queued: current.events.length };
   }
-  try {
-    const result = await withTimeout(
-      stub.recordDemoHeat({ pathId, events: batch, nowMs: now }),
-      doTimeoutMs(env)
-    );
-    if (result && result.budgetExhausted) demoBudgetExhaustedDay = day;
-    return result || { persisted: false };
-  } catch (err) {
-    logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
-    return { persisted: false };
-  }
+
+  const batch = takeDemoHeatBatch(pathId);
+  if (!batch) return { persisted: false };
+  return sendDemoHeatBatch(env, pathId, batch, now);
 }
 
 /** Tests / alarma local: entrega al objeto lo que el aislado aún no envió. */
@@ -420,25 +457,9 @@ export async function flushDemoHeatBuffer(env, now = Date.now()) {
   const ids = [...demoHeatBuffer.keys()];
   const results = [];
   for (const pathId of ids) {
-    const current = demoHeatBuffer.get(pathId);
-    if (!current || !current.events.length) continue;
-    demoHeatBuffer.delete(pathId);
-    const stub = rateLimitStub(env);
-    if (!stub) {
-      results.push({ persisted: false });
-      continue;
-    }
-    try {
-      const result = await withTimeout(
-        stub.recordDemoHeat({ pathId, events: current.events, nowMs: now }),
-        doTimeoutMs(env)
-      );
-      if (result && result.budgetExhausted) demoBudgetExhaustedDay = utcDay(now);
-      results.push(result);
-    } catch (err) {
-      logStorageFailure('demo-heat', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
-      results.push({ persisted: false });
-    }
+    const batch = takeDemoHeatBatch(pathId);
+    if (!batch) continue;
+    results.push(await sendDemoHeatBatch(env, pathId, batch, now));
   }
   return results;
 }

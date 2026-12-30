@@ -23,7 +23,7 @@ El arranque admin usa el mismo contador (8 intentos / 15 min). Si el Durable Obj
 
 Las llamadas al objeto tienen timeout de 2 s (`RATE_LIMIT_DO_TIMEOUT_MS`). Un vencimiento sigue el mismo camino que un error: respaldo en memoria en formularios, KV en el arranque, y descarte sin persistir en la demo.
 
-Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC.
+Para cuidar la cuota del plan gratuito, `increment()` no recorre la tabla en cada petición: limpia y recorta filas como máximo cada 60 s, con tope de 4096 filas. No hay índice en `expires_at` porque el prune es espaciado y el índice encarecería cada escritura. El aislado recuerda, con tamaño acotado, las IP ya bloqueadas para no volver a llamar al objeto. La demo agrupa eventos en memoria del aislado antes de llamar al objeto y, si el presupuesto diario se agota, deja de llamarlo el resto de ese día UTC. Si el lote no llega al umbral, un único `waitUntil` por ruta envía lo acumulado a los ~10 s, para no perder sesiones cortas ni el final de cada sesión.
 
 `GET /api/pay/status` sigue con su KV `RATE_LIMIT_KV`. Esta tarjeta no cambia pagos, Fintoc, `CONTACT_INBOX` ni Turnstile. El puente autenticado de Calendar en booking sigue exento del cupo público.
 

@@ -31,7 +31,7 @@ async function readBucket(env, pathId) {
   }
 }
 
-export async function handleDemoHeatIngest(request, env, cors) {
+export async function handleDemoHeatIngest(request, env, cors, ctx) {
   const rate = await checkDemoHeatRateLimit(env, request);
   if (rate.limited) {
     return json(
@@ -60,7 +60,7 @@ export async function handleDemoHeatIngest(request, env, cors) {
 
   // El Durable Object agrupa eventos y respeta el presupuesto diario de KV.
   // Si el objeto falta o falla, la demo no escribe KV (leads y login no se tocan).
-  await persistDemoHeatEvents(env, pathId, events);
+  await persistDemoHeatEvents(env, pathId, events, Date.now(), ctx);
   return json({ ok: true, accepted: events.length }, 202, cors);
 }
 

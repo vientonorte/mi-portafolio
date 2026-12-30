@@ -196,7 +196,7 @@ export default {
       return handleCreateDiagnostico(request, env, cors);
     }
     if (path === '/api/demo/heat' && request.method === 'POST') {
-      return handleDemoHeatIngest(request, env, cors);
+      return handleDemoHeatIngest(request, env, cors, ctx);
     }
 
     // ── Cobro Fintoc (modo prueba) ──

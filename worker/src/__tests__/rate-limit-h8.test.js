@@ -166,6 +166,24 @@ describe('CMA 5 · arranque admin usa KV si el objeto falla', () => {
     expect(res.headers.get('Set-Cookie')).toContain('vn_admin_session');
   });
 
+  it('un bloqueo del contador principal no consulta KV', async () => {
+    const env = makeEnv({ BOOTSTRAP_RATE_LIMIT: '1' });
+    expect(
+      (await handleBootstrap(post('/api/admin/auth/bootstrap', { code: 'codigo-fixture' }), env, CORS)).status
+    ).toBe(200);
+    env.ADMIN_KV.get.mockClear();
+    env.ADMIN_KV.put.mockClear();
+    const res = await handleBootstrap(
+      post('/api/admin/auth/bootstrap', { code: 'codigo-fixture' }),
+      env,
+      CORS
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Set-Cookie')).toBeNull();
+    expect(env.ADMIN_KV.get).not.toHaveBeenCalled();
+    expect(env.ADMIN_KV.put).not.toHaveBeenCalled();
+  });
+
   it('si el objeto y ADMIN_KV fallan, responde 503 y no crea sesión', async () => {
     const env = makeEnv({ RATE_LIMIT_DO: undefined });
     env.ADMIN_KV.get = vi.fn(async () => {
@@ -261,6 +279,23 @@ describe('cuota · IP bloqueada y presupuesto de demo', () => {
       CORS
     );
     expect(ns.state.recordCalls).toBe(afterBudget);
+  });
+
+  it('un lote bajo el umbral llega al objeto sin otro evento', async () => {
+    const env = makeEnv({ DEMO_HEAT_FLUSH_EVENTS: '16', DEMO_HEAT_DEFER_MS: '20' });
+    const pending = [];
+    const ctx = { waitUntil: (p) => pending.push(p) };
+    const res = await handleDemoHeatIngest(
+      post('/api/demo/heat', { pathId: 'diagnostic', events: [{ type: 'view' }] }),
+      env,
+      CORS,
+      ctx
+    );
+    expect(res.status).toBe(202);
+    expect(env.RATE_LIMIT_DO.state.recordCalls).toBe(0);
+    expect(pending).toHaveLength(1);
+    await Promise.all(pending);
+    expect(env.RATE_LIMIT_DO.state.recordCalls).toBe(1);
   });
 });
 
