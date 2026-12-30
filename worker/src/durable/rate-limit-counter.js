@@ -39,6 +39,9 @@ export class RateLimitCounter extends DurableObject {
     this.testConfig = null;
     this.lastPruneSec = 0;
     this.flushingPaths = new Set();
+    this.kvHold = null;
+    this.releaseKvHold = null;
+    this.failNextKvWrites = 0;
     ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS counters (
@@ -54,6 +57,13 @@ export class RateLimitCounter extends DurableObject {
           writes INTEGER NOT NULL
         )
       `);
+      try {
+        this.ctx.storage.sql.exec(
+          'ALTER TABLE demo_budget ADD COLUMN reserved INTEGER NOT NULL DEFAULT 0'
+        );
+      } catch {
+        // La columna ya existe en objetos creados con este esquema.
+      }
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS demo_pending (
           path_id TEXT PRIMARY KEY,
@@ -126,10 +136,27 @@ export class RateLimitCounter extends DurableObject {
       DEFAULT_DEMO_HEAT_KV_WRITE_BUDGET
     );
     const row = this.ctx.storage.sql
-      .exec('SELECT writes FROM demo_budget WHERE day = ?', day)
+      .exec('SELECT writes, reserved FROM demo_budget WHERE day = ?', day)
       .toArray()[0];
     const writes = row ? Number(row.writes) || 0 : 0;
-    return { day, writes, budget, remaining: Math.max(0, budget - writes) };
+    const reserved = row ? Number(row.reserved) || 0 : 0;
+    const remaining = Math.max(0, budget - writes - reserved);
+    return {
+      day,
+      writes,
+      reserved,
+      budget,
+      remaining,
+      exhausted: writes >= budget,
+      held: writes < budget && remaining <= 0,
+    };
+  }
+
+  dropPendingIfExhausted(nowMs) {
+    const state = this.budgetState(nowMs);
+    if (!state.exhausted) return null;
+    this.ctx.storage.sql.exec('DELETE FROM demo_pending');
+    return { persisted: false, queued: 0, budgetExhausted: true, ...state };
   }
 
   /**
@@ -142,11 +169,8 @@ export class RateLimitCounter extends DurableObject {
     const incoming = Array.isArray(events) ? events : [];
     if (!id || !incoming.length) return { persisted: false, queued: 0 };
 
-    const state = this.budgetState(now);
-    if (state.remaining <= 0) {
-      this.ctx.storage.sql.exec('DELETE FROM demo_pending');
-      return { persisted: false, queued: 0, budgetExhausted: true, ...state };
-    }
+    const exhausted = this.dropPendingIfExhausted(now);
+    if (exhausted) return exhausted;
 
     const existing = this.ctx.storage.sql
       .exec('SELECT events, first_at FROM demo_pending WHERE path_id = ?', id)
@@ -175,39 +199,69 @@ export class RateLimitCounter extends DurableObject {
       now
     );
 
-    const flushEvents = intOr(
-      this.testConfig?.flushEvents ?? this.env.DEMO_HEAT_FLUSH_EVENTS,
-      DEFAULT_DEMO_HEAT_FLUSH_EVENTS
-    );
-    const flushMs = intOr(
-      this.testConfig?.flushMs ?? this.env.DEMO_HEAT_FLUSH_MS,
-      DEFAULT_DEMO_HEAT_FLUSH_MS,
-      0
-    );
+    const afterQueue = this.budgetState(now);
+    if (afterQueue.held) {
+      await this.scheduleRetry();
+      return { persisted: false, queued: queued.length, budgetHeld: true, ...afterQueue };
+    }
+
+    const flushEvents = this.flushEvents();
+    const flushMs = this.flushMs();
     const due = queued.length >= flushEvents || now - firstAt >= flushMs;
     if (!due) {
       await this.scheduleFlush(flushMs);
       return { persisted: false, queued: queued.length, ...this.budgetState(now) };
     }
-    return this.flushPath(id, now);
+    try {
+      return await this.flushPath(id, now);
+    } catch {
+      // flushPath ya reencoló y programó el reintento. El RPC no debe tumbar el POST.
+      return { persisted: false, queued: 0, writeFailed: true, ...this.budgetState(now) };
+    }
+  }
+
+  flushEvents() {
+    return intOr(
+      this.testConfig?.flushEvents ?? this.env.DEMO_HEAT_FLUSH_EVENTS,
+      DEFAULT_DEMO_HEAT_FLUSH_EVENTS
+    );
+  }
+
+  flushMs() {
+    return intOr(
+      this.testConfig?.flushMs ?? this.env.DEMO_HEAT_FLUSH_MS,
+      DEFAULT_DEMO_HEAT_FLUSH_MS,
+      0
+    );
   }
 
   reserveWrite(nowMs) {
     const state = this.budgetState(nowMs);
     if (state.remaining <= 0) return false;
     this.ctx.storage.sql.exec(
-      `INSERT INTO demo_budget (day, writes) VALUES (?, 1)
-       ON CONFLICT(day) DO UPDATE SET writes = writes + 1`,
+      `INSERT INTO demo_budget (day, writes, reserved) VALUES (?, 0, 1)
+       ON CONFLICT(day) DO UPDATE SET reserved = reserved + 1`,
       state.day
     );
     this.ctx.storage.sql.exec('DELETE FROM demo_budget WHERE day < ?', state.day);
     return true;
   }
 
+  commitWrite(nowMs) {
+    const day = utcDay(nowMs);
+    this.ctx.storage.sql.exec(
+      `UPDATE demo_budget
+       SET writes = writes + 1,
+           reserved = CASE WHEN reserved > 0 THEN reserved - 1 ELSE 0 END
+       WHERE day = ?`,
+      day
+    );
+  }
+
   releaseWrite(nowMs) {
     const day = utcDay(nowMs);
     this.ctx.storage.sql.exec(
-      'UPDATE demo_budget SET writes = writes - 1 WHERE day = ? AND writes > 0',
+      'UPDATE demo_budget SET reserved = reserved - 1 WHERE day = ? AND reserved > 0',
       day
     );
   }
@@ -242,15 +296,45 @@ export class RateLimitCounter extends DurableObject {
     );
   }
 
+  pendingRow(pathId) {
+    const row = this.ctx.storage.sql
+      .exec('SELECT events, first_at FROM demo_pending WHERE path_id = ?', pathId)
+      .toArray()[0];
+    if (!row) return null;
+    let events = [];
+    try {
+      events = JSON.parse(row.events);
+    } catch {
+      events = [];
+    }
+    if (!Array.isArray(events)) events = [];
+    return { events, firstAt: Number(row.first_at) || 0 };
+  }
+
   async flushPath(pathId, nowMs = Date.now()) {
     const now = Number(nowMs) || Date.now();
     if (this.flushingPaths.has(pathId)) {
-      return { persisted: false, queued: 0, busy: true, ...this.budgetState(now) };
+      await this.scheduleRetry();
+      const pending = this.pendingRow(pathId);
+      return {
+        persisted: false,
+        queued: pending ? pending.events.length : 0,
+        busy: true,
+        ...this.budgetState(now),
+      };
     }
+    const exhausted = this.dropPendingIfExhausted(now);
+    if (exhausted) return exhausted;
     const state = this.budgetState(now);
-    if (state.remaining <= 0) {
-      this.ctx.storage.sql.exec('DELETE FROM demo_pending');
-      return { persisted: false, queued: 0, budgetExhausted: true, ...state };
+    if (state.held) {
+      await this.scheduleRetry();
+      const pending = this.pendingRow(pathId);
+      return {
+        persisted: false,
+        queued: pending ? pending.events.length : 0,
+        budgetHeld: true,
+        ...state,
+      };
     }
     if (!this.env.ADMIN_KV) {
       return { persisted: false, queued: 0, ...state };
@@ -276,13 +360,17 @@ export class RateLimitCounter extends DurableObject {
     // otras peticiones. Sin esto, dos volcados concurrentes pueden pasar el
     // mismo remaining y un delete posterior puede borrar eventos nuevos.
     if (!this.reserveWrite(now)) {
-      this.ctx.storage.sql.exec('DELETE FROM demo_pending');
-      return { persisted: false, queued: 0, budgetExhausted: true, ...this.budgetState(now) };
+      const again = this.dropPendingIfExhausted(now);
+      if (again) return again;
+      await this.scheduleRetry();
+      return { persisted: false, queued: events.length, budgetHeld: true, ...this.budgetState(now) };
     }
     this.ctx.storage.sql.exec('DELETE FROM demo_pending WHERE path_id = ?', pathId);
     this.flushingPaths.add(pathId);
 
     try {
+      await this.waitForTestKvHold();
+      if (this.consumeTestKvFailure()) throw new Error('kv-write-failed');
       const raw = await this.env.ADMIN_KV.get(heatKey(pathId));
       let current = emptyBucket();
       if (raw) {
@@ -302,12 +390,23 @@ export class RateLimitCounter extends DurableObject {
 
       const next = applyEvents(current, events);
       await this.env.ADMIN_KV.put(heatKey(pathId), JSON.stringify(next));
+      this.commitWrite(now);
     } catch (err) {
       this.releaseWrite(now);
       this.requeueEvents(pathId, events, now);
+      await this.scheduleRetry();
       throw err;
     } finally {
       this.flushingPaths.delete(pathId);
+    }
+
+    const leftover = this.pendingRow(pathId);
+    if (leftover && leftover.events.length) {
+      const due =
+        leftover.events.length >= this.flushEvents() || now - leftover.firstAt >= this.flushMs();
+      if (due) return this.flushPath(pathId, Date.now());
+      await this.scheduleFlush(this.flushMs());
+      return { persisted: true, queued: leftover.events.length, ...this.budgetState(now) };
     }
 
     return { persisted: true, queued: 0, ...this.budgetState(now) };
@@ -330,27 +429,50 @@ export class RateLimitCounter extends DurableObject {
     await this.flushAll(Date.now());
     const left = this.ctx.storage.sql.exec('SELECT COUNT(*) AS n FROM demo_pending').toArray()[0];
     if (left && Number(left.n) > 0) {
-      const flushMs = intOr(this.env.DEMO_HEAT_FLUSH_MS, DEFAULT_DEMO_HEAT_FLUSH_MS, 0);
-      await this.ctx.storage.setAlarm(Date.now() + Math.max(flushMs, 1000));
+      await this.scheduleFlush(this.flushMs());
     }
+  }
+
+  async scheduleRetry() {
+    await this.scheduleFlush(1000);
   }
 
   async scheduleFlush(flushMs) {
     if (!this.env.ADMIN_KV) return;
+    const when = Date.now() + Math.max(Number(flushMs) || 0, 1000);
     const current = await this.ctx.storage.getAlarm();
-    if (current == null) {
-      await this.ctx.storage.setAlarm(Date.now() + Math.max(flushMs, 1000));
+    if (current == null || current > when) {
+      await this.ctx.storage.setAlarm(when);
     }
+  }
+
+  testsEnabled() {
+    return this.env.RATE_LIMIT_TEST_RESET === '1';
+  }
+
+  async waitForTestKvHold() {
+    if (!this.testsEnabled() || !this.kvHold) return;
+    await this.kvHold;
+  }
+
+  consumeTestKvFailure() {
+    if (!this.testsEnabled() || this.failNextKvWrites <= 0) return false;
+    this.failNextKvWrites -= 1;
+    return true;
   }
 
   /** Solo tests locales: Miniflare activa RATE_LIMIT_TEST_RESET. Prod no declara esa var. */
   resetForTests() {
-    if (this.env.RATE_LIMIT_TEST_RESET !== '1') {
+    if (!this.testsEnabled()) {
       throw new Error('reset disabled');
     }
     this.testConfig = null;
     this.lastPruneSec = 0;
     this.flushingPaths.clear();
+    this.failNextKvWrites = 0;
+    if (this.releaseKvHold) this.releaseKvHold();
+    this.kvHold = null;
+    this.releaseKvHold = null;
     this.ctx.storage.sql.exec('DELETE FROM counters');
     this.ctx.storage.sql.exec('DELETE FROM demo_budget');
     this.ctx.storage.sql.exec('DELETE FROM demo_pending');
@@ -359,7 +481,7 @@ export class RateLimitCounter extends DurableObject {
 
   /** Solo tests locales: ajusta presupuesto y umbral de lote sin tocar prod. */
   configureForTests(config = {}) {
-    if (this.env.RATE_LIMIT_TEST_RESET !== '1') {
+    if (!this.testsEnabled()) {
       throw new Error('reset disabled');
     }
     this.testConfig = {
@@ -368,5 +490,34 @@ export class RateLimitCounter extends DurableObject {
       flushMs: config.flushMs,
     };
     return { ok: true };
+  }
+
+  holdKvForTests() {
+    if (!this.testsEnabled()) throw new Error('reset disabled');
+    if (!this.kvHold) {
+      this.kvHold = new Promise((resolve) => {
+        this.releaseKvHold = resolve;
+      });
+    }
+    return { ok: true };
+  }
+
+  releaseKvForTests() {
+    if (!this.testsEnabled()) throw new Error('reset disabled');
+    if (this.releaseKvHold) this.releaseKvHold();
+    this.kvHold = null;
+    this.releaseKvHold = null;
+    return { ok: true };
+  }
+
+  failNextKvWritesForTests(count = 1) {
+    if (!this.testsEnabled()) throw new Error('reset disabled');
+    this.failNextKvWrites = Math.max(0, Number(count) || 0);
+    return { ok: true };
+  }
+
+  pendingForTests() {
+    if (!this.testsEnabled()) throw new Error('reset disabled');
+    return this.ctx.storage.sql.exec('SELECT path_id, events FROM demo_pending').toArray();
   }
 }

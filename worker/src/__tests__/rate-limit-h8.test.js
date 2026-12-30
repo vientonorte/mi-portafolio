@@ -281,6 +281,40 @@ describe('cuota · IP bloqueada y presupuesto de demo', () => {
     expect(ns.state.recordCalls).toBe(afterBudget);
   });
 
+  it('un presupuesto retenido por una reserva en vuelo no corta el aislado', async () => {
+    const env = makeEnv({ DEMO_HEAT_FLUSH_EVENTS: '1' });
+    let calls = 0;
+    env.RATE_LIMIT_DO = {
+      idFromName: () => 'global',
+      get: () => ({
+        recordDemoHeat: async () => {
+          calls += 1;
+          if (calls === 1) return { persisted: false, budgetHeld: true };
+          return { persisted: true };
+        },
+      }),
+    };
+    expect(
+      (
+        await handleDemoHeatIngest(
+          post('/api/demo/heat', { pathId: 'diagnostic', events: [{ type: 'view' }] }),
+          env,
+          CORS
+        )
+      ).status
+    ).toBe(202);
+    expect(
+      (
+        await handleDemoHeatIngest(
+          post('/api/demo/heat', { pathId: 'prototype', events: [{ type: 'view' }] }),
+          env,
+          CORS
+        )
+      ).status
+    ).toBe(202);
+    expect(calls).toBe(2);
+  });
+
   it('un lote bajo el umbral llega al objeto sin otro evento', async () => {
     const env = makeEnv({ DEMO_HEAT_FLUSH_EVENTS: '16', DEMO_HEAT_DEFER_MS: '20' });
     const pending = [];

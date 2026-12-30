@@ -3,7 +3,12 @@
  * Sin red ni producción.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
+import {
+  createExecutionContext,
+  env,
+  runDurableObjectAlarm,
+  waitOnExecutionContext,
+} from 'cloudflare:test';
 import worker from '../../src/index.js';
 import {
   BASE,
@@ -172,4 +177,91 @@ describe('CMA 6 · presupuesto diario de escrituras KV de la demo', () => {
     const after = await env.ADMIN_KV.get('vn:demo-heat:diagnostic');
     expect(after).toBeTruthy();
   });
+
+  it('un volcado en curso no deja varados los eventos nuevos de la misma ruta', async () => {
+    await configureRateLimitDo({ budget: 100, flushEvents: 1, flushMs: 60_000 });
+    const stub = rateLimitStub();
+    await stub.holdKvForTests();
+    const first = stub.recordDemoHeat({
+      pathId: 'diagnostic',
+      events: [{ type: 'view' }],
+      nowMs: Date.now(),
+    });
+    await waitForReserved(1);
+    const second = await stub.recordDemoHeat({
+      pathId: 'diagnostic',
+      events: [{ type: 'start' }],
+      nowMs: Date.now(),
+    });
+    expect(second.busy).toBe(true);
+    await stub.releaseKvForTests();
+    await first;
+
+    const stored = JSON.parse(await env.ADMIN_KV.get('vn:demo-heat:diagnostic'));
+    expect(stored.counts.view).toBe(1);
+    expect(stored.counts.start).toBe(1);
+    expect(await stub.pendingForTests()).toHaveLength(0);
+  });
+
+  it('si KV falla, la cola queda y la alarma reintenta el lote', async () => {
+    await configureRateLimitDo({ budget: 100, flushEvents: 1, flushMs: 60_000 });
+    const stub = rateLimitStub();
+    await stub.failNextKvWritesForTests(1);
+    const failed = await stub.recordDemoHeat({
+      pathId: 'diagnostic',
+      events: [{ type: 'view' }],
+      nowMs: Date.now(),
+    });
+    expect(failed.writeFailed).toBe(true);
+    expect(failed.persisted).toBe(false);
+    expect(await env.ADMIN_KV.get('vn:demo-heat:diagnostic')).toBeFalsy();
+    expect(await stub.pendingForTests()).toHaveLength(1);
+
+    expect(await runDurableObjectAlarm(stub)).toBe(true);
+    const stored = JSON.parse(await env.ADMIN_KV.get('vn:demo-heat:diagnostic'));
+    expect(stored.counts.view).toBe(1);
+    expect(await stub.pendingForTests()).toHaveLength(0);
+  });
+
+  it('una reserva en vuelo no borra la cola de otras rutas', async () => {
+    await configureRateLimitDo({ budget: 1, flushEvents: 1, flushMs: 60_000 });
+    const stub = rateLimitStub();
+    await stub.holdKvForTests();
+    await stub.failNextKvWritesForTests(1);
+    const first = stub.recordDemoHeat({
+      pathId: 'diagnostic',
+      events: [{ type: 'view' }],
+      nowMs: Date.now(),
+    });
+    await waitForReserved(1);
+    const second = await stub.recordDemoHeat({
+      pathId: 'prototype',
+      events: [{ type: 'start' }],
+      nowMs: Date.now(),
+    });
+    expect(second.budgetExhausted).not.toBe(true);
+    expect(second.budgetHeld).toBe(true);
+    const pendingDuringHold = await stub.pendingForTests();
+    expect(pendingDuringHold.map((row) => row.path_id)).toContain('prototype');
+
+    await stub.releaseKvForTests();
+    const failed = await first;
+    expect(failed.writeFailed).toBe(true);
+    const pendingAfterFail = await stub.pendingForTests();
+    expect(pendingAfterFail.map((row) => row.path_id).sort()).toEqual(['diagnostic', 'prototype']);
+    const budget = await stub.budgetState();
+    expect(budget.writes).toBe(0);
+    expect(budget.reserved).toBe(0);
+    expect(budget.remaining).toBe(1);
+  });
 });
+
+async function waitForReserved(minReserved) {
+  const started = Date.now();
+  while (Date.now() - started < 5_000) {
+    const state = await rateLimitStub().budgetState();
+    if ((state.reserved || 0) >= minReserved) return state;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error('el Durable Object no reservó la escritura a tiempo');
+}
