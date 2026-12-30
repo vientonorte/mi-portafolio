@@ -85,7 +85,22 @@ El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía de
 
 `/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico` y `/api/demo/heat` comparten el tope de body de 16 KiB.
 
-El puente de Calendar (`eventId` + `X-VN-BOOKING-KEY`) se reconoce por la clave **antes** de leer el body y no consume el cupo público. Incluir `eventId` sin una clave válida no evita el límite. El puente sigue sujeto al tope de 16 KiB.
+El puente de Calendar (`eventId` + `X-VN-BOOKING-KEY`) se reconoce por la clave **antes** de leer el body y no consume el cupo público. Incluir `eventId` sin una clave válida no evita el límite. El puente sigue sujeto al tope de 16 KiB. Un booking público sin esa cabecera no genera el aviso de clave del puente ausente.
+
+Un booking duplicado (mismo `eventId`) actualiza el registro guardado y responde solo `id`, `status` y `calendarUrl`. El puente de Calendar no lee otros campos de esa respuesta.
+
+`POST /api/leads`, `/api/booking` y `/api/diagnostico` responden `400` si el body JSON es `null`.
+
+## MCP · clave, body y batch
+
+La escritura MCP compara `X-VN-API-KEY` o `Authorization: Bearer` en tiempo constante. Clave incorrecta o ausente no concede escritura.
+
+| Tope | Valor | Si se supera |
+|------|-------|----------------|
+| Body JSON-RPC | 32 KiB (`MAX_MCP_BODY_BYTES`) | `413`, no se ejecuta ninguna llamada |
+| Llamadas por batch | 10 (`MAX_MCP_BATCH_CALLS`) | `400`, no se ejecuta ninguna llamada |
+
+Las peticiones dentro de esos topes siguen funcionando.
 
 Efecto real recién con el deploy del worker (requiere OK explícito de Rö).
 

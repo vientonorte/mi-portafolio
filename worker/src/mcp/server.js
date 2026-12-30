@@ -1,10 +1,17 @@
 import { json } from '../lib/cors.js';
+import { readJsonBody } from '../lib/read-json-body.js';
+import { timingSafeStringEqual } from '../lib/timing-safe.js';
 import { getCases, getCompany, getServices } from '../data/catalog.js';
 import { SKILLS_CATALOG, getSkill, getSkills } from '../data/skills.js';
 import { newId, nowIso, prependRecord } from '../lib/store.js';
 
 const PROTOCOL = '2024-11-05';
 const SERVER_INFO = { name: 'vientonorte', version: '1.1.0' };
+
+/** Tope de body JSON-RPC. Documentado en README y docs/API-KICKOFF.md. */
+export const MAX_MCP_BODY_BYTES = 32 * 1024;
+/** Tope de llamadas en un batch JSON-RPC. Al superarlo no se ejecuta ninguna. */
+export const MAX_MCP_BATCH_CALLS = 10;
 
 const READ_TOOLS = new Set([
   'list_services',
@@ -84,7 +91,9 @@ function hasApiKey(request, env) {
   const header = request.headers.get('X-VN-API-KEY') || '';
   const auth = request.headers.get('Authorization') || '';
   const bearer = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  return header === expected || bearer === expected;
+  const headerOk = timingSafeStringEqual(header, expected);
+  const bearerOk = timingSafeStringEqual(bearer, expected);
+  return headerOk || bearerOk;
 }
 
 function rpcResult(id, result) {
@@ -259,14 +268,21 @@ export async function handleMcp(request, env, cors) {
     );
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json(rpcError(null, -32700, 'Parse error'), 400, cors);
+  const parsed = await readJsonBody(request, MAX_MCP_BODY_BYTES);
+  if (!parsed.ok) {
+    const tooLarge = parsed.status === 413;
+    return json(
+      rpcError(null, tooLarge ? -32600 : -32700, tooLarge ? 'Request too large' : 'Parse error'),
+      parsed.status,
+      cors
+    );
   }
+  const body = parsed.body;
 
   if (Array.isArray(body)) {
+    if (body.length > MAX_MCP_BATCH_CALLS) {
+      return json(rpcError(null, -32600, 'Batch too large'), 400, cors);
+    }
     const results = [];
     for (const msg of body) {
       const out = await handleRpc(msg, request, env);

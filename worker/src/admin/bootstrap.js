@@ -1,16 +1,7 @@
 import { json } from '../lib/cors.js';
 import { createSessionCookie } from '../lib/session.js';
 import { checkBootstrapRateLimit } from '../lib/antibot.js';
-
-function timingSafeEqual(a, b) {
-  const enc = new TextEncoder();
-  const left = enc.encode(String(a));
-  const right = enc.encode(String(b));
-  if (left.length !== right.length) return false;
-  let out = 0;
-  for (let i = 0; i < left.length; i++) out |= left[i] ^ right[i];
-  return out === 0;
-}
+import { timingSafeStringEqual } from '../lib/timing-safe.js';
 
 export function handleBootstrapPage() {
   const html = `<!doctype html>
@@ -90,7 +81,7 @@ export async function handleBootstrap(request, env, cors) {
   }
 
   const code = typeof body.code === 'string' ? body.code.trim() : '';
-  if (!code || !timingSafeEqual(code, expected)) {
+  if (!code || !timingSafeStringEqual(code, expected)) {
     return json({ ok: false, error: 'Código inválido' }, 401, cors);
   }
 
