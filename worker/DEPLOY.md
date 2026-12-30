@@ -40,7 +40,7 @@ No crear ni rotar `QR_VIEW_KEY` ni `QR_STATS_TOKEN`. Este PR no los borra. Si si
 
 No borrar el namespace `ADMIN_KV`. Lo comparten leads, admin e imágenes. Las claves `qr:*` que ya existan se dejan.
 
-Rutas, custom domain y bindings de `wrangler.toml` (`EMAIL`, `ADMIN_KV`, `IMAGES_BUCKET`) no cambian. Producción declara `workers_dev = false` y `preview_urls = false`: el host público queda en `contact.vientonorte.io`. `[env.qa]` conserva `workers_dev = true` y `routes = []`.
+Rutas y custom domain no cambian. Bindings previos (`EMAIL`, `ADMIN_KV`, `IMAGES_BUCKET`) se mantienen. Este cambio añade el Durable Object `RATE_LIMIT_DO` (`RateLimitCounter`, SQLite) y la migración `v1-rate-limit-sqlite`, también en `[env.qa]`. El primer deploy con `--keep-vars` aplica la migración; no crear el namespace a mano ni cambiar de plan. Detalle, rollback y presupuesto de la demo: [`RATE-LIMIT.md`](RATE-LIMIT.md). Producción declara `workers_dev = false` y `preview_urls = false`: el host público queda en `contact.vientonorte.io`. `[env.qa]` conserva `workers_dev = true` y `routes = []`.
 
 ## Entorno `qa` (sin deploy en este archivo)
 

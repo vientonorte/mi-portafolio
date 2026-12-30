@@ -1,5 +1,6 @@
 import { json } from '../lib/cors.js';
 import { createSessionCookie } from '../lib/session.js';
+import { checkBootstrapRateLimit } from '../lib/antibot.js';
 
 function timingSafeEqual(a, b) {
   const enc = new TextEncoder();
@@ -73,13 +74,13 @@ export async function handleBootstrap(request, env, cors) {
     return json({ ok: false, error: 'SESSION_SECRET no configurado' }, 503, cors);
   }
 
-  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-  const rateKey = `bootstrap:rate:${ip}`;
-  const hits = Number((await env.ADMIN_KV.get(rateKey)) || '0');
-  if (hits >= 8) {
+  const rate = await checkBootstrapRateLimit(env, request);
+  if (rate.unavailable) {
+    return json({ ok: false, error: 'No se pudo validar el acceso. Intenta más tarde.' }, 503, cors);
+  }
+  if (rate.limited) {
     return json({ ok: false, error: 'Demasiados intentos. Espera unos minutos.' }, 429, cors);
   }
-  await env.ADMIN_KV.put(rateKey, String(hits + 1), { expirationTtl: 900 });
 
   let body;
   try {

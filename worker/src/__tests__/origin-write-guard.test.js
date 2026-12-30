@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../index.js';
 import { isAllowedOrigin, strictAllowedOrigin } from '../lib/cors.js';
 import { createSessionCookie } from '../lib/session.js';
+import { attachRateLimitDo } from './rate-limit-do-mock.js';
 
 const ORIGIN = 'https://vientonorte.io';
 const PROD = 'https://contact.vientonorte.io';
@@ -32,7 +33,7 @@ function makeKv(seed = {}) {
 }
 
 function makeEnv(extra = {}) {
-  return {
+  const env = {
     ADMIN_KV: makeKv(),
     ALLOWED_ORIGIN: `${ORIGIN},https://www.vientonorte.io,https://vientonorte.github.io,https://ro.vientonorte.io`,
     SESSION_SECRET: 'session-fixture',
@@ -45,8 +46,13 @@ function makeEnv(extra = {}) {
     ADMIN_GITHUB_USER: 'vientonorte',
     VN_BOOKING_WEBHOOK_KEY: 'booking-fixture',
     VN_API_KEY: 'mcp-fixture',
+    DEMO_HEAT_FLUSH_EVENTS: '1',
     ...extra,
   };
+  if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {
+    attachRateLimitDo(env);
+  }
+  return env;
 }
 
 const ctx = { waitUntil() {} };

@@ -1,10 +1,9 @@
 import { json } from '../lib/cors.js';
-import { checkDemoHeatRateLimit } from '../lib/antibot.js';
+import { checkDemoHeatRateLimit, persistDemoHeatEvents } from '../lib/antibot.js';
 import { readJsonBody } from '../lib/read-json-body.js';
 import { requireAdmin } from '../lib/require-admin.js';
 import {
   HEAT_PATHS,
-  applyEvents,
   canonicalHeatPath,
   emptyBucket,
   heatKey,
@@ -32,7 +31,7 @@ async function readBucket(env, pathId) {
   }
 }
 
-export async function handleDemoHeatIngest(request, env, cors) {
+export async function handleDemoHeatIngest(request, env, cors, ctx) {
   const rate = await checkDemoHeatRateLimit(env, request);
   if (rate.limited) {
     return json(
@@ -59,11 +58,9 @@ export async function handleDemoHeatIngest(request, env, cors) {
   const events = rawEvents.map(normalizeEvent).filter(Boolean);
   if (!events.length) return json({ ok: true, accepted: 0 }, 200, cors);
 
-  const current = await readBucket(env, pathId);
-  const next = applyEvents(current, events);
-  if (env.ADMIN_KV) {
-    await env.ADMIN_KV.put(heatKey(pathId), JSON.stringify(next));
-  }
+  // El Durable Object agrupa eventos y respeta el presupuesto diario de KV.
+  // Si el objeto falta o falla, la demo no escribe KV (leads y login no se tocan).
+  await persistDemoHeatEvents(env, pathId, events, Date.now(), ctx);
   return json({ ok: true, accepted: events.length }, 202, cors);
 }
 
