@@ -40,7 +40,7 @@ No crear ni rotar `QR_VIEW_KEY` ni `QR_STATS_TOKEN`. Este PR no los borra. Si si
 
 No borrar el namespace `ADMIN_KV`. Lo comparten leads, admin e imágenes. Las claves `qr:*` que ya existan se dejan.
 
-Rutas, custom domain y bindings de `wrangler.toml` (`EMAIL`, `ADMIN_KV`, `IMAGES_BUCKET`) no cambian.
+Rutas, custom domain y bindings de `wrangler.toml` (`EMAIL`, `ADMIN_KV`, `IMAGES_BUCKET`) no cambian. Producción declara `workers_dev = false` y `preview_urls = false`: el host público queda en `contact.vientonorte.io`. `[env.qa]` conserva `workers_dev = true` y `routes = []`.
 
 ## Entorno `qa` (sin deploy en este archivo)
 

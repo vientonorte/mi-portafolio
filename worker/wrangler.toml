@@ -2,7 +2,9 @@ name = "mi-portafolio-contact"
 main = "src/index.js"
 compatibility_date = "2024-09-23"
 account_id = "6e96c77c41a11e043c84a7802c6108b8"
-workers_dev = true
+# Producción solo en el dominio propio. workers.dev y las preview URLs quedan cerradas.
+workers_dev = false
+preview_urls = false
 
 routes = [
   { pattern = "contact.vientonorte.io", custom_domain = true }
@@ -87,8 +89,10 @@ invocation_logs = false
 #
 # Wrangler 4.x: las claves no heredables (vars, kv_namespaces, r2_buckets,
 # send_email, ...) NO se heredan del nivel superior; hay que repetirlas aquí.
-# Las heredables (routes, workers_dev, observability, ...) sí: por eso `routes = []`
-# explícito, para que qa NUNCA tome el custom domain contact.vientonorte.io.
+# Las heredables (routes, workers_dev, preview_urls, observability, ...) sí: por eso
+# `routes = []` explícito, para que qa NUNCA tome el custom domain contact.vientonorte.io.
+# `workers_dev = true` también es explícito: prod lo tiene en false y qa no debe heredarlo.
+# `preview_urls = false` en qa: la única URL de QA sigue siendo workers.dev.
 #
 # Garantías de QA:
 #   - Sin rutas: solo https://mi-portafolio-contact-qa.vientonorte.workers.dev
@@ -105,6 +109,7 @@ invocation_logs = false
 [env.qa]
 name = "mi-portafolio-contact-qa"
 workers_dev = true
+preview_urls = false
 routes = []
 
 [env.qa.vars]

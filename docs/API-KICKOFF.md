@@ -1,7 +1,7 @@
 # APIs + MCP + Admin · Kick-off Viento Norte
 
 **Fecha:** 2026-08-13  
-**Host:** `https://contact.vientonorte.io` (alias `mi-portafolio-contact.vientonorte.workers.dev`)
+**Host:** `https://contact.vientonorte.io`
 
 ## SSOT · contratos live (GET)
 

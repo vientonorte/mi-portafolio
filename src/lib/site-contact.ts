@@ -93,7 +93,7 @@ export function openCalendarBooking(opts?: {
 
 /**
  * Relay Cloudflare Worker — POST formulario de contacto.
- * Canónico: contact.vientonorte.io · fallback workers.dev si DNS aún no propagó.
+ * Canónico: contact.vientonorte.io. Producción no publica workers.dev.
  */
 export const CONTACT_API_URL =
   import.meta.env.VITE_CONTACT_API_URL ??
