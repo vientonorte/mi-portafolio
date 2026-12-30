@@ -5,6 +5,13 @@ import worker from '../../src/index.js';
 export const ORIGIN = 'https://vientonorte.io';
 export const BASE = 'https://contact.vientonorte.io';
 
+let ipSeq = 1;
+function nextTestIp() {
+  const n = ipSeq;
+  ipSeq += 1;
+  return `203.0.113.${(n % 200) + 1}`;
+}
+
 /** Mock del binding send_email: registra cada mensaje que el worker mandaría. */
 export function makeEmailMock() {
   return { send: vi.fn(async () => undefined) };
@@ -39,6 +46,7 @@ export function mockOutbound({ hangMp = false } = {}) {
 export async function call(path, { method = 'GET', body, origin = ORIGIN, headers = {}, envOverrides = {} } = {}) {
   const h = new Headers(headers);
   if (origin) h.set('Origin', origin);
+  if (!h.has('CF-Connecting-IP')) h.set('CF-Connecting-IP', nextTestIp());
   if (body !== undefined && !h.has('Content-Type')) h.set('Content-Type', 'application/json');
   const request = new Request(`${BASE}${path}`, {
     method,
@@ -59,6 +67,7 @@ export async function call(path, { method = 'GET', body, origin = ORIGIN, header
 export async function callTimed(path, { method = 'POST', body, origin = ORIGIN, envOverrides = {} } = {}) {
   const h = new Headers({ 'Content-Type': 'application/json' });
   if (origin) h.set('Origin', origin);
+  if (!h.has('CF-Connecting-IP')) h.set('CF-Connecting-IP', nextTestIp());
   const request = new Request(`${BASE}${path}`, { method, headers: h, body: JSON.stringify(body) });
   const ctx = createExecutionContext();
   const t0 = Date.now();
@@ -75,4 +84,23 @@ export async function readCollection(key) {
 export async function clearKv() {
   const { keys } = await env.ADMIN_KV.list();
   await Promise.all(keys.map((k) => env.ADMIN_KV.delete(k.name)));
+  await resetRateLimitDo();
+}
+
+/** Vacía el Durable Object de límites. Solo existe en Miniflare (RATE_LIMIT_TEST_RESET). */
+export function rateLimitStub() {
+  return env.RATE_LIMIT_DO.get(env.RATE_LIMIT_DO.idFromName('vn-rate-limit-v1'));
+}
+
+export async function resetRateLimitDo() {
+  if (!env.RATE_LIMIT_DO) return;
+  await rateLimitStub().resetForTests();
+}
+
+export async function flushDemoHeat() {
+  await rateLimitStub().flushAll();
+}
+
+export async function configureRateLimitDo(config) {
+  await rateLimitStub().configureForTests(config);
 }

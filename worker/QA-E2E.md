@@ -18,6 +18,7 @@ Este archivo no despliega nada. Reglas:
 | Rutas | ninguna (`routes = []`, solo workers.dev) | `contact.vientonorte.io` |
 | workers.dev / preview URLs | `workers_dev = true`, `preview_urls = false` | `workers_dev = false`, `preview_urls = false` |
 | KV `ADMIN_KV` | namespace propio de qa | namespace de prod |
+| Durable Object `RATE_LIMIT_DO` | namespace SQLite del worker qa | namespace SQLite de prod (no se comparte) |
 | R2 `IMAGES_BUCKET` | no existe (panel de fotos no disponible en qa) | bucket de prod |
 | `EMAIL` destino | solo `qa@vientonorte.io` | la allowlist actual de `wrangler.toml` |
 | `EMAIL` origen | solo `contacto@vientonorte.io` | igual |

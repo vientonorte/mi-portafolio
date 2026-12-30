@@ -95,7 +95,7 @@ describe('H3 · límite de envíos por IP en /api/leads', () => {
     expect(await readCollection('vn:leads')).toHaveLength(1);
   });
 
-  it('otra IP no hereda el bloqueo y la clave KV no guarda la IP en claro', async () => {
+  it('otra IP no hereda el bloqueo y ADMIN_KV no guarda claves rl:leads ni la IP en claro', async () => {
     mockOutbound();
     const overrides = { ...SECRET, LEADS_RATE_LIMIT: '1' };
     expect((await postLead({ envOverrides: overrides })).status).toBe(201);
@@ -104,8 +104,9 @@ describe('H3 · límite de envíos por IP en /api/leads', () => {
       (await postLead({ envOverrides: overrides, headers: { 'CF-Connecting-IP': '198.51.100.8' } })).status
     ).toBe(201);
     const { keys } = await env.ADMIN_KV.list({ prefix: 'rl:leads:' });
-    expect(keys).toHaveLength(2);
-    for (const k of keys) expect(k.name).not.toContain('203.0.113.77');
+    expect(keys).toHaveLength(0);
+    const listed = await env.ADMIN_KV.list();
+    for (const k of listed.keys) expect(k.name).not.toContain('203.0.113.77');
   });
 });
 
@@ -131,6 +132,8 @@ describe('H3 · el formulario real (/api/contact) sigue igual', () => {
     expect(mpOf(calls)).toHaveLength(1);
     const { keys } = await env.ADMIN_KV.list({ prefix: 'rl:leads:' });
     expect(keys).toHaveLength(0);
+    const listed = await env.ADMIN_KV.list();
+    expect(listed.keys.some((k) => k.name.startsWith('rl:'))).toBe(false);
   });
 
   it('agotar el cupo de /api/leads no bloquea /api/contact desde la misma IP', async () => {

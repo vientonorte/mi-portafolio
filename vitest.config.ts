@@ -69,11 +69,17 @@ export default defineConfig({
       },
       {
         // Sin `extends`: el worker no usa los plugins/alias del front ni src/test/setup.ts (necesita window).
+        resolve: {
+          alias: {
+            'cloudflare:workers': path.resolve(__dirname, 'worker/src/__tests__/stubs/cloudflare-workers.js'),
+          },
+        },
         test: {
           name: 'worker',
           root: __dirname,
           include: ['worker/src/__tests__/**/*.test.js'],
           environment: 'node',
+          setupFiles: ['./worker/src/__tests__/setup-rate-limit.js'],
           testTimeout: 30_000,
         },
       },

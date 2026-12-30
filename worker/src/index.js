@@ -48,6 +48,8 @@ import {
   handleListPaymentRecords,
 } from './api/fintoc.js';
 
+export { RateLimitCounter } from './durable/rate-limit-counter.js';
+
 // QR FRUTA retirado. No cuenta, no lee ni escribe KV, no reenvía la query (claves).
 const QR_REDIRECT = 'https://vientonorte.io/contacto/';
 const ROOT_REDIRECT = 'https://vientonorte.io/';

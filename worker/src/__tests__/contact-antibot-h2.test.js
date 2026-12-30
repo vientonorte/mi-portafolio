@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleContact } from '../contact.js';
 import worker from '../index.js';
+import { attachRateLimitDo } from './rate-limit-do-mock.js';
 
 const CORS = { 'Access-Control-Allow-Origin': 'https://vientonorte.io' };
 const IP = '203.0.113.7';
@@ -51,13 +52,17 @@ function makeRequest(payload, ip = IP, url = 'https://contact.vientonorte.io/api
 }
 
 function makeEnv(overrides = {}) {
-  return {
+  const env = {
     ADMIN_KV: makeKv(),
     CONTACT_INBOX: 'inbox@vientonorte.test',
     EMAIL: { send: vi.fn().mockResolvedValue({ messageId: 'm' }) },
     ALLOWED_ORIGIN: 'https://vientonorte.io',
     ...overrides,
   };
+  if (!Object.prototype.hasOwnProperty.call(overrides, 'RATE_LIMIT_DO')) {
+    attachRateLimitDo(env);
+  }
+  return env;
 }
 
 function leads(env) {
@@ -103,14 +108,12 @@ describe('H2 · rate limit por IP (KV)', () => {
     expect(res.status).toBe(200);
   });
 
-  it('la clave KV usa el prefijo rl:contact:, no guarda la IP en claro y expira', async () => {
+  it('el contador no escribe claves rl:contact: en ADMIN_KV ni guarda la IP en claro', async () => {
     const env = makeEnv();
     await handleContact(makeRequest(body()), env, CORS);
-    const rlCalls = env.ADMIN_KV.put.mock.calls.filter(([key]) => key.startsWith('rl:contact:'));
-    expect(rlCalls).toHaveLength(1);
-    const [key, , opts] = rlCalls[0];
-    expect(key).not.toContain(IP);
-    expect(opts.expirationTtl).toBeGreaterThanOrEqual(60);
+    const rlCalls = env.ADMIN_KV.put.mock.calls.filter(([key]) => String(key).startsWith('rl:'));
+    expect(rlCalls).toHaveLength(0);
+    expect([...env.ADMIN_KV.store.keys()].some((key) => String(key).includes(IP))).toBe(false);
   });
 
   it('respeta CONTACT_RATE_LIMIT / CONTACT_RATE_WINDOW_SEC de env', async () => {
@@ -120,12 +123,12 @@ describe('H2 · rate limit por IP (KV)', () => {
     expect((await handleContact(makeRequest(body()), env, CORS)).status).toBe(429);
   });
 
-  it('usa RATE_LIMIT_KV si existe (sin ADMIN_KV)', async () => {
+  it('el cupo de contacto no usa RATE_LIMIT_KV (reservado a pagos)', async () => {
     const rl = makeKv();
-    const env = makeEnv({ ADMIN_KV: undefined, RATE_LIMIT_KV: rl, CONTACT_RATE_LIMIT: '1' });
+    const env = makeEnv({ RATE_LIMIT_KV: rl, CONTACT_RATE_LIMIT: '1' });
     expect((await handleContact(makeRequest(body()), env, CORS)).status).toBe(200);
     expect((await handleContact(makeRequest(body()), env, CORS)).status).toBe(429);
-    expect([...rl.store.keys()].every((k) => k.startsWith('rl:contact:'))).toBe(true);
+    expect([...rl.store.keys()]).toHaveLength(0);
   });
 
   it('los intentos con honeypot también consumen cupo', async () => {
@@ -200,8 +203,14 @@ describe('H2 · config wrangler', () => {
       expect(toml).toMatch(/CONTACT_MIN_FILL_MS\s*=\s*"\d+"/);
     });
   }
-  it('wrangler.toml tiene un KV para el rate limit (ADMIN_KV)', () => {
+  it('wrangler.toml declara el Durable Object SQLite del contador, también en env.qa', () => {
     const toml = readFileSync(resolve(here, '../../wrangler.toml'), 'utf8');
     expect(toml).toMatch(/binding\s*=\s*"ADMIN_KV"/);
+    expect(toml).toMatch(/name\s*=\s*"RATE_LIMIT_DO"/);
+    expect(toml).toMatch(/class_name\s*=\s*"RateLimitCounter"/);
+    expect(toml).toMatch(/new_sqlite_classes\s*=\s*\[\s*"RateLimitCounter"\s*\]/);
+    const qa = toml.split('\n[env.qa]\n')[1] || '';
+    expect(qa).toMatch(/name\s*=\s*"RATE_LIMIT_DO"/);
+    expect(qa).toMatch(/new_sqlite_classes\s*=\s*\[\s*"RateLimitCounter"\s*\]/);
   });
 });

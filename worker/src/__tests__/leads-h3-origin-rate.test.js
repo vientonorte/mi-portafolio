@@ -19,6 +19,7 @@ import {
   LEADS_RATE_LIMIT_PREFIX,
   RATE_LIMIT_PREFIX,
 } from '../lib/antibot.js';
+import { attachRateLimitDo } from './rate-limit-do-mock.js';
 
 const ORIGIN = 'https://vientonorte.io';
 const IP = '203.0.113.9';
@@ -37,12 +38,16 @@ function makeKv() {
 }
 
 function makeEnv(extra = {}) {
-  return {
+  const env = {
     ADMIN_KV: makeKv(),
     GA4_MP_API_SECRET: 'test-only',
     ALLOWED_ORIGIN: `${ORIGIN},https://www.vientonorte.io,http://localhost:5173`,
     ...extra,
   };
+  if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {
+    attachRateLimitDo(env);
+  }
+  return env;
 }
 
 const LEAD = {
@@ -227,20 +232,19 @@ describe('H3 · rate limit por IP en /api/leads', () => {
     expect((await checkLeadsRateLimit(env, req, t0 + 61_000)).limited).toBe(false);
   });
 
-  it('clave rl:leads:<hash> sin IP en claro, con TTL; no comparte cupo con /api/contact', async () => {
+  it('el contador de leads no escribe rl:leads en ADMIN_KV ni guarda la IP en claro', async () => {
     const env = makeEnv();
     await post(env, leadReq());
     const keys = [...env.ADMIN_KV.store.keys()].filter((k) => k.startsWith(LEADS_RATE_LIMIT_PREFIX));
-    expect(keys).toHaveLength(1);
-    expect(keys[0]).not.toContain(IP);
+    expect(keys).toHaveLength(0);
+    expect([...env.ADMIN_KV.store.keys()].some((k) => String(k).includes(IP))).toBe(false);
     expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith(RATE_LIMIT_PREFIX))).toBe(false);
-    expect(env.ADMIN_KV.put).toHaveBeenCalledWith(keys[0], '1', { expirationTtl: 660 });
   });
 
-  it('sin KV de rate limit falla abierto (no pierde leads reales) pero sigue exigiendo Origin', async () => {
-    const env = makeEnv();
-    delete env.ADMIN_KV; // handleCreateLead no persiste sin KV; solo comprobamos la guarda
+  it('sin Durable Object usa respaldo en memoria: el primer envío pasa y el siguiente al cupo es 429', async () => {
+    const env = makeEnv({ RATE_LIMIT_DO: undefined, LEADS_RATE_LIMIT: '1' });
     expect((await checkLeadsRateLimit(env, leadReq())).limited).toBe(false);
+    expect((await checkLeadsRateLimit(env, leadReq())).limited).toBe(true);
     expect((await post(env, leadReq(LEAD, { origin: null }))).status).toBe(403);
   });
 });

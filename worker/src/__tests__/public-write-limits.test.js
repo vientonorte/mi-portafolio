@@ -20,6 +20,7 @@ import {
   DEFAULT_DIAGNOSTICO_RATE_LIMIT,
   resetDemoHeatRateLimitMemory,
 } from '../lib/antibot.js';
+import { attachRateLimitDo } from './rate-limit-do-mock.js';
 import { MAX_PUBLIC_BODY_BYTES } from '../lib/read-json-body.js';
 
 const CORS = { 'Access-Control-Allow-Origin': 'https://vientonorte.io' };
@@ -42,7 +43,7 @@ function makeKv() {
 }
 
 function makeEnv(extra = {}) {
-  return {
+  const env = {
     ADMIN_KV: makeKv(),
     CONTACT_INBOX: INBOX,
     EMAIL: { send: vi.fn().mockResolvedValue({ messageId: 'm' }) },
@@ -51,6 +52,10 @@ function makeEnv(extra = {}) {
     CALENDAR_BOOKING_URL: 'https://calendar.app.google/TestBookingUrl',
     ...extra,
   };
+  if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) {
+    attachRateLimitDo(env);
+  }
+  return env;
 }
 
 function jsonReq(path, body, { ip = IP, headers = {}, origin = ORIGIN } = {}) {

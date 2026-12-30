@@ -65,21 +65,23 @@ Runbook completo del sitio: [`docs/CONTACT_AND_PRIVACY.md`](../docs/CONTACT_AND_
 Herramienta de agentes; el formulario del sitio usa `/api/contact`. Desde el Sprint 4:
 
 - **Origin obligatorio** y dentro de `ALLOWED_ORIGIN` (lista exacta; sin Origin, o `localhost` fuera de la lista → `403`, sin KV ni GA4 MP). Un cliente no-navegador puede falsear `Origin`: por eso va junto al límite.
-- **Límite por IP** (KV, IP hasheada, clave `rl:leads:`): `LEADS_RATE_LIMIT` (default 5) por `LEADS_RATE_WINDOW_SEC` (default 600 s) → `429` + `Retry-After`, sin lead nuevo ni evento MP. Contador aparte del de `/api/contact`.
+- **Límite por IP** (Durable Object SQLite, IP hasheada; solo `CF-Connecting-IP`): `LEADS_RATE_LIMIT` (default 5) por `LEADS_RATE_WINDOW_SEC` (default 600 s) → `429` + `Retry-After`, sin lead nuevo ni evento MP. Contador aparte del de `/api/contact`.
 - `intent` pasa por `stripControl` (A6; en `/api/contact` también `name` y `source`).
 - **Tope de body:** 16 KiB (`MAX_PUBLIC_BODY_BYTES`). Un body mayor responde `413`, con `Content-Length` o sin esa cabecera (se mide el tamaño real por flujo). No se guarda ni se envía nada.
 
 ## Escrituras públicas · límite por IP y tope de body
 
-`POST /api/booking`, `/api/diagnostico` y `/api/demo/heat` aplican límite por IP **antes** de leer el body. Al superarlo responden `429` + `Retry-After`, sin guardar registros ni enviar correos. Booking y diagnóstico usan KV (IP hasheada). Demo/heat usa un contador **en memoria por instancia**, con tamaño acotado (`DEMO_HEAT_MEMORY_MAX_KEYS`, default 2048): no escribe en `ADMIN_KV` ni en `RATE_LIMIT_KV`.
+`POST /api/booking`, `/api/diagnostico` y `/api/demo/heat` aplican límite por IP **antes** de leer el body. Al superarlo responden `429` + `Retry-After`, sin guardar registros ni enviar correos. Booking y diagnóstico cuentan en el Durable Object SQLite (IP hasheada). Demo/heat usa un contador **en memoria por instancia**, con tamaño acotado (`DEMO_HEAT_MEMORY_MAX_KEYS`, default 2048): el cupo no escribe en `ADMIN_KV` ni en `RATE_LIMIT_KV`.
 
 | Ruta | Variable | Default | Dónde cuenta |
 |------|----------|---------|--------------|
-| `/api/booking` (público) | `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s | KV |
-| `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s | KV |
+| `/api/contact` | `CONTACT_RATE_LIMIT` / `CONTACT_RATE_WINDOW_SEC` | 5 / 600 s | Durable Object |
+| `/api/leads` | `LEADS_RATE_LIMIT` / `LEADS_RATE_WINDOW_SEC` | 5 / 600 s | Durable Object |
+| `/api/booking` (público) | `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s | Durable Object |
+| `/api/diagnostico` | `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s | Durable Object |
 | `/api/demo/heat` | `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s | memoria por instancia |
 
-El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`. El cupo en memoria evita una escritura KV por cada uno de esos POST. El dato de calor de la demo sigue guardándose en KV como hasta ahora; solo el contador del límite deja de hacerlo.
+El umbral de demo/heat es más alto porque el cliente agrupa eventos y envía del orden de un POST cada 1,8 s; una sesión normal de varios minutos no debe recibir `429`. El dato de calor se agrupa y se escribe en KV con un presupuesto diario de 100 (ver [`RATE-LIMIT.md`](RATE-LIMIT.md)). Si falta o falla el Durable Object, los formularios usan respaldo en memoria y la demo no persiste eventos.
 
 `/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico` y `/api/demo/heat` comparten el tope de body de 16 KiB.
 

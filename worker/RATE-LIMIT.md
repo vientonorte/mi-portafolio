@@ -1,0 +1,66 @@
+# Límites de envío · IP confiable, contador atómico y fallos
+
+Tarjeta: `H8Xkh92E`. Este archivo no despliega nada.
+
+## Diseño
+
+Los envíos públicos (`/api/contact`, `/api/leads`, `/api/booking`, `/api/diagnostico`) y el arranque admin cuentan en un Durable Object SQLite (`RateLimitCounter`, binding `RATE_LIMIT_DO`). El plan gratuito admite Durable Objects SQLite. No hace falta contratar un servicio nuevo ni crear el namespace a mano: el primer deploy con la migración lo provisiona.
+
+Una sola instancia (`vn-rate-limit-v1`) serializa los incrementos. Así el cupo es el mismo entre aislados del worker y una ráfaga concurrente no abre huecos de lectura-luego-escritura.
+
+La IP de esos límites sale solo de `CF-Connecting-IP`. `X-Forwarded-For` no elige cupo. Si falta la cabecera confiable, o el valor no es IPv4/IPv6, todas esas peticiones comparten el cubo `missing`. IPv6 se agrupa por prefijo `/64`. En el objeto solo entra un hash; no se guarda la IP en claro.
+
+`/api/demo/heat` mantiene el cupo por IP en memoria de cada instancia, con tamaño acotado, sin escribir KV. Los datos de calor sí van a `ADMIN_KV`, pero el mismo Durable Object:
+
+- agrupa eventos (por defecto 16 eventos o 30 s) para no escribir en cada POST;
+- aplica un presupuesto diario global de **100 escrituras** (KV gratuito: 1000 escrituras/día; quedan ~900 para leads y login);
+- si el objeto falta o falla, la demo responde igual y **no** escribe KV.
+
+Si falta o falla el almacenamiento del límite, contacto, leads, booking y diagnóstico usan un respaldo en memoria por instancia: el primer envío legítimo pasa y, al superar el mismo umbral, responden `429`. El aviso de log es `{ scope, reason }` (`missing` o `error`), sin IP, nombre, correo, teléfono ni cuerpo.
+
+El arranque admin usa el mismo contador (8 intentos / 15 min). Si el almacenamiento falta o falla, responde `503` y no crea sesión.
+
+`GET /api/pay/status` sigue con su KV `RATE_LIMIT_KV`. Esta tarjeta no cambia pagos, Fintoc, `CONTACT_INBOX` ni Turnstile. El puente autenticado de Calendar en booking sigue exento del cupo público.
+
+## Variables
+
+| Variable | Default | Uso |
+|----------|---------|-----|
+| `CONTACT_RATE_LIMIT` / `CONTACT_RATE_WINDOW_SEC` | 5 / 600 s | contacto |
+| `LEADS_RATE_LIMIT` / `LEADS_RATE_WINDOW_SEC` | 5 / 600 s | leads |
+| `BOOKING_RATE_LIMIT` / `BOOKING_RATE_WINDOW_SEC` | 5 / 600 s | booking público |
+| `DIAGNOSTICO_RATE_LIMIT` / `DIAGNOSTICO_RATE_WINDOW_SEC` | 5 / 600 s | diagnóstico |
+| `DEMO_HEAT_RATE_LIMIT` / `DEMO_HEAT_RATE_WINDOW_SEC` | 400 / 600 s | cupo demo en memoria |
+| `DEMO_HEAT_KV_WRITE_BUDGET` | 100 | escrituras KV de la demo por día UTC |
+| `DEMO_HEAT_FLUSH_EVENTS` | 16 | eventos agrupados antes de persistir |
+| `DEMO_HEAT_FLUSH_MS` | 30000 | espera máxima antes de persistir |
+
+El panel admin lee el calor desde KV: puede ir unos segundos atrasado hasta el siguiente lote.
+
+## Despliegue
+
+Comando canónico (sin cambiar):
+
+```sh
+cd worker && npm ci && npx --no-install wrangler deploy --keep-vars
+```
+
+`--keep-vars` conserva vars y secrets del dashboard. La migración `v1-rate-limit-sqlite` (`new_sqlite_classes = ["RateLimitCounter"]`) va en el toml de producción y repetida en `[env.qa]`. Wrangler no hereda `durable_objects` ni `migrations` en el entorno qa. El worker de qa es otro script: su SQLite no comparte cupos ni presupuesto con producción.
+
+No crear namespaces ni buckets en Cloudflare desde este cambio. No cambiar de plan.
+
+Implicancias:
+
+- El primer deploy aplica la migración y crea el namespace SQLite. Las migraciones de Durable Objects no se despliegan de forma gradual.
+- Tras esa migración, deploys posteriores deben seguir declarando el tag `v1-rate-limit-sqlite`.
+- Las claves KV viejas `rl:*` y `bootstrap:rate:*` dejan de escribirse; las que queden caducan solas.
+- `RATE_LIMIT_KV` de pagos no se toca.
+
+## Rollback
+
+1. Volver a desplegar el commit anterior de `main` con el mismo comando `--keep-vars`.
+2. El código viejo vuelve a contar en KV. El namespace SQLite puede quedar provisionado sin uso; no hace falta borrarlo para recuperar el comportamiento anterior.
+3. Borrar la clase (`deleted_classes`) elimina el SQLite y **no** forma parte de un rollback rutinario.
+4. Un rollback no recrea cupos: las ventanas en KV empiezan de cero o retoman claves `rl:*` que aún no hayan expirado.
+
+QA: [`QA-E2E.md`](QA-E2E.md). Deploy: [`DEPLOY.md`](DEPLOY.md).
