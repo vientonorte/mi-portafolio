@@ -189,6 +189,7 @@ describe('H4 · el MP no bloquea la respuesta', () => {
     await sendGa4MpEvent(env(), { eventName: 'lead_server', params: {} });
     expect(spy).toHaveBeenCalledWith(2000);
     expect(MP_TIMEOUT_MS).toBe(2000);
+    expect(fetch.mock.calls[0][1].redirect).toBe('manual');
   });
 
   it('si GA se cuelga, sendGa4MpEvent termina por timeout (sin lanzar)', async () => {

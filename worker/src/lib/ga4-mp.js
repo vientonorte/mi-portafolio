@@ -2,6 +2,7 @@
  * GA4 Measurement Protocol (server). Secret: npx --no-install wrangler secret put GA4_MP_API_SECRET
  * Never log the secret. Skip if unset.
  */
+import { credentialedFetch, isRedirectStatus } from './outbound.js';
 
 const MP_URL = 'https://www.google-analytics.com/mp/collect';
 const DEFAULT_MEASUREMENT_ID = 'G-G7JXJKGCDV';
@@ -163,13 +164,19 @@ export async function sendGa4MpEvent(env, { eventName, params, clientId }) {
   const url = `${MP_URL}?measurement_id=${encodeURIComponent(measurementId)}&api_secret=${encodeURIComponent(secret)}`;
 
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+    const res = await credentialedFetch(
+      fetch,
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
       // H4 · nunca colgado: GA lento o caído no puede retener al worker más de 2 s.
-      signal: AbortSignal.timeout(MP_TIMEOUT_MS),
-    });
+      MP_TIMEOUT_MS
+    );
+    // 3xx: error; no se sigue Location (el secreto va en la query).
+    if (isRedirectStatus(res.status)) return { ok: false, status: res.status };
     return { ok: res.ok, status: res.status };
   } catch (err) {
     console.warn('[ga4-mp] send failed:', err?.message || err);

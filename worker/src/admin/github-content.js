@@ -1,3 +1,10 @@
+import {
+  GITHUB_API_TIMEOUT_MS,
+  credentialedFetch,
+  isRedirectStatus,
+  isTimeoutError,
+} from '../lib/outbound.js';
+
 const API = 'https://api.github.com';
 
 function repoConfig(env) {
@@ -31,18 +38,38 @@ function repoPath(entry) {
 async function gh(env, method, pathname, body) {
   const { owner, repo, token } = repoConfig(env);
   if (!token) throw new Error('GITHUB_CONTENTS_TOKEN no configurado');
-  const res = await fetch(`${API}/repos/${owner}/${repo}${pathname}`, {
-    method,
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'User-Agent': 'vientonorte-cms',
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
+  let res;
+  try {
+    // redirect manual + timeout 8 s: el token no sigue un 3xx y la petición no queda colgada.
+    res = await credentialedFetch(
+      fetch,
+      `${API}/repos/${owner}/${repo}${pathname}`,
+      {
+        method,
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'User-Agent': 'vientonorte-cms',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+      GITHUB_API_TIMEOUT_MS
+    );
+  } catch (err) {
+    throw new Error(isTimeoutError(err) ? 'GitHub no respondió a tiempo' : 'GitHub no disponible');
+  }
+  if (isRedirectStatus(res.status)) {
+    throw new Error('GitHub respondió con redirección');
+  }
+  let data = {};
+  try {
+    data = await res.json();
+  } catch (err) {
+    // Timeout al leer el body: no devolver {} como éxito.
+    if (isTimeoutError(err)) throw new Error('GitHub no respondió a tiempo');
+  }
   if (!res.ok) {
     const msg = data.message || `GitHub ${res.status}`;
     throw new Error(msg);
