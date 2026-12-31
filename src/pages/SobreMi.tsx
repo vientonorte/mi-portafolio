@@ -7,6 +7,7 @@ import { MetodoRoEvidence } from '../components/organisms/MetodoRoEvidence';
 import { Testimonials } from '../components/organisms/Testimonials';
 import { Contact } from '../components/organisms/Contact';
 import { NavigablePrototypes } from '../components/organisms/NavigablePrototypes';
+import { CareerPrototypes } from '../components/organisms/CareerPrototypes';
 import { ProcessNavigation } from '../components/molecules/ProcessNavigation';
 import { Breadcrumbs } from '../components/molecules/Breadcrumbs';
 
@@ -38,7 +39,7 @@ const SobreMi = () => {
     { id: 'experiencia', number: '04', label: es ? 'Trayecto' : 'Timeline' },
     { id: 'voluntariado', number: '05', label: es ? 'Voluntariado' : 'Volunteer' },
     { id: 'evidencia-vn', number: '06', label: es ? 'Casos' : 'Cases' },
-    { id: 'prototipos', number: '07', label: es ? 'Prototipos' : 'Prototypes' },
+    { id: ro ? 'prototipos-carrera' : 'prototipos', number: '07', label: es ? 'Prototipos' : 'Prototypes' },
     { id: 'testimonios', number: '08', label: es ? 'Voces' : 'Voices' },
     { id: 'contacto', number: '09', label: es ? 'Contacto' : 'Contact' },
   ];
@@ -93,7 +94,7 @@ const SobreMi = () => {
       <Experience />
       <Volunteer />
       <MetodoRoEvidence />
-      {ro ? null : <NavigablePrototypes />}
+      {ro ? <CareerPrototypes /> : <NavigablePrototypes />}
       <Testimonials />
       {ro ? null : (
         <section
