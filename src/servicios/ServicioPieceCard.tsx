@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DeviceMockup } from "../components/molecules/DeviceMockup";
 import { assetUrl } from "../components/marketing/marketing-env";
@@ -51,6 +52,7 @@ export function ServicioPieceCard({
   startingPoint?: string;
   casoHref?: string;
 }) {
+  const [detailOpen, setDetailOpen] = useState(false);
   return (
     <article
       {...{ [dataAttr]: id }}
@@ -93,25 +95,29 @@ export function ServicioPieceCard({
             </a>
           </p>
         ) : null}
-        {/* Nivel 2: detalle en <details>/<summary> nativo (teclado y estado expandido sin JS). */}
+        {/* Nivel 2: detalle en <details>/<summary> nativo; el contenido se monta solo cuando está abierto. */}
         {findings.length > 0 || startingPoint ? (
-          <details data-case-detail className="group mt-3">
+          <details data-case-detail className="group mt-3" onToggle={(e) => setDetailOpen(e.currentTarget.open)}>
             <summary className={DETAIL_SUMMARY_CLASS}>
               Ver detalle
               <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
-            {findings.length > 0 ? (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
-                {findings.map((finding) => (
-                  <li key={finding}>{finding}</li>
-                ))}
-              </ul>
-            ) : null}
-            {startingPoint ? (
-              <p data-starting-point className="mt-4 rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground">
-                <strong className="font-semibold">Punto de partida, no resultado: </strong>
-                {startingPoint}
-              </p>
+            {detailOpen ? (
+              <>
+                {findings.length > 0 ? (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
+                    {findings.map((finding) => (
+                      <li key={finding}>{finding}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                {startingPoint ? (
+                  <p data-starting-point className="mt-4 rounded-md border border-border bg-muted/50 p-3 text-sm text-foreground">
+                    <strong className="font-semibold">Punto de partida, no resultado: </strong>
+                    {startingPoint}
+                  </p>
+                ) : null}
+              </>
             ) : null}
           </details>
         ) : null}

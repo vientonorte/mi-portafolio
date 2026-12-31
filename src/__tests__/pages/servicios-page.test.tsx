@@ -35,7 +35,7 @@ const isAllowedHref = (href: string) =>
   href === "mailto:contacto@vientonorte.io";
 
 describe("/servicios/ prerender (react-dom/server)", () => {
-  it("renders the 3 cards in PO v3 order (web → revisión → consultoría) with prices", () => {
+  it("renders the 3 cards in PO v3 order (web → revisión → consultoría) with prices", async () => {
     const cards = [...doc.querySelectorAll("[data-card]")];
     expect(cards.map((c) => c.getAttribute("data-card"))).toEqual([
       "web-pymes",
@@ -59,13 +59,29 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
     expect(cards[0].textContent).toContain("72 horas");
-    expect(cards[0].textContent).toContain("100%");
-    expect(cards[0].textContent).toContain("un solo pago");
     expect(cards[0].textContent).not.toContain("50/50");
-    expect(cards[0].textContent).toContain("después del primer contacto");
+    // Detalles lazy: el contenido se monta al abrir cada detalle en el cliente.
+    const { cleanup, render: renderClient, fireEvent: fire, waitFor: wait } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { container: client } = renderClient(createElement(ServiciosPage));
+    try {
+      const opened = [...client.querySelectorAll<HTMLElement>("[data-card]")];
+      expect(opened).toHaveLength(cards.length);
+      for (const c of opened) {
+        fire.click(c.querySelector("details[data-detail] summary")!);
+      }
+      await wait(() => {
+        for (const c of opened) expect(c.textContent).toContain("Qué incluye");
+      });
+      expect(opened[0].textContent).toContain("100%");
+      expect(opened[0].textContent).toContain("un solo pago");
+      expect(opened[0].textContent).not.toContain("50/50");
+      expect(opened[0].textContent).toContain("después del primer contacto");
+      for (const c of opened) expect(c.textContent).toContain("Para quién");
+    } finally {
+      cleanup();
+    }
     for (const c of cards) {
-      expect(c.textContent).toContain("Para quién");
-      expect(c.textContent).toContain("Qué incluye");
       expect(c.querySelector("img")).not.toBeNull();
       expect(c.querySelector('a[href="#contacto"][data-intent]')).not.toBeNull();
     }
