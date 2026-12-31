@@ -21,6 +21,9 @@ interface ImportMetaEnv {
    * El apex (`vite.config.ts`) lo fija en cadena vacía para que el entorno no lo encienda.
    */
   readonly VITE_RO_PORTFOLIO?: string;
+
+  /** Solo build:ro (define en vite.ro.config.ts): canonical de la ficha en ro.vientonorte.io. */
+  readonly VITE_RO_CANONICAL?: string;
 }
 
 interface ImportMeta {

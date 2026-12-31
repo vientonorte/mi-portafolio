@@ -112,6 +112,8 @@
     "qa:no-mascotapp": "bash scripts/check-prod-no-mascotapp.sh",
     "qa:no-placeholders": "bash scripts/check-dist-no-placeholders.sh",
     "qa:sobre-mi-images": "node scripts/check-dist-sobre-mi-images.mjs",
+    "qa:ro": "node scripts/check-dist-ro.mjs dist-ro",
+    "qa:no-third-party-names": "node scripts/check-dist-ro.mjs --names-only dist",
     "qa:no-leaks": "node scripts/check-dist-no-leaks.mjs dist",
     "qa:no-leaks-ocr": "node scripts/check-dist-no-leaks-ocr.mjs dist",
     "qa:no-indexable-todo": "node scripts/check-dist-no-indexable-todo.mjs dist",

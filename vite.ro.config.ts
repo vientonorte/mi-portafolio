@@ -23,6 +23,9 @@ const appShim = path.resolve(__dirname, 'src/ro/app-shim.ts');
 const navigablePrototypes = path.resolve(__dirname, 'src/data/navigable-prototypes.ts');
 const roNavigablePrototypes = path.resolve(__dirname, 'src/ro/navigable-prototypes.ro.ts');
 
+/** Normaliza rutas de Windows (\\) a Unix (/) para comparaciones con IDs de Vite. */
+const normalizePath = (id: string): string => id.replace(/\\/g, '/').split('?')[0];
+
 /** Lista vacía del apex → fichas de ro. Ningún build del apex importa el módulo de ro. */
 function vnRoPrototypes(): Plugin {
   return {
@@ -31,7 +34,7 @@ function vnRoPrototypes(): Plugin {
     async resolveId(source, importer, options) {
       if (!importer || !source.includes('navigable-prototypes')) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      if (resolved && resolved.id.split('?')[0] === navigablePrototypes) return roNavigablePrototypes;
+      if (resolved && normalizePath(resolved.id) === normalizePath(navigablePrototypes)) return roNavigablePrototypes;
       return resolved;
     },
   };
@@ -44,10 +47,10 @@ function vnRoNoApp(): Plugin {
     enforce: 'pre',
     async resolveId(source, importer, options) {
       if (!importer) return null;
-      const from = importer.split('?')[0];
-      if (from === canonicalSobreMi && source === '../App') return appShim;
+      const from = normalizePath(importer);
+      if (from === normalizePath(canonicalSobreMi) && source === '../App') return appShim;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      if (resolved && resolved.id.split('?')[0] === appModule) {
+      if (resolved && normalizePath(resolved.id) === normalizePath(appModule)) {
         throw new Error(`build:ro · ${path.relative(__dirname, from)} importa src/App.tsx; la ficha de ro no puede arrastrar el router de App`);
       }
       return resolved;
@@ -61,6 +64,7 @@ export default defineConfig({
   define: {
     ...(typeof base.define === 'object' && base.define ? base.define : {}),
     'import.meta.env.VITE_RO_PORTFOLIO': JSON.stringify('1'),
+    'import.meta.env.VITE_RO_CANONICAL': JSON.stringify('https://ro.vientonorte.io/'),
   },
   plugins: [vnRoNoApp(), vnRoPrototypes(), ...plugins],
   // Los assets de public/ se copian por referencia en scripts/build-ro.mjs (sin CV, sin sw.js, sin el sitio entero).
