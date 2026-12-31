@@ -29,11 +29,7 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     expect(doc.getElementById("logo-strip-heading")).toBeNull();
     expect(doc.getElementById("experiencia")).toBeNull();
     expect(doc.getElementById("casos")).toBeNull();
-    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([
-      "claro",
-      "walmart",
-      "transvip",
-    ]);
+    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([]);
     expect(doc.getElementById("quien")).toBeNull();
     expect(doc.getElementById("como-trabajamos")).toBeNull();
     expect(html).not.toContain("Han confiado en Viento Norte");
@@ -77,50 +73,20 @@ describe("/servicios/ v2 — prerender base '/' (producción)", () => {
     expect(doc.getElementById("como-trabajamos")).toBeNull();
   });
 
-  it("conceptos usan el mockup estándar: una pantalla en DeviceMockup, sin el tablero de Figma", () => {
-    const claro = doc.querySelector("[data-concept='claro']")!;
-    const walmart = doc.querySelector("[data-concept='walmart']")!;
-    const transvip = doc.querySelector("[data-concept='transvip']")!;
-    expect(claro.querySelector("img")?.getAttribute("src")).toBe(
-      "/images/cases/claro/tienda-equipos-screen.png"
-    );
-    expect(claro.textContent).toContain("claro · tienda equipos");
-    expect(claro.textContent).toContain("vía Havas");
-    expect(claro.textContent).toContain("Siguen en producción");
-    expect(claro.textContent).not.toContain("no encargado por la marca");
-    expect(walmart.textContent).toContain("Encargo de la marca");
-    expect(walmart.textContent).not.toContain("exploración");
-    expect(transvip.textContent).toContain("Encargo del equipo de producto");
+  it("experiencias propias conservan sus mockups y no muestran galería de conceptos", () => {
     expect(doc.getElementById("experiencias")?.textContent).toContain("Experiencia y método en práctica");
-    expect(claro.querySelector("img")?.className).toContain("aspect-[16/10]");
     expect(doc.querySelector("[data-vn-case='comercio-chile'] img")?.className).not.toContain("aspect-[16/10]");
     expect(doc.querySelector("[data-vn-case='x-cms'] img")?.className).not.toContain("aspect-[16/10]");
     expect(doc.querySelector("[data-vn-case='comercio-chile']")?.textContent).toContain("comercio · diagnóstico");
     expect(doc.querySelector("[data-concept-gallery]")).toBeNull();
-    expect(walmart.textContent).toContain("lider · correo");
-    expect(walmart.querySelector("img")?.getAttribute("src")).toBe(
-      "/images/cases/walmart/catalogo-screen.png"
-    );
-    expect(walmart.querySelector("img")?.getAttribute("width")).toBe("125");
-    expect(walmart.querySelector("img")?.getAttribute("data-pixel-scale")).toBe("2");
-    expect(walmart.querySelector("img")?.className).toContain("[image-rendering:pixelated]");
-    expect(walmart.querySelector("img")?.className).not.toContain("aspect-[16/10]");
-    expect(transvip.textContent).toContain("transvip · system design");
-    expect(transvip.querySelector("img")?.getAttribute("src")).toBe(
-      "/images/cases/transvip/system-design-proposito.png"
-    );
   });
 
-  it("Monitas y El recorrido no aparecen; pyme de mobiliario educacional sigue en la grilla; conceptos son Claro, Walmart y Transvip", () => {
+  it("Monitas y El recorrido no aparecen; pyme de mobiliario educacional sigue en la grilla; no aparecen marcas de carrera", () => {
     expect(doc.getElementById("casos")).toBeNull();
     expect(doc.body.textContent ?? "").not.toContain("Monitas");
     expect(doc.body.textContent ?? "").not.toContain("El recorrido");
     expect(doc.querySelector('[data-vn-case="mobiliario-edu"]')).not.toBeNull();
-    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([
-      "claro",
-      "walmart",
-      "transvip",
-    ]);
+    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([]);
   });
 
   it("section order: hero → opciones → casos-vn → conceptos → contacto (sin «Experiencia de Rö», Rö 11-dic)", () => {
@@ -155,11 +121,7 @@ describe("/servicios/ v2 — prerender base '/qa/' (QA)", () => {
   it("QA también sin placeholders (TL 9-oct): MASCOTAPP sin imagen no se renderiza, sin texto «pendiente de exportar»", () => {
     const { html, doc } = renderQa();
     expect(doc.getElementById("casos")).toBeNull();
-    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([
-      "claro",
-      "walmart",
-      "transvip",
-    ]);
+    expect([...doc.querySelectorAll("#conceptos [data-concept]")].map((el) => el.getAttribute("data-concept"))).toEqual([]);
     expect(doc.querySelector("[data-placeholder]")).toBeNull();
     expect(html).not.toContain("pendiente-ro");
     expect(html).not.toContain("Imagen pendiente de exportar");

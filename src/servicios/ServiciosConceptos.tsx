@@ -5,7 +5,6 @@ import { ServicioPieceCard } from "./ServicioPieceCard";
 import { ServiciosCasos } from "./ServiciosCasos";
 import { conceptCases, type ConceptCase } from "./servicios-content";
 
-
 function ConceptCard({ item }: { item: ConceptCase }) {
   // Asset pendiente (p. ej. MASCOTAPP): la card no se renderiza (sin caja placeholder).
   if (!item.image) return null;
@@ -26,9 +25,11 @@ function ConceptCard({ item }: { item: ConceptCase }) {
   );
 }
 
-/** Solo conceptos con portada (Claro, Walmart, Transvip). Sin ninguno, la sección no se renderiza. */
+/** Solo conceptos propios con portada. Sin ninguno, la sección no se renderiza. */
 export function ServiciosConceptos({ embedded = false }: { embedded?: boolean }) {
-  const visible = conceptCases().filter((item) => item.image || placeholdersEnabled());
+  const visible = conceptCases()
+    .filter((item) => item.image || placeholdersEnabled())
+    .filter((item) => !["claro", "walmart", "transvip"].includes(item.id));
   if (visible.length === 0) return null;
   if (embedded) {
     return (
