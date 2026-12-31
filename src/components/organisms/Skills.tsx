@@ -228,6 +228,7 @@ export function Skills() {
       >
         {chips.map((chip) => (
           <Badge
+            role="listitem"
             key={chip}
             variant="outline"
             className="border-border/80 px-3 py-1.5 text-sm font-medium"

@@ -208,6 +208,7 @@ export function ServiciosContactForm({
       <fieldset
         id={ids.intent}
         tabIndex={-1}
+        role="radiogroup"
         aria-required="true"
         aria-invalid={intentError ? true : undefined}
         aria-describedby={intentError ? errorId("intent") : undefined}
