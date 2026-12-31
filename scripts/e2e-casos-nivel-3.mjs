@@ -67,7 +67,7 @@ try {
     await page.locator('[role="dialog"]:not([data-consent-banner])').waitFor({ state: "visible", timeout: 5000 });
     await page.keyboard.press("Escape");
     await page.locator('[role="dialog"]:not([data-consent-banner])').waitFor({ state: "hidden", timeout: 5000 });
-  } catch (e) {
+  } catch {
     fail("un clic real en el centro de la lámina no abrió el lightbox");
   }
 
