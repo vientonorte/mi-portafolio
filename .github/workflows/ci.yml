@@ -305,6 +305,11 @@ jobs:
           node scripts/e2e-noticias-slug.mjs http://127.0.0.1:4173
           node scripts/e2e-casos-nivel-3.mjs http://127.0.0.1:4173
           node scripts/e2e-servicios-en.mjs http://127.0.0.1:4173
+          node scripts/check-en-home.mjs dist
+          for route in /en/ /en/servicios/ /en/campo/; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:4173$route")" = "200"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:4173/en/ruta-inexistente-qa/")" = "404"
           node scripts/e2e-campo-en.mjs http://127.0.0.1:4173
           node scripts/e2e-campo-cues.mjs http://127.0.0.1:4173
           node scripts/e2e-servicios-above-fold.mjs http://127.0.0.1:4173
