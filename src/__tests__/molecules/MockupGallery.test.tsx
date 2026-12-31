@@ -95,4 +95,20 @@ describe("MockupGallery", () => {
       process.off("uncaughtException", onUncaught);
     }
   });
+
+  it('abre el lightbox al hacer clic en Ampliar imagen', async () => {
+    renderGallery({});
+    const user = userEvent.setup();
+    const button = screen.getAllByRole("button", { name: "Ampliar imagen" })[0];
+    await user.click(button);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it('el botón de lightbox está por encima de la imagen', async () => {
+    renderGallery({});
+    const img = document.querySelector("[data-slide] img") as Element;
+    const btn = document.querySelector("[data-slide-open]") as Element;
+    const zOf = (el: Element) => Number(/(?:^|\s)z-\[(\d+)\]/.exec(el.getAttribute("class") ?? "")?.[1] ?? 0);
+    expect(zOf(btn)).toBeGreaterThan(zOf(img));
+  });
 });

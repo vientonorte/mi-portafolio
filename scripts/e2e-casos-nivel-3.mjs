@@ -53,10 +53,28 @@ try {
   if (!/noindex/i.test(robots || "")) fail(`pieza indexable: ${robots}`);
   if (!(await page.locator("body").innerText()).match(/edu[ _-]?21/i)) fail("falta el nombre público Edu 21 en la pieza");
 
+  const bodyText = await page.locator("body").innerText();
+  if (/\bTODO\b/.test(bodyText)) fail("texto TODO visible en la pieza");
+
+  const tile = page.locator("[data-slide]").nth(1);
+  await tile.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(600);
+  const box = await tile.locator("[data-slide-open]").boundingBox();
+  if (!box) fail("no hay caja del botón de la lámina");
+
+  try {
+    if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.locator('[role="dialog"]:not([data-consent-banner])').waitFor({ state: "visible", timeout: 5000 });
+    await page.keyboard.press("Escape");
+    await page.locator('[role="dialog"]:not([data-consent-banner])').waitFor({ state: "hidden", timeout: 5000 });
+  } catch (e) {
+    fail("un clic real en el centro de la lámina no abrió el lightbox");
+  }
+
   const trigger = page.locator("[data-slide] button").first();
   await trigger.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.locator('[role="dialog"]:not([data-consent-banner])');
+  const dialog = page.locator('[role="dialog"]:not([data-consent-banner]):not([data-consent-banner])');
   await dialog.waitFor({ state: "visible" });
   const before = (await dialog.innerText()).slice(0, 80);
   await page.keyboard.press("ArrowRight");
