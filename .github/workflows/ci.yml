@@ -219,6 +219,12 @@ jobs:
         run: npm run qa:no-removed-claims
       - name: Apex sin Figma de clientes
         run: npm run qa:apex-no-client-figma
+      - name: Sin nombres reales de terceros en dist (denylist por hash; solo file:line:col + prefijo en el log)
+        run: npm run qa:no-third-party-names
+      - name: ro — build:ro con canonical propio, sin datos personales
+        run: |
+          npm run build:ro
+          npm run qa:ro
       - name: Bundle size check
         run: |
           BUNDLE=$(du -k dist/assets/*.js | sort -n | tail -1 | cut -f1)
@@ -413,6 +419,7 @@ jobs:
           fi
           E2E_MAIN_BASE=http://127.0.0.1:4174 node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
           node scripts/e2e-page-location-gtm.mjs http://127.0.0.1:4173
+          node scripts/e2e-generate-lead.mjs http://127.0.0.1:4173
           QA_BROWSERS=chromium,webkit,firefox node scripts/qa-consent-network.mjs http://127.0.0.1:4173
 
   a11y:

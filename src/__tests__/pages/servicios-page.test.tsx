@@ -308,7 +308,7 @@ describe("/servicios/ contact form (client)", () => {
     expect(p.intent.length).toBeLessThanOrEqual(80);
   });
 
-  const intentGroup = () => screen.getByRole("group", { name: /¿Qué te gustaría conversar\?/ });
+  const intentGroup = () => screen.getByRole("radiogroup", { name: /¿Qué te gustaría conversar\?/ });
   const checkedIntent = () =>
     (screen.queryByRole("radio", { checked: true }) as HTMLInputElement | null)?.value ?? "";
 

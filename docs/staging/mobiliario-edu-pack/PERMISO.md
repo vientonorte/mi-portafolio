@@ -48,7 +48,7 @@ Staging thumbs se mantienen como espejo en `docs/staging/mobiliario-edu-pack/thu
 
 ## Nombre público (2026-12-17)
 
-Rö pidió publicar el caso como **Edu 21**. El id y las imágenes siguen en `mobiliario-edu`. No se agregan cotizaciones ni KPIs nuevos. El punto de partida SEO (15,4 s, «Deficiente») ya estaba en la ficha.  
+**Rö, 2027-01-01 21:30 CL, chat de TL: autoriza publicar como Edu 21.** El nombre está publicado desde #467 (d8eb3ce, 17-dic-2026). El id y las imágenes siguen en `mobiliario-edu`. No se agregan cotizaciones ni KPIs nuevos. El punto de partida SEO (15,4 s, «Deficiente») ya estaba en la ficha.  
 
 ## Tras GO (hecho)
 
