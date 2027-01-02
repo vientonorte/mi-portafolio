@@ -318,6 +318,73 @@ describe('POST /api/pay/mp/webhook', () => {
     expect(order.status).toBe(orderStatus);
   });
 
+  it('pedido unknown de checkout se puede marcar paid por el webhook', async () => {
+    const env = makeEnv();
+    env.PAY_LEDGER.get().seedOrder({
+      externalReference: REF,
+      amount: 30000,
+      currencyId: 'CLP',
+      status: 'unknown',
+    });
+    vi.stubGlobal('fetch', mockMp());
+    expect((await worker.fetch(await signedRequest(), env, ctx)).status).toBe(200);
+    expect(orderOf(env)).toMatchObject({ status: 'paid', paymentId: PAYMENT_ID });
+  });
+
+  it('completePreference no pisa paid ni needs_review', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', mockMp());
+    await worker.fetch(await signedRequest(), env, ctx);
+    const stub = env.PAY_LEDGER.get();
+    const paid = orderOf(env);
+    const afterPaid = stub.completePreference({
+      orderId: paid.orderId,
+      preferenceId: 'pref-late',
+      initPoint: 'https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=pref-late',
+      expiresAt: Date.now() + 60_000,
+    });
+    expect(afterPaid.status).toBe('paid');
+    expect(orderOf(env).status).toBe('paid');
+
+    vi.stubGlobal('fetch', mockMp(paymentBody({ status: 'refunded', date_last_updated: '2027-01-02T03:00:00.000Z' })));
+    await worker.fetch(await signedRequest({ requestId: 'rev', notificationId: 'n-rev' }), env, ctx);
+    const review = orderOf(env);
+    const afterReview = stub.completePreference({
+      orderId: review.orderId,
+      preferenceId: 'pref-later',
+      initPoint: 'https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=pref-later',
+      expiresAt: Date.now() + 60_000,
+    });
+    expect(afterReview.status).toBe('needs_review');
+    expect(orderOf(env).status).toBe('needs_review');
+  });
+
+  it('pedido pagado por webhook hace que reserveCheckout responda paid', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', mockMp());
+    await worker.fetch(await signedRequest(), env, ctx);
+    const reserved = env.PAY_LEDGER.get().reserveCheckout({
+      orderId: orderOf(env).orderId,
+      amount: 30000,
+      currencyId: 'CLP',
+    });
+    expect(reserved.outcome).toBe('paid');
+  });
+
+  it('live_mode ausente o null en el pago no marca pagado', async () => {
+    const env = makeEnv();
+    const payment = paymentBody();
+    delete payment.live_mode;
+    vi.stubGlobal('fetch', mockMp(payment));
+    await worker.fetch(await signedRequest(), env, ctx);
+    expect(orderOf(env).status).not.toBe('paid');
+
+    const env2 = makeEnv();
+    vi.stubGlobal('fetch', mockMp(paymentBody({ live_mode: null })));
+    await worker.fetch(await signedRequest({ requestId: REQUEST_ID + '-null' }), env2, ctx);
+    expect(orderOf(env2).status).not.toBe('paid');
+  });
+
   it('live_mode true en modo test no marca pagado', async () => {
     const env = makeEnv();
     vi.stubGlobal('fetch', mockMp(paymentBody({ live_mode: true })));

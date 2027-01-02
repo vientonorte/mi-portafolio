@@ -44,6 +44,7 @@ async function seedOrder() {
 }
 
 function mockPayment(externalReference, over = {}) {
+  const paymentId = over.id || PAYMENT_ID;
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url = typeof input === 'string' ? input : input.url;
     if (!String(url).startsWith('https://api.mercadopago.com/v1/payments/')) {
@@ -51,7 +52,7 @@ function mockPayment(externalReference, over = {}) {
     }
     return new Response(
       JSON.stringify({
-        id: PAYMENT_ID,
+        id: paymentId,
         status: 'approved',
         status_detail: 'accredited',
         transaction_amount: 30000,
@@ -67,11 +68,15 @@ function mockPayment(externalReference, over = {}) {
   });
 }
 
-async function signedWebhook({ requestId = REQUEST_ID, notificationId = 'notif-' + PAYMENT_ID } = {}) {
+async function signedWebhook({
+  requestId = REQUEST_ID,
+  notificationId = 'notif-' + PAYMENT_ID,
+  paymentId = PAYMENT_ID,
+} = {}) {
   const ts = String(Date.now());
-  const manifest = buildMpManifest({ dataId: PAYMENT_ID, requestId, ts });
+  const manifest = buildMpManifest({ dataId: paymentId, requestId, ts });
   const v1 = await hmacSha256Hex(WHSEC, manifest);
-  return call('/api/pay/mp/webhook?data.id=' + PAYMENT_ID + '&type=payment', {
+  return call('/api/pay/mp/webhook?data.id=' + paymentId + '&type=payment', {
     method: 'POST',
     origin: null,
     headers: {
@@ -82,7 +87,7 @@ async function signedWebhook({ requestId = REQUEST_ID, notificationId = 'notif-'
       action: 'payment.updated',
       type: 'payment',
       live_mode: false,
-      data: { id: PAYMENT_ID },
+      data: { id: paymentId },
       id: notificationId,
     },
     envOverrides: payEnv(),
@@ -125,6 +130,62 @@ describe('webhook MP con PayLedger real', () => {
       status: 'needs_review',
       paymentId: PAYMENT_ID,
     });
+  });
+
+  it('unknown se marca paid y completePreference no pisa paid ni needs_review', async () => {
+    const stub = ledger();
+    const reserved = await stub.reserveCheckout({
+      orderId: 'ord-mp-unknown',
+      amount: 30000,
+      currencyId: 'CLP',
+    });
+    const unknown = await stub.markUnknown({ orderId: reserved.order.orderId });
+    expect(unknown.status).toBe('unknown');
+    const ref = reserved.order.externalReference;
+    const paymentId = '555000111';
+    mockPayment(ref, { id: paymentId });
+    const paidRes = await signedWebhook({ notificationId: 'n-unknown', paymentId });
+    expect(paidRes.status).toBe(200);
+    expect(await stub.getOrderByReference({ externalReference: ref })).toMatchObject({
+      status: 'paid',
+      paymentId,
+    });
+
+    const afterPaid = await stub.completePreference({
+      orderId: reserved.order.orderId,
+      preferenceId: 'pref-late',
+      initPoint: 'https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=pref-late',
+      expiresAt: Date.now() + 60_000,
+    });
+    expect(afterPaid.status).toBe('paid');
+
+    const again = await stub.reserveCheckout({
+      orderId: reserved.order.orderId,
+      amount: 30000,
+      currencyId: 'CLP',
+    });
+    expect(again.outcome).toBe('paid');
+  });
+
+  it('live_mode ausente en el pago no marca paid en el DO', async () => {
+    const stub = ledger();
+    const reserved = await stub.reserveCheckout({
+      orderId: 'ord-mp-live-null',
+      amount: 30000,
+      currencyId: 'CLP',
+    });
+    await stub.completePreference({
+      orderId: reserved.order.orderId,
+      preferenceId: 'pref-live',
+      initPoint: 'https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=pref-live',
+      expiresAt: Date.now() + 60_000,
+    });
+    const ref = reserved.order.externalReference;
+    const paymentId = '555000222';
+    mockPayment(ref, { id: paymentId, live_mode: null });
+    expect((await signedWebhook({ notificationId: 'n-live-null', paymentId })).status).toBe(200);
+    const order = await ledger().getOrderByReference({ externalReference: ref });
+    expect(order.status).not.toBe('paid');
   });
 
   it('status de un pedido MP informa el modo de payments-mode', async () => {
