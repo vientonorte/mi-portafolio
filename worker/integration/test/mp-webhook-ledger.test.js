@@ -132,6 +132,25 @@ describe('webhook MP con PayLedger real', () => {
     });
   });
 
+  it('webhook sobre reserved sin preferencia marca paid y conserva la referencia', async () => {
+    const stub = ledger();
+    const reserved = await stub.reserveCheckout({
+      orderId: 'ord-mp-reserved',
+      amount: 30000,
+      currencyId: 'CLP',
+    });
+    expect(reserved.order.status).toBe('reserved');
+    const ref = reserved.order.externalReference;
+    const paymentId = '555000333';
+    mockPayment(ref, { id: paymentId });
+    expect((await signedWebhook({ notificationId: 'n-reserved', paymentId })).status).toBe(200);
+    expect(await stub.getOrderByReference({ externalReference: ref })).toMatchObject({
+      status: 'paid',
+      paymentId,
+      externalReference: ref,
+    });
+  });
+
   it('unknown se marca paid y completePreference no pisa paid ni needs_review', async () => {
     const stub = ledger();
     const reserved = await stub.reserveCheckout({

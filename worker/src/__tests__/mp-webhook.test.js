@@ -318,6 +318,28 @@ describe('POST /api/pay/mp/webhook', () => {
     expect(order.status).toBe(orderStatus);
   });
 
+  it('webhook sobre reserved vencido marca paid y conserva la external_reference', async () => {
+    const env = makeEnv();
+    const stub = env.PAY_LEDGER.get();
+    stub.seedOrder({
+      externalReference: REF,
+      amount: 30000,
+      currencyId: 'CLP',
+      status: 'reserved',
+    });
+    const stored = env.PAY_LEDGER.orders.get('ord-fixture');
+    stored.updatedAt = Date.now() - 31_000;
+    stored.preferenceId = null;
+    stored.initPoint = null;
+    vi.stubGlobal('fetch', mockMp());
+    expect((await worker.fetch(await signedRequest(), env, ctx)).status).toBe(200);
+    expect(orderOf(env)).toMatchObject({
+      status: 'paid',
+      paymentId: PAYMENT_ID,
+      externalReference: REF,
+    });
+  });
+
   it('pedido unknown de checkout se puede marcar paid por el webhook', async () => {
     const env = makeEnv();
     env.PAY_LEDGER.get().seedOrder({
