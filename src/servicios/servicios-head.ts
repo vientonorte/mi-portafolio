@@ -27,7 +27,7 @@ export function serviciosJsonLdEn(): string {
     url: SERVICIOS_SEO_EN.canonical,
     inLanguage: "en",
     itemListElement: [
-      { "@type": "ListItem", position: 1, item: { "@type": "Service", name: web.name, areaServed: "CL", inLanguage: "en", offers: offer(webPrice()) } },
+      { "@type": "ListItem", position: 1, item: { "@type": "Service", name: web.name, areaServed: "CL", inLanguage: "en", offers: { "@type": "Offer", priceSpecification: { "@type": "PriceSpecification", minPrice: Number(webPrice()), priceCurrency: "CLP" }, priceCurrency: "CLP" } } },
       { "@type": "ListItem", position: 2, item: { "@type": "Service", name: review.name, areaServed: "CL", inLanguage: "en", offers: offer("0") } },
       { "@type": "ListItem", position: 3, item: { "@type": "Service", name: ux.name, areaServed: "CL", inLanguage: "en" } },
     ],

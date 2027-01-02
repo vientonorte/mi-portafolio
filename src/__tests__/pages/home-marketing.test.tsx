@@ -103,7 +103,7 @@ describe("Home v2 — base '/' (producción)", () => {
     });
     const prices = cards.map((c) => c.querySelector("[data-price]")?.textContent);
     expect(prices).toEqual([
-      `desde ${SERVICIOS_CARDS[0].price}`,
+      "desde $30.000 CLP",
       SERVICIOS_CARDS[1].priceNote,
       SERVICIOS_CARDS[2].priceNote,
     ]);
