@@ -107,8 +107,8 @@ async function checkCheckoutRateLimit(env, request, now = Date.now()) {
   }
 }
 
-export function handlePayConfig(env, cors) {
-  return json({ enabled: paymentsEnabled(env) }, 200, cors);
+export function handlePayConfig(env, cors, request) {
+  return json({ enabled: paymentsEnabled(env, request) }, 200, cors);
 }
 
 export function paymentsDisabledResponse(cors) {
@@ -122,8 +122,8 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
 
-  if (!paymentsEnabled(env)) return paymentsDisabledResponse(cors);
-  if (missingCheckoutConfig(env)) {
+  if (!paymentsEnabled(env, request)) return paymentsDisabledResponse(cors);
+  if (missingCheckoutConfig(env, request)) {
     return json({ ok: false, error: 'payments_not_configured' }, 503, cors);
   }
 
@@ -183,7 +183,9 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
         reused: true,
         orderId,
         externalReference: reserved.order.externalReference,
+        ref: reserved.order.externalReference,
         initPoint: reserved.order.initPoint,
+        init_point: reserved.order.initPoint,
         amount: WEB_PYMES.unit_price,
         currencyId: WEB_PYMES.currency_id,
       },
@@ -284,7 +286,7 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
     return json({ ok: false, error: 'payment_provider_error' }, 502, cors);
   }
 
-  const mode = readPaymentsMode(env);
+  const mode = readPaymentsMode(env, request);
   if (pref?.live_mode != null && !liveModeAllowed(mode, pref.live_mode === true)) {
     try {
       await ledger.failCheckout({ orderId, nowMs: Date.now() });
@@ -321,7 +323,9 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
       reused: false,
       orderId,
       externalReference: order.externalReference,
+      ref: order.externalReference,
       initPoint: pref.init_point,
+      init_point: pref.init_point,
       amount: WEB_PYMES.unit_price,
       currencyId: WEB_PYMES.currency_id,
     },

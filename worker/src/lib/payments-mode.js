@@ -9,13 +9,25 @@
 
 const ALLOWED_MODES = new Set(['off', 'test', 'live']);
 
-export function readPaymentsMode(env) {
-  const raw = env && typeof env.PAYMENTS_MODE === 'string' ? env.PAYMENTS_MODE : '';
-  return ALLOWED_MODES.has(raw) ? raw : 'off';
+export function isQaPaymentsHost(request) {
+  try {
+    const host = new URL(request.url).hostname;
+    return host === 'mi-portafolio-contact-qa.vientonorte.workers.dev';
+  } catch {
+    return false;
+  }
 }
 
-export function paymentsEnabled(env) {
-  const mode = readPaymentsMode(env);
+export function readPaymentsMode(env, request) {
+  const raw = env && typeof env.PAYMENTS_MODE === 'string' ? env.PAYMENTS_MODE : '';
+  const mode = ALLOWED_MODES.has(raw) ? raw : 'off';
+  // ADR-001: env.qa rechaza live por código.
+  if (mode === 'live' && request && isQaPaymentsHost(request)) return 'off';
+  return mode;
+}
+
+export function paymentsEnabled(env, request) {
+  const mode = readPaymentsMode(env, request);
   return mode === 'test' || mode === 'live';
 }
 
@@ -29,8 +41,8 @@ export function liveModeAllowed(mode, liveMode) {
   return false;
 }
 
-export function missingCheckoutConfig(env) {
-  if (!paymentsEnabled(env)) return false;
+export function missingCheckoutConfig(env, request) {
+  if (!paymentsEnabled(env, request)) return false;
   if (!env?.MP_ACCESS_TOKEN) return true;
   if (!env?.MP_WEBHOOK_SECRET) return true;
   if (!readExpectedCollectorId(env)) return true;

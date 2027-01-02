@@ -128,7 +128,7 @@ export default {
     // Mercado Pago: con PAYMENTS_MODE off, /api/pay/mp/* responde 503.
     // El webhook de PR B entra aquí, antes del filtro de Origin.
     if (path.startsWith('/api/pay/mp/')) {
-      if (!paymentsEnabled(env)) return paymentsDisabledResponse();
+      if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
     }
 
     if (path === '/admin-gate' && request.method === 'GET') {
@@ -219,7 +219,7 @@ export default {
       return handlePaymentStatus(request, env, cors, url);
     }
     if (path === '/api/pay/config' && request.method === 'GET') {
-      return handlePayConfig(env, cors);
+      return handlePayConfig(env, cors, request);
     }
     if (path === '/api/pay/checkout' && request.method === 'POST') {
       return handlePayCheckout(request, env, cors);

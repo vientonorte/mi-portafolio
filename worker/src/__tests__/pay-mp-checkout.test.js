@@ -119,6 +119,13 @@ describe('payments-mode.js · guard fail-closed', () => {
     expect(readPaymentsMode({ PAYMENTS_MODE: 'live' })).toBe('live');
   });
 
+  it('en el host de env.qa, live se trata como off', () => {
+    const qaReq = new Request('https://mi-portafolio-contact-qa.vientonorte.workers.dev/api/pay/config');
+    expect(readPaymentsMode({ PAYMENTS_MODE: 'live' }, qaReq)).toBe('off');
+    expect(paymentsEnabled({ PAYMENTS_MODE: 'live' }, qaReq)).toBe(false);
+    expect(readPaymentsMode({ PAYMENTS_MODE: 'test' }, qaReq)).toBe('test');
+  });
+
   it('no deduce el modo del prefijo APP_USR del token', () => {
     expect(readPaymentsMode({ MP_ACCESS_TOKEN: 'APP_USR-fixture' })).toBe('off');
     expect(paymentsEnabled({ PAYMENTS_MODE: 'off', MP_ACCESS_TOKEN: 'APP_USR-fixture' })).toBe(false);
