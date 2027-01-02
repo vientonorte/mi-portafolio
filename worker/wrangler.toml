@@ -50,11 +50,20 @@ CALENDAR_BOOKING_URL = "https://calendar.app.google/NvXgpHrpSnJ2186X7"
 
 GA4_MEASUREMENT_ID = "G-G7JXJKGCDV"
 
+# Mercado Pago Checkout Pro. Solo Rö cambia PAYMENTS_MODE (off|test|live).
+# Ausente o inválido = off. `live` no se declara aquí.
+# MP_EXPECTED_COLLECTOR_ID: User ID de la cuenta; vacío hasta que Rö lo indique.
+PAYMENTS_MODE = "off"
+MP_EXPECTED_COLLECTOR_ID = ""
+PAY_CHECKOUT_RATE_LIMIT = "5"
+PAY_CHECKOUT_RATE_WINDOW_SEC = "600"
+
 # Secrets (npx --no-install wrangler secret put):
 #   CONTACT_INBOX, SESSION_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET,
 #   VN_API_KEY, GITHUB_CONTENTS_TOKEN (repo contents+PR → PR desde #/admin/fotos)
 #   GA4_MP_API_SECRET (Measurement Protocol · nunca en git)
 #   FINTOC_SECRET_KEY (solo llave de prueba sk_test_), FINTOC_WEBHOOK_SECRET (firma de webhooks)
+#   MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET (Mercado Pago · solo secrets, nunca en git)
 
 [[send_email]]
 name = "EMAIL"
@@ -81,9 +90,17 @@ id = "169497b8c5ee4f4eb98ee8788b8f6a82"
 name = "RATE_LIMIT_DO"
 class_name = "RateLimitCounter"
 
+[[durable_objects.bindings]]
+name = "PAY_LEDGER"
+class_name = "PayLedger"
+
 [[migrations]]
 tag = "v1-rate-limit-sqlite"
 new_sqlite_classes = [ "RateLimitCounter" ]
+
+[[migrations]]
+tag = "v2-pay-ledger"
+new_sqlite_classes = [ "PayLedger" ]
 
 [[r2_buckets]]
 binding = "IMAGES_BUCKET"
@@ -152,7 +169,12 @@ STATIC_IMAGE_BASE = "https://vientonorte.io/mi-portafolio"
 WEBAUTHN_RP_ID = "vientonorte.io"
 CALENDAR_BOOKING_URL = "https://calendar.app.google/NvXgpHrpSnJ2186X7"
 GA4_MEASUREMENT_ID = "G-G7JXJKGCDV"
+PAYMENTS_MODE = "off"
+MP_EXPECTED_COLLECTOR_ID = ""
+PAY_CHECKOUT_RATE_LIMIT = "5"
+PAY_CHECKOUT_RATE_WINDOW_SEC = "600"
 # CONTACT_INBOX: secret de qa (`wrangler secret put CONTACT_INBOX --env qa`), valor qa@vientonorte.io.
+# MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET de qa son secrets propios (`--env qa`), nunca en git.
 
 [[env.qa.send_email]]
 name = "EMAIL"
@@ -173,9 +195,17 @@ id = "REPLACE_WITH_QA_KV_NAMESPACE_ID"
 name = "RATE_LIMIT_DO"
 class_name = "RateLimitCounter"
 
+[[env.qa.durable_objects.bindings]]
+name = "PAY_LEDGER"
+class_name = "PayLedger"
+
 [[env.qa.migrations]]
 tag = "v1-rate-limit-sqlite"
 new_sqlite_classes = [ "RateLimitCounter" ]
+
+[[env.qa.migrations]]
+tag = "v2-pay-ledger"
+new_sqlite_classes = [ "PayLedger" ]
 
 [env.qa.observability]
 enabled = true

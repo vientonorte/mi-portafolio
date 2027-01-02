@@ -104,6 +104,10 @@ Las peticiones dentro de esos topes siguen funcionando.
 
 Efecto real recién con el deploy del worker (requiere OK explícito de Rö).
 
+## Mercado Pago (sandbox, PR A)
+
+`PAYMENTS_MODE` queda en `off`. Checkout: `POST /api/pay/checkout` (solo admin). Config: `GET /api/pay/config`. Detalle, secrets y rollback: [`PAY-MP.md`](PAY-MP.md).
+
 ## QA
 
 ```bash
