@@ -38,6 +38,9 @@ export const DEFAULT_LEADS_RATE_WINDOW_SEC = 600;
 export const PAY_STATUS_RATE_LIMIT_PREFIX = 'rl:paystatus:';
 export const DEFAULT_PAY_STATUS_RATE_LIMIT = 30;
 export const DEFAULT_PAY_STATUS_RATE_WINDOW_SEC = 600;
+export const PAY_WEBHOOK_RATE_LIMIT_PREFIX = 'rl:paywebhook:';
+export const DEFAULT_PAY_WEBHOOK_RATE_LIMIT = 120;
+export const DEFAULT_PAY_WEBHOOK_RATE_WINDOW_SEC = 60;
 export const BOOKING_RATE_LIMIT_PREFIX = 'rl:booking:';
 export const DEFAULT_BOOKING_RATE_LIMIT = 5;
 export const DEFAULT_BOOKING_RATE_WINDOW_SEC = 600;
@@ -310,6 +313,36 @@ export function checkPayStatusRateLimit(env, request, now = Date.now()) {
     scope: 'paystatus',
     failClosed: false,
   });
+}
+
+/**
+ * Límite del webhook de Mercado Pago. Solo después de validar la firma.
+ * Si el DO falla, fail-closed: el webhook no confirma el evento.
+ */
+export async function checkPayWebhookRateLimit(env, request, now = Date.now()) {
+  const stub = rateLimitStub(env);
+  const windowSec = intFromEnv(env.PAY_WEBHOOK_RATE_WINDOW_SEC, DEFAULT_PAY_WEBHOOK_RATE_WINDOW_SEC, 60);
+  if (!stub) {
+    logStorageFailure('paywebhook', 'missing');
+    return { limited: true, unavailable: true, retryAfter: windowSec };
+  }
+  try {
+    const key = await identityKey(PAY_WEBHOOK_RATE_LIMIT_PREFIX, request);
+    const result = await withTimeout(
+      stub.increment({
+        key,
+        limit: intFromEnv(env.PAY_WEBHOOK_RATE_LIMIT, DEFAULT_PAY_WEBHOOK_RATE_LIMIT),
+        windowSec,
+        nowMs: now,
+      }),
+      doTimeoutMs(env)
+    );
+    if (result && result.limited) return { limited: true, retryAfter: result.retryAfter };
+    return { limited: false, retryAfter: result?.retryAfter };
+  } catch (err) {
+    logStorageFailure('paywebhook', err && err.name === 'TimeoutError' ? 'timeout' : 'error');
+    return { limited: true, unavailable: true, retryAfter: windowSec };
+  }
 }
 
 /** Límite por IP para POST /api/booking público (sin puente autenticado). */

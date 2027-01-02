@@ -327,6 +327,14 @@ describe('POST /api/pay/mp/webhook', () => {
     expect((await worker.fetch(req, env, ctx)).status).toBe(413);
   });
 
+  it('sin RATE_LIMIT_DO, tras firma valida responde 503 y no consulta MP', async () => {
+    const env = makeEnv({ RATE_LIMIT_DO: undefined });
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    expect((await worker.fetch(await signedRequest(), env, ctx)).status).toBe(503);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('no guarda ni registra PII del pagador', async () => {
     const env = makeEnv();
     const logs = [];

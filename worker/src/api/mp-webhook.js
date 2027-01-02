@@ -17,6 +17,7 @@
  * TODO sandbox: unidad de ts, re-firma de reintentos, X-Idempotency-Key, test_user.
  */
 
+import { checkPayWebhookRateLimit } from '../lib/antibot.js';
 import { json } from '../lib/cors.js';
 import {
   credentialedFetch,
@@ -276,6 +277,8 @@ export async function handleMpWebhook(request, env, deps = {}) {
     return json({ ok: false, error: 'invalid_request' }, 400);
   }
 
+  if (!xRequestId) return json(GENERIC_UNAUTHORIZED, 401);
+
   const verdict = await verifyMpSignature({
     xSignature,
     xRequestId,
@@ -284,6 +287,12 @@ export async function handleMpWebhook(request, env, deps = {}) {
     now: deps.now ?? Date.now(),
   });
   if (!verdict.ok) return json(GENERIC_UNAUTHORIZED, 401);
+
+  const webhookRl = await checkPayWebhookRateLimit(env, request, deps.now ?? Date.now());
+  if (webhookRl.unavailable) return json(GENERIC_UNAVAILABLE, 503);
+  if (webhookRl.limited) {
+    return json({ ok: false, error: 'rate_limited' }, 429, { 'Retry-After': String(webhookRl.retryAfter || 60) });
+  }
 
   let body = null;
   if (bytes.byteLength) {
