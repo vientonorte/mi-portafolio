@@ -122,8 +122,10 @@ describe("H2 · formStartedAt en el payload del front", () => {
     fireEvent.click(screen.getByLabelText(/Acepto que Viento Norte/));
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
 
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-    const body = JSON.parse(String((fetchSpy.mock.calls[0][1] as RequestInit).body));
+    const contactCalls = () =>
+      fetchSpy.mock.calls.filter(([url]) => String(url).includes("/api/contact"));
+    await waitFor(() => expect(contactCalls()).toHaveLength(1));
+    const body = JSON.parse(String((contactCalls()[0][1] as RequestInit).body));
     expect(body.source).toBe("servicios");
     expectStartedAtBeforeSubmit(body, renderedAt);
   });

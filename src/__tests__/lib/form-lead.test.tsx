@@ -37,7 +37,9 @@ async function submitServicios(status: number, ok = status === 200) {
   fireEvent.change(screen.getByLabelText(/^Cuéntanos más/), { target: { value: "Necesito una web para mi local" } });
   fireEvent.click(screen.getByLabelText(/Acepto que Viento Norte/));
   fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-  await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+  const contactCalls = () =>
+    vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).includes("/api/contact"));
+  await waitFor(() => expect(contactCalls()).toHaveLength(1));
 }
 
 describe("generate_lead · /servicios/", () => {
@@ -67,7 +69,9 @@ describe("generate_lead · /en/servicios/ (mismo evento, mismo form_id, sin par�
     fireEvent.change(screen.getByLabelText(/^Tell us more/), { target: { value: "Necesito una web para mi local" } });
     fireEvent.click(screen.getByLabelText(/I agree that Viento Norte/));
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(1));
+    const contactCalls = () =>
+      vi.mocked(globalThis.fetch).mock.calls.filter(([url]) => String(url).includes("/api/contact"));
+    await waitFor(() => expect(contactCalls()).toHaveLength(1));
     await waitFor(() => expect(leads()).toHaveLength(1));
     const ev = leads()[0];
     expect(ev).toMatchObject({ form_id: "servicios", topic: "Web nueva" });

@@ -131,6 +131,11 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
   });
 
+  it("el prerender no incluye el botón de pago ni el copy pendiente", () => {
+    expect(html).not.toContain("data-pay-checkout");
+    expect(html).not.toContain("[COPY PENDIENTE 52Y9pYi0]");
+  });
+
   it("hero offer states the $30.000 price with 100% payment", () => {
     expect(doc.body.textContent).toContain("Web en 72h · $30.000 · 100%");
     expect(doc.body.textContent).not.toContain("50/50");
@@ -313,7 +318,9 @@ describe("/servicios/ contact form (client)", () => {
     fireEvent.click(screen.getByLabelText(/Acepto que Viento Norte/));
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
 
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const contactCalls = () =>
+      fetchSpy.mock.calls.filter(([url]) => String(url).includes("/api/contact"));
+    expect(contactCalls()).toHaveLength(0);
     const err = await screen.findByText("Elige qué necesitas.");
     expect(intentGroup()).toHaveAttribute("aria-invalid", "true");
     expect(intentGroup().getAttribute("aria-describedby")).toBe(err.id);
@@ -325,8 +332,8 @@ describe("/servicios/ contact form (client)", () => {
     expect(screen.queryByText("Elige qué necesitas.")).toBeNull();
     expect(intentGroup()).not.toHaveAttribute("aria-invalid");
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-    const body = JSON.parse(String((fetchSpy.mock.calls[0][1] as RequestInit).body));
+    await waitFor(() => expect(contactCalls()).toHaveLength(1));
+    const body = JSON.parse(String((contactCalls()[0][1] as RequestInit).body));
     expect(body).toMatchObject({ source: "servicios", intent: "Otro servicio digital", consent: true });
   });
 
@@ -367,6 +374,8 @@ describe("/servicios/ contact form (client)", () => {
     );
     Element.prototype.scrollIntoView = vi.fn();
     rtlRender(<ServiciosPage />);
+    const contactCalls = () =>
+      fetchSpy.mock.calls.filter(([url]) => String(url).includes("/api/contact"));
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
     expect(await screen.findByText("Elige qué necesitas.")).toBeInTheDocument();
 
@@ -383,7 +392,7 @@ describe("/servicios/ contact form (client)", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), { target: { value: "ana@pyme.cl" } });
     fireEvent.change(screen.getByLabelText(/^Cuéntanos más/), { target: { value: "corto" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(contactCalls()).toHaveLength(0);
     expect(await screen.findByText("Cuéntanos un poco más (mínimo 10 caracteres).")).toBeInTheDocument();
     expect(screen.getByText(/acepta que te contactemos/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Cuéntanos más/)).toHaveAttribute("aria-invalid", "true");
@@ -392,12 +401,12 @@ describe("/servicios/ contact form (client)", () => {
       target: { value: "Necesito una web para mi local" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(contactCalls()).toHaveLength(0);
 
     fireEvent.click(screen.getByLabelText(/Acepto que Viento Norte/));
     fireEvent.click(screen.getByRole("button", { name: "Enviar mensaje" }));
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchSpy.mock.calls[0];
+    await waitFor(() => expect(contactCalls()).toHaveLength(1));
+    const [url, init] = contactCalls()[0];
     expect(url).toBe("https://contact.vientonorte.io/api/contact");
     const body = JSON.parse(String((init as RequestInit).body));
     expect(body).toMatchObject({ source: "servicios", intent: "Web nueva", consent: true });

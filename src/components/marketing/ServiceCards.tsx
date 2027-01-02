@@ -4,6 +4,7 @@ import { Button } from "../ui/button";
 import { useLocationHash } from "../../lib/use-location-hash";
 import { cn } from "../../lib/utils";
 import { DeviceMockup } from "../molecules/DeviceMockup";
+import { PayCheckoutButton } from "../molecules/PayCheckoutButton";
 import { assetUrl } from "./marketing-env";
 import { PendingSlot } from "./PendingSlot";
 import { GlassCard } from "../ui/glass";
@@ -228,6 +229,7 @@ export function ServiceCards({
                       {card.cta}
                     </a>
                   </Button>
+                  {card.id === "web-pymes" ? <PayCheckoutButton /> : null}
                 </div>
               </div>
             </GlassCard>
