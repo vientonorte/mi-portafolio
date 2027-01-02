@@ -62,7 +62,7 @@ export const SERVICIOS_CARDS_EN: ServicioCard[] = [
       `1 round of changes. Ready in ${WEB_PYMES_DELIVERY_EN}.`,
     ],
     // Mismo precio publicado (CLP), importado del ES.
-    price: web.price,
+    price: web.price?.replace(/^desde /, "from "),
     priceNote:
       "Full payment upfront, in one payment. Payment is arranged after the first contact. Domain, hosting and online store are quoted separately.",
     cta: "I want my website",
@@ -141,7 +141,7 @@ export const SERVICIOS_UI_EN: ServiciosUiCopy = {
   heroAddressBar: "example · your website",
   agencyHeading: "UX agency and UX firm for small businesses in Chile",
   agencyBody:
-    "Viento Norte is a UX consultancy and a UX agency in Chile. If you need a UX firm to organize a flow, review one flow or publish a website, you can start with one of the three options on this page. The small-business website is ready in 72 business hours for $30.000 CLP.",
+    "Viento Norte is a UX consultancy and a UX agency in Chile. If you need a UX firm to organize a flow, review one flow or publish a website, you can start with one of the three options on this page. The small-business website is ready in 72 business hours from $30.000 CLP.",
 };
 
 const INTENT_LABELS_EN: Record<ServiciosIntent, string> = {
@@ -183,7 +183,7 @@ export const CONTACT_LEAD_EN = `${CONTACT_RESPONSE_SLA_EN}. ${SERVICIOS_UI_EN.co
 export const SERVICIOS_SEO_EN = {
   title: "Services for small businesses · Viento Norte",
   description:
-    `A professional website for your small business in 72 hours for ${web.price}, an accessibility review of one flow and UX consulting. Viento Norte, Chile.`,
+    `A professional website for your small business in 72 hours from ${SERVICIOS_CARDS_EN[0].price!.replace(/^from /, "")}, an accessibility review of one flow and UX consulting. Viento Norte, Chile.`,
   canonical: "https://vientonorte.io/en/servicios/",
   ogImageAlt: "Viento Norte — services for small businesses",
   jsonLdServices: [

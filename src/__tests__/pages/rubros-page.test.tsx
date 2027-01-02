@@ -39,7 +39,7 @@ describe("rubros.json", () => {
 
   it("offer is Web pymes $30.000 · 72 h · pago 100% and form source is web-<rubro>", () => {
     expect(RUBRO_OFFER.priceValue).toBe(30000);
-    expect(RUBRO_OFFER.price).toBe("$30.000 CLP");
+    expect(RUBRO_OFFER.price).toBe("desde $30.000 CLP");
     expect(RUBRO_OFFER.delivery).toContain("72 horas");
     expect(RUBRO_OFFER.payment).toContain("100%");
     expect(RUBRO_OFFER.payment).toContain("un solo pago");
@@ -170,7 +170,7 @@ describe("/servicios/web-dental/ prerender (base '/')", () => {
 
   it("offer shows $30.000 CLP, 72 horas and pago 100%", () => {
     const offer = doc.querySelector("[data-offer]")!;
-    expect(offer.querySelector("[data-price]")!.textContent).toBe("$30.000 CLP");
+    expect(offer.querySelector("[data-price]")!.textContent).toBe("desde $30.000 CLP");
     expect(offer.textContent).toContain("72 horas");
     expect(offer.textContent).toContain("100%");
     expect(offer.textContent).toContain("un solo pago");
@@ -317,7 +317,7 @@ describe("/servicios/web-dental/ <head>", () => {
     const ld = JSON.parse(head.querySelector('script[type="application/ld+json"]')!.textContent!);
     expect(ld["@type"]).toBe("Service");
     expect(ld.url).toBe("https://vientonorte.io/servicios/web-dental/");
-    expect(ld.offers).toMatchObject({ price: "30000", priceCurrency: "CLP" });
+    expect(ld.offers).toMatchObject({ priceSpecification: { "@type": "PriceSpecification", minPrice: 30000, priceCurrency: "CLP" }, priceCurrency: "CLP" });
   });
 });
 

@@ -216,7 +216,7 @@ function optionHref(lang: Lang, id: string): string {
 export function optionPriceLine(card: ServicioCard, from: string): string {
   if (!card.price) return card.priceNote ?? "";
   if (!/\d/.test(card.price)) return card.price;
-  return `${from} ${card.price}`;
+  return card.price.startsWith(`${from} `) ? card.price : `${from} ${card.price}`;
 }
 
 export function HomeOptions() {

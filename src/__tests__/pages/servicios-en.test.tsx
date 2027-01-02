@@ -47,9 +47,9 @@ describe("/en/servicios/ contenido", () => {
   it("misma forma: tarjetas, ids, intent y precio CLP importado", async () => {
     expect(SERVICIOS_CARDS_EN.map((c) => c.id)).toEqual(SERVICIOS_CARDS.map((c) => c.id));
     expect(SERVICIOS_CARDS_EN.map((c) => c.intent)).toEqual(SERVICIOS_CARDS.map((c) => c.intent));
-    expect(SERVICIOS_CARDS_EN[0].price).toBe(SERVICIOS_CARDS[0].price);
+    expect(SERVICIOS_CARDS_EN[0].price).toBe("from $30.000 CLP");
     expect(SERVICIOS_CARDS_EN[2].price).toBeUndefined();
-    expect(doc.querySelector("#web-pymes [data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(doc.querySelector("#web-pymes [data-price]")?.textContent).toBe("from $30.000 CLP");
     const { cleanup, fireEvent, render: renderClient, waitFor } = await import("@testing-library/react");
     const { createElement } = await import("react");
     const { ServiciosPage } = await import("@/servicios/ServiciosPage");
@@ -116,7 +116,7 @@ describe("/en/servicios/ head", () => {
     const ld = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
     expect(ld.inLanguage).toBe("en");
     expect(ld.url).toBe("https://vientonorte.io/en/servicios/");
-    expect(ld.itemListElement[0].item.offers).toEqual({ "@type": "Offer", price: "30000", priceCurrency: "CLP" });
+    expect(ld.itemListElement[0].item.offers).toEqual({ "@type": "Offer", priceSpecification: { "@type": "PriceSpecification", minPrice: 30000, priceCurrency: "CLP" }, priceCurrency: "CLP" });
     const metaText = (head.match(/<meta[^>]+>/g) ?? []).join("\n");
     expect(metaText).not.toMatch(/[áéíóúñ]/);
   });
@@ -131,7 +131,7 @@ describe("/en/servicios/ head", () => {
     expect(head).toContain("Agencia UX para pymes en Chile");
     expect(head).toContain("revisión de un flujo");
     expect(head).toContain("72 horas hábiles");
-    expect(head).toContain("$30.000 CLP");
+    expect(head).toContain("desde $30.000 CLP");
     expect(head).toContain("Revisión de accesibilidad de un flujo (WCAG)");
     expect(head).not.toMatch(/gratis|free/i);
   });

@@ -25,7 +25,7 @@ export function rubroJsonLd(slug: string): Record<string, unknown> {
     provider: { "@type": "Organization", name: "Viento Norte", url: `${RUBROS_ORIGIN}/` },
     offers: {
       "@type": "Offer",
-      price: String(RUBRO_OFFER.priceValue),
+      priceSpecification: { "@type": "PriceSpecification", minPrice: RUBRO_OFFER.priceValue, priceCurrency: RUBRO_OFFER.currency },
       priceCurrency: RUBRO_OFFER.currency,
       url,
     },

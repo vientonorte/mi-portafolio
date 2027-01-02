@@ -104,7 +104,7 @@ export const SERVICIOS_HERO = {
   badge: "Viento Norte · pymes",
   eyebrow: "Servicios",
   /** Oferta con precio en el primer pantallazo móvil (misma cadena que la home; términos en SERVICIOS_CARDS). */
-  offer: "Web en 72h · $30.000 · 100%",
+  offer: "Web en 72h · desde $30.000 CLP · 100%",
   /** Alineado con la home: "Tecnología para empresas." */
   title: "Tecnología para empresas: elige cómo partimos.",
   audience: "Elige el paso y sigue el recorrido.",
@@ -130,7 +130,7 @@ export const SERVICIOS_CARDS: ServicioCard[] = [
       "Formulario de contacto y diseño adaptado al celular.",
       `1 ronda de cambios. Lista en ${WEB_PYMES_DELIVERY}.`,
     ],
-    price: "$30.000 CLP",
+    price: "desde $30.000 CLP",
     priceNote:
       "Pago 100% en un solo pago. El pago se coordina después del primer contacto. Dominio, hosting y tienda online se cotizan aparte.",
     cta: "Quiero mi web",
@@ -305,7 +305,7 @@ export const SERVICIOS_UI = {
   heroAddressBar: "ejemplo · tu web",
   agencyHeading: "Agencia UX y empresa UX para pymes en Chile",
   agencyBody:
-    "Viento Norte es una consultora UX y una agencia UX en Chile. Si buscas una empresa UX para ordenar un flujo, revisar un flujo o publicar una web, puedes partir por una de las tres opciones de esta página. La web para pymes queda lista en 72 horas hábiles por $30.000 CLP.",
+    "Viento Norte es una consultora UX y una agencia UX en Chile. Si buscas una empresa UX para ordenar un flujo, revisar un flujo o publicar una web, puedes partir por una de las tres opciones de esta página. La web para pymes queda lista en 72 horas hábiles desde $30.000 CLP.",
 } as const;
 
 export const SERVICIOS_FORM = {
@@ -362,7 +362,7 @@ export function webPrice(): string {
 export const SERVICIOS_SEO = {
   title: "Consultoría UX y agencia UX para pymes en Chile · Viento Norte",
   description:
-    "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.",
+    "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles desde $30.000 CLP. Consultoría UX. Viento Norte.",
   canonical: "https://vientonorte.io/servicios/",
 } as const;
 

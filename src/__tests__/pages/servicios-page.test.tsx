@@ -14,7 +14,7 @@ const root = process.cwd();
 const html = render();
 const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
 const META_DESCRIPTION =
-  "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles por $30.000 CLP. Consultoría UX. Viento Norte.";
+  "Agencia UX para pymes en Chile: revisión de un flujo y web en 72 horas hábiles desde $30.000 CLP. Consultoría UX. Viento Norte.";
 const AI_SLUGS = ["asistente-ia", "asistente-ecommerce", "inteligencia-artificial-negocios"];
 
 /** Home root: "/" en build prod/test; "/qa/" bajo VITE_BASE=/qa/. */
@@ -54,7 +54,7 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     ]);
     const prices = cards.map((c) => c.querySelector("[data-price]")?.textContent);
     // Revisión sin precio publicado; consultoría UX sin precio (pendiente, decisión Rö vía PO 1-oct 10:32).
-    expect(prices).toEqual(["$30.000 CLP", undefined, undefined]);
+    expect(prices).toEqual(["desde $30.000 CLP", undefined, undefined]);
     expect(cards[2].textContent).not.toContain("Precio");
     expect(cards[2].textContent).not.toMatch(/\$|Cotización/);
     expect(cards[2].className).toBe(cards[0].className);
@@ -143,12 +143,12 @@ describe("/servicios/ prerender (react-dom/server)", () => {
 
   it("puts the web-pymes CTA next to the price and keeps the same CTA on the card", () => {
     const row = doc.querySelector('[data-price-cta="web-pymes"]')!;
-    expect(row.querySelector("[data-price]")?.textContent).toBe("$30.000 CLP");
+    expect(row.querySelector("[data-price]")?.textContent).toBe("desde $30.000 CLP");
     expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
   });
 
   it("hero offer states the $30.000 price with 100% payment", () => {
-    expect(doc.body.textContent).toContain("Web en 72h · $30.000 · 100%");
+    expect(doc.body.textContent).toContain("Web en 72h · desde $30.000 CLP · 100%");
     expect(doc.body.textContent).not.toContain("50/50");
   });
 
