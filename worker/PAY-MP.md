@@ -22,7 +22,7 @@ El precio, la moneda, la cantidad y el ítem se arman en el servidor (`web-pymes
 
 `notification_url` y `back_urls` quedan fijas en `https://contact.vientonorte.io`. Las `back_urls` apuntan a `GET /api/pay/return`.
 
-Si `POST /checkout/preferences` vence, el pedido queda `unknown` con la misma `external_reference`. El reintento busca el pago en `/v1/payments/search` y la preferencia en `/checkout/preferences/search` antes de crear otra. Un pedido `paid`, `pagado` o `approved` responde 409.
+Si `POST /checkout/preferences` vence, el pedido queda `unknown` con la misma `external_reference`. El reintento busca el pago en `/v1/payments/search` y la preferencia en `/checkout/preferences/search` antes de crear otra. Si esas búsquedas fallan, responde 503 y el pedido queda `unknown`. Un pedido `paid`, `pagado`, `approved`, `needs_review`, `refunded`, `charged_back` o `in_mediation` responde 409. Un `reserved` vence a los 30 s para no quedar en 409 si el worker cae.
 
 ## Guard
 

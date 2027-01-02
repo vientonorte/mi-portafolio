@@ -109,6 +109,7 @@ describe('PR A · PayLedger real', () => {
       preferenceOnSearch: {
         id: 'pref_recovered',
         init_point: 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref_recovered',
+        live_mode: false,
       },
     });
     const cookie = await adminCookie();
@@ -221,6 +222,64 @@ describe('PR A · PayLedger real', () => {
     });
     expect(afterReview.status).toBe('needs_review');
     expect(afterReview.preferenceId).toBeNull();
+  });
+
+  it.each(['needs_review', 'refunded', 'charged_back', 'in_mediation'])(
+    'PayLedger real: %s responde 409 y conserva la referencia',
+    async (status) => {
+      const mp = mockMp();
+      const cookie = await adminCookie();
+      const orderId = 'orderblock' + status.replace(/_/g, '');
+      const created = await call('/api/pay/checkout', {
+        method: 'POST',
+        body: { orderId },
+        headers: { Cookie: cookie },
+        envOverrides: payEnv(),
+      });
+      expect(created.status).toBe(200);
+      const before = await ledger().getOrder({ orderId });
+      if (status === 'needs_review') {
+        await ledger().markNeedsReview({ orderId, paymentId: 'pay_' + status, nowMs: Date.now() });
+      } else {
+        await ledger().setOrderStatus({ orderId, status, paymentId: null, nowMs: Date.now() });
+      }
+      const again = await call('/api/pay/checkout', {
+        method: 'POST',
+        body: { orderId },
+        headers: { Cookie: cookie },
+        envOverrides: payEnv(),
+      });
+      expect(again.status).toBe(409);
+      const after = await ledger().getOrder({ orderId });
+      expect(after.externalReference).toBe(before.externalReference);
+      expect(after.status).toBe(status);
+      if (status === 'needs_review') expect(after.paymentId).toBe('pay_needs_review');
+      expect(mp.preferenceCalls()).toBe(1);
+    }
+  );
+
+  it('PayLedger real: reserved vencido se reintenta con la misma referencia', async () => {
+    const reserved = await ledger().reserveCheckout({
+      orderId: 'orderreservedttl01',
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000,
+    });
+    const fresh = await ledger().reserveCheckout({
+      orderId: 'orderreservedttl01',
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 2_000,
+    });
+    expect(fresh.outcome).toBe('in_progress');
+    const stale = await ledger().reserveCheckout({
+      orderId: 'orderreservedttl01',
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000 + 30_000 + 1,
+    });
+    expect(stale.outcome).toBe('creating');
+    expect(stale.order.externalReference).toBe(reserved.order.externalReference);
   });
 
   it('GET /api/pay/return responde 200 y no marca pagado', async () => {

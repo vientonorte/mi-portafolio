@@ -24,7 +24,7 @@ import {
 } from '../lib/payments-mode.js';
 import { WEB_PYMES, PAY_NOTIFICATION_URL, backUrlsFor } from '../lib/pay-catalog.js';
 import { payLedgerStub } from '../lib/pay-ledger.js';
-import { credentialedFetch, isRedirectStatus, isTimeoutError } from '../lib/outbound.js';
+import { credentialedFetch, isRedirectStatus, isTimeoutError, readJsonLimited } from '../lib/outbound.js';
 
 export const MP_TIMEOUT_MS = 8000;
 export const MP_PREFERENCES_URL = 'https://api.mercadopago.com/checkout/preferences';
@@ -79,36 +79,40 @@ function clientSentPrice(body) {
   return CLIENT_PRICE_KEYS.some((key) => Object.prototype.hasOwnProperty.call(body, key));
 }
 
-async function recoverExistingCharge(fetchImpl, env, externalReference) {
+async function recoverExistingCharge(fetchImpl, env, request, externalReference) {
   const headers = { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN };
+  const mode = readPaymentsMode(env, request);
   try {
     const payUrl = new URL(MP_PAYMENTS_SEARCH_URL);
     payUrl.searchParams.set('external_reference', externalReference);
-    if (payUrl.host !== 'api.mercadopago.com') return {};
+    if (payUrl.host !== 'api.mercadopago.com') return { unavailable: true };
     const payRes = await credentialedFetch(fetchImpl, payUrl.toString(), { method: 'GET', headers }, MP_TIMEOUT_MS);
-    if (payRes.ok) {
-      const body = await payRes.json();
-      const results = Array.isArray(body?.results) ? body.results : [];
-      const paid = results.find((row) => row && (row.status === 'approved' || row.status === 'paid'));
-      if (paid) return { paid: true, paymentId: paid.id != null ? String(paid.id) : null };
-    }
+    if (!payRes.ok) return { unavailable: true };
+    const body = await readJsonLimited(payRes);
+    const results = Array.isArray(body?.results) ? body.results : [];
+    const paid = results.find((row) => row && (row.status === 'approved' || row.status === 'paid'));
+    if (paid) return { paid: true, paymentId: paid.id != null ? String(paid.id) : null };
   } catch {
-    /* si la búsqueda falla, se intenta recuperar la preferencia */
+    return { unavailable: true };
   }
 
   try {
     const prefUrl = new URL(MP_PREFERENCES_SEARCH_URL);
     prefUrl.searchParams.set('external_reference', externalReference);
-    if (prefUrl.host !== 'api.mercadopago.com') return {};
+    if (prefUrl.host !== 'api.mercadopago.com') return { unavailable: true };
     const prefRes = await credentialedFetch(fetchImpl, prefUrl.toString(), { method: 'GET', headers }, MP_TIMEOUT_MS);
-    if (prefRes.ok) {
-      const body = await prefRes.json();
-      const elements = Array.isArray(body?.elements) ? body.elements : Array.isArray(body?.results) ? body.results : [];
-      const found = elements.find((row) => row && row.id && allowedInitPoint(row.init_point));
-      if (found) return { preference: { id: String(found.id), initPoint: found.init_point } };
+    if (!prefRes.ok) return { unavailable: true };
+    const body = await readJsonLimited(prefRes);
+    const elements = Array.isArray(body?.elements) ? body.elements : Array.isArray(body?.results) ? body.results : [];
+    const found = elements.find((row) => row && row.id && allowedInitPoint(row.init_point));
+    if (found) {
+      if (typeof found.live_mode !== 'boolean' || !liveModeAllowed(mode, found.live_mode)) {
+        return { rejected: true };
+      }
+      return { preference: { id: String(found.id), initPoint: found.init_point } };
     }
   } catch {
-    /* sin preferencia recuperable se crea otra con la misma referencia */
+    return { unavailable: true };
   }
   return {};
 }
@@ -238,7 +242,23 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
   const order = reserved.order;
   const expiresAt = now + PREFERENCE_TTL_MS;
 
-  const recovered = await recoverExistingCharge(fetchImpl, env, order.externalReference);
+  const recovered = await recoverExistingCharge(fetchImpl, env, request, order.externalReference);
+  if (recovered.unavailable) {
+    try {
+      await ledger.markUnknown({ orderId, nowMs: Date.now() });
+    } catch {
+      /* el reintento conserva la referencia */
+    }
+    return json({ ok: false, error: 'payments_not_configured' }, 503, cors);
+  }
+  if (recovered.rejected) {
+    try {
+      await ledger.markUnknown({ orderId, nowMs: Date.now() });
+    } catch {
+      /* no se reutiliza una preferencia de otro modo */
+    }
+    return json({ ok: false, error: 'payment_provider_error' }, 502, cors);
+  }
   if (recovered.paid) {
     try {
       await ledger.markPaid({ orderId, paymentId: recovered.paymentId, nowMs: Date.now() });
@@ -335,7 +355,7 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
 
   let pref;
   try {
-    pref = await res.json();
+    pref = await readJsonLimited(res);
   } catch (err) {
     try {
       if (isTimeoutError(err)) {

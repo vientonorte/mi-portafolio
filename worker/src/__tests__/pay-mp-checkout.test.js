@@ -465,6 +465,167 @@ describe('POST /api/pay/checkout · precio fijo y preferencia', () => {
     expect(preferenceCalls).toBe(2);
   });
 
+  it.each(['needs_review', 'refunded', 'charged_back', 'in_mediation', 'paid', 'pagado', 'approved'])(
+    'un pedido %s responde 409 y no recrea la external_reference',
+    async (status) => {
+      const fetchMock = mpFetch();
+      vi.stubGlobal('fetch', fetchMock);
+      const env = makeEnv();
+      const cookie = await adminCookie(env);
+      const created = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie }), env, ctx);
+      expect(created.status).toBe(200);
+      const before = env.PAY_LEDGER.get().getOrder({ orderId: ORDER });
+      env.PAY_LEDGER.get().setOrderStatus({ orderId: ORDER, status, paymentId: null, nowMs: Date.now() });
+      const again = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie }), env, ctx);
+      expect(again.status).toBe(409);
+      expect((await again.json()).error).toBe('already_paid');
+      const after = env.PAY_LEDGER.get().getOrder({ orderId: ORDER });
+      expect(after.externalReference).toBe(before.externalReference);
+      expect(after.status).toBe(status);
+      expect(
+        fetchMock.calls.filter((c) => String(c.url).includes('/checkout/preferences') && !String(c.url).includes('/search'))
+      ).toHaveLength(1);
+    }
+  );
+
+  it('markNeedsReview conserva payment_id cuando viene', async () => {
+    const { PayLedger } = await import('../durable/pay-ledger.js');
+    const sql = makeSql();
+    const ledger = new PayLedger({ storage: { sql } }, {});
+    ledger.reserveCheckout({ orderId: ORDER, amount: 30000, currencyId: 'CLP', nowMs: 1 });
+    const reviewed = ledger.markNeedsReview({ orderId: ORDER, paymentId: 'pay_review', nowMs: 2 });
+    expect(reviewed.status).toBe('needs_review');
+    expect(reviewed.paymentId).toBe('pay_review');
+    const blocked = ledger.reserveCheckout({ orderId: ORDER, amount: 30000, currencyId: 'CLP', nowMs: 3 });
+    expect(blocked.outcome).toBe('paid');
+    expect(blocked.order.externalReference).toBe(reviewed.externalReference);
+  });
+
+  it('la preferencia recuperada valida live_mode igual que la creada', async () => {
+    let preferenceCalls = 0;
+    const fetchMock = vi.fn(async (input) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      if (url.includes('/users/me')) {
+        return new Response(JSON.stringify({ id: Number(COLLECTOR) }), { status: 200 });
+      }
+      if (url.includes('/v1/payments/search')) {
+        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+      }
+      if (url.includes('/checkout/preferences/search')) {
+        if (preferenceCalls === 0) {
+          return new Response(JSON.stringify({ elements: [] }), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            elements: [
+              {
+                id: 'pref_live',
+                init_point: 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref_live',
+                live_mode: true,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/checkout/preferences')) {
+        preferenceCalls += 1;
+        const err = new Error('timeout');
+        err.name = 'TimeoutError';
+        throw err;
+      }
+      throw new Error('fetch no mockeado: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    const first = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie }), env, ctx);
+    expect(first.status).toBe(502);
+    const second = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie }), env, ctx);
+    expect(second.status).toBe(502);
+    expect((await second.json()).error).toBe('payment_provider_error');
+    expect(preferenceCalls).toBe(1);
+    expect(env.PAY_LEDGER.get().getOrder({ orderId: ORDER }).status).toBe('unknown');
+  });
+
+  it('si fallan las búsquedas de recuperación, responde 503 y deja unknown', async () => {
+    let preferenceCalls = 0;
+    const fetchMock = vi.fn(async (input) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      if (url.includes('/users/me')) {
+        return new Response(JSON.stringify({ id: Number(COLLECTOR) }), { status: 200 });
+      }
+      if (url.includes('/v1/payments/search') || url.includes('/checkout/preferences/search')) {
+        throw new Error('search-down');
+      }
+      if (url.includes('/checkout/preferences')) {
+        preferenceCalls += 1;
+        const err = new Error('timeout');
+        err.name = 'TimeoutError';
+        throw err;
+      }
+      throw new Error('fetch no mockeado: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const env = makeEnv();
+    const cookie = await adminCookie(env);
+    const first = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie }), env, ctx);
+    expect(first.status).toBe(503);
+    expect(env.PAY_LEDGER.get().getOrder({ orderId: ORDER }).status).toBe('unknown');
+    expect(preferenceCalls).toBe(0);
+  });
+
+  it('un reserved vencido se puede reintentar con la misma referencia', async () => {
+    const { PayLedger, RESERVED_TTL_MS } = await import('../durable/pay-ledger.js');
+    const sql = makeSql();
+    const ledger = new PayLedger({ storage: { sql } }, {});
+    const first = ledger.reserveCheckout({
+      orderId: ORDER,
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000,
+    });
+    const blocked = ledger.reserveCheckout({
+      orderId: ORDER,
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000 + 1_000,
+    });
+    expect(blocked.outcome).toBe('in_progress');
+    const retry = ledger.reserveCheckout({
+      orderId: ORDER,
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000 + RESERVED_TTL_MS + 1,
+    });
+    expect(retry.outcome).toBe('creating');
+    expect(retry.order.externalReference).toBe(first.order.externalReference);
+  });
+
+  it('rechaza una respuesta de MP más grande que el tope', async () => {
+    const fetchMock = vi.fn(async (input) => {
+      const url = String(typeof input === 'string' ? input : input.url);
+      if (url.includes('/users/me')) {
+        return new Response(JSON.stringify({ id: Number(COLLECTOR) }), { status: 200 });
+      }
+      if (url.includes('/v1/payments/search') || url.includes('/checkout/preferences/search')) {
+        return new Response(JSON.stringify({ results: [], elements: [] }), { status: 200 });
+      }
+      if (url.includes('/checkout/preferences')) {
+        return new Response('x'.repeat(70_000), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      throw new Error('fetch no mockeado: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const env = makeEnv();
+    const res = await worker.fetch(checkoutReq({ orderId: ORDER }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toBe('payment_provider_error');
+  });
+
   it('un pedido pagado responde 409 y no crea otra preferencia', async () => {
     const fetchMock = mpFetch();
     vi.stubGlobal('fetch', fetchMock);
@@ -629,9 +790,15 @@ function makeSql() {
             row.expires_at = binds[3];
             row.status = binds[4];
             row.updated_at = binds[5];
+          } else if (q.includes('payment_id')) {
+            row.status = binds[0];
+            row.payment_id = binds[1];
+            row.updated_at = binds[2];
           } else if (q.includes('status')) {
             row.status = binds[0];
             row.updated_at = binds[1];
+          } else if (q.includes('updated_at')) {
+            row.updated_at = binds[0];
           }
         }
         return { toArray: () => [] };

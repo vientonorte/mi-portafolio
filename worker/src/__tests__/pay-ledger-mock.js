@@ -6,7 +6,9 @@
 const REF_RE = /^[a-f0-9]{32}$/;
 const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
 const PAID = new Set(['paid', 'pagado', 'approved']);
+const BLOCKED = new Set(['paid', 'pagado', 'approved', 'needs_review', 'refunded', 'charged_back', 'in_mediation']);
 const RETRY_SAME_REF = new Set(['failed', 'unknown']);
+const RESERVED_TTL_MS = 30_000;
 
 function randomRef() {
   const bytes = new Uint8Array(16);
@@ -31,7 +33,7 @@ export function makePayLedger({ fail = false } = {}) {
       const now = Number(nowMs) || Date.now();
       const existing = orders.get(orderId);
       if (existing) {
-        if (PAID.has(existing.status) || existing.paymentId) {
+        if (BLOCKED.has(existing.status) || PAID.has(existing.status) || existing.paymentId) {
           return { outcome: 'paid', order: clone(existing) };
         }
         const expired = existing.expiresAt && existing.expiresAt <= now;
@@ -39,7 +41,10 @@ export function makePayLedger({ fail = false } = {}) {
           return { outcome: 'reused', order: clone(existing) };
         }
         if ((existing.status === 'creating' || existing.status === 'reserved') && existing.externalReference) {
-          return { outcome: 'in_progress', order: clone(existing) };
+          const stale = existing.status === 'reserved' && now - existing.updatedAt > RESERVED_TTL_MS;
+          if (!stale) return { outcome: 'in_progress', order: clone(existing) };
+          existing.updatedAt = now;
+          return { outcome: 'creating', order: clone(existing) };
         }
         if (RETRY_SAME_REF.has(existing.status) && existing.externalReference) {
           existing.status = 'reserved';
@@ -107,10 +112,19 @@ export function makePayLedger({ fail = false } = {}) {
       }
       return clone(order);
     },
-    markNeedsReview({ orderId, nowMs }) {
+    markNeedsReview({ orderId, paymentId, nowMs }) {
       const order = orders.get(orderId);
       if (!order) return null;
       order.status = 'needs_review';
+      if (paymentId != null && paymentId !== '') order.paymentId = String(paymentId);
+      order.updatedAt = Number(nowMs) || Date.now();
+      return clone(order);
+    },
+    setOrderStatus({ orderId, status, paymentId, nowMs }) {
+      const order = orders.get(orderId);
+      if (!order) return null;
+      order.status = String(status);
+      if (paymentId !== undefined) order.paymentId = paymentId;
       order.updatedAt = Number(nowMs) || Date.now();
       return clone(order);
     },

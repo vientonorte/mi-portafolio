@@ -14,7 +14,10 @@ export { PAY_LEDGER_NAME } from '../lib/pay-ledger.js';
 
 const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
 const PAID = new Set(['paid', 'pagado', 'approved']);
+const BLOCKED = new Set(['paid', 'pagado', 'approved', 'needs_review', 'refunded', 'charged_back', 'in_mediation']);
 const RETRY_SAME_REF = new Set(['failed', 'unknown']);
+/** Si el worker cae con el pedido en reserved, el checkout no queda en 409 para siempre. */
+export const RESERVED_TTL_MS = 30_000;
 
 function randomRef() {
   const bytes = new Uint8Array(16);
@@ -96,7 +99,7 @@ export class PayLedger extends DurableObject {
     const id = String(orderId || '');
     const existing = this.#orderById(id);
     if (existing) {
-      if (PAID.has(existing.status) || existing.paymentId) {
+      if (BLOCKED.has(existing.status) || PAID.has(existing.status) || existing.paymentId) {
         return { outcome: 'paid', order: existing };
       }
       const expired = existing.expiresAt != null && existing.expiresAt <= now;
@@ -109,7 +112,14 @@ export class PayLedger extends DurableObject {
         return { outcome: 'reused', order: existing };
       }
       if ((existing.status === 'creating' || existing.status === 'reserved') && existing.externalReference) {
-        return { outcome: 'in_progress', order: existing };
+        const stale = existing.status === 'reserved' && now - existing.updatedAt > RESERVED_TTL_MS;
+        if (!stale) return { outcome: 'in_progress', order: existing };
+        this.ctx.storage.sql.exec(
+          `UPDATE orders SET updated_at = ? WHERE order_id = ?`,
+          now,
+          id
+        );
+        return { outcome: 'creating', order: this.#orderById(id) };
       }
       // Timeout o fallo: se conserva la misma external_reference para buscar el cobro.
       if (RETRY_SAME_REF.has(existing.status) && existing.externalReference) {
@@ -207,12 +217,30 @@ export class PayLedger extends DurableObject {
     return this.#orderById(orderId);
   }
 
-  /** PR B · marca revisión. completePreference no pisa este estado. */
-  markNeedsReview({ orderId, nowMs }) {
+  /** PR B · marca revisión. Conserva payment_id si viene; completePreference no pisa este estado. */
+  markNeedsReview({ orderId, paymentId, nowMs }) {
     const now = Number(nowMs) || Date.now();
+    const existing = this.#orderById(orderId);
+    const keptPaymentId = paymentId != null && paymentId !== '' ? String(paymentId) : existing?.paymentId ?? null;
     this.ctx.storage.sql.exec(
-      `UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?`,
+      `UPDATE orders SET status = ?, payment_id = ?, updated_at = ? WHERE order_id = ?`,
       'needs_review',
+      keptPaymentId,
+      now,
+      String(orderId)
+    );
+    return this.#orderById(orderId);
+  }
+
+  /** Solo tests / PR B: deja un estado terminal o de revisión sin pasar por checkout. */
+  setOrderStatus({ orderId, status, paymentId, nowMs }) {
+    const now = Number(nowMs) || Date.now();
+    const existing = this.#orderById(orderId);
+    const keptPaymentId = paymentId !== undefined ? paymentId : existing?.paymentId ?? null;
+    this.ctx.storage.sql.exec(
+      `UPDATE orders SET status = ?, payment_id = ?, updated_at = ? WHERE order_id = ?`,
+      String(status),
+      keptPaymentId,
       now,
       String(orderId)
     );

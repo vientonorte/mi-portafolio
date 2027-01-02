@@ -7,6 +7,8 @@
  * Ese campo no está documentado por Mercado Pago; no se usa como control.
  */
 
+import { readJsonLimited } from './outbound.js';
+
 const ALLOWED_MODES = new Set(['off', 'test', 'live']);
 
 export function isQaPaymentsHost(request) {
@@ -89,7 +91,7 @@ export async function verifyMerchantAccount(env, fetchImpl, { timeoutMs = 8000 }
 
   let body;
   try {
-    body = await res.json();
+    body = await readJsonLimited(res);
   } catch {
     return { ok: false };
   }

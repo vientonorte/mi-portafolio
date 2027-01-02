@@ -40,3 +40,22 @@ export function credentialedFetch(fetchImpl, url, init, timeoutMs) {
     signal: AbortSignal.timeout(timeoutMs),
   });
 }
+
+/** Tope de cuerpo JSON de Mercado Pago. Evita leer una respuesta enorme. */
+export const MP_MAX_RESPONSE_BYTES = 64 * 1024;
+
+export async function readJsonLimited(res, maxBytes = MP_MAX_RESPONSE_BYTES) {
+  const declared = Number(res?.headers?.get?.('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    const err = new Error('response_too_large');
+    err.code = 'response_too_large';
+    throw err;
+  }
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > maxBytes) {
+    const err = new Error('response_too_large');
+    err.code = 'response_too_large';
+    throw err;
+  }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
