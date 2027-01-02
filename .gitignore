@@ -132,6 +132,12 @@ dist-ro/
 # TypeScript incremental
 *.tsbuildinfo
 
+# Secretos y credenciales locales (Hackdr #433 A1)
+.dev.vars
+*.pem
+*.crt
+credentials.json
+
 # X1 · deps de los tests Miniflare: nunca versionar (symlink local)
 worker/integration/node_modules
 
@@ -140,3 +146,4 @@ lhci-report/
 .lighthouseci/
 qa-results/
 qa-visual/
+

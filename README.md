@@ -33,8 +33,11 @@ The project is organized into two main directories:
 
 ## Backend Environment Variables
 
-The `backend/.env.local` file is automatically generated when you download this application.
-It contains essential Google Cloud environment variables pre-configured based on your project settings at the time of download.
+To create `backend/.env.local`, copy the example and fill in the values:
+
+```bash
+cp backend/.env.example backend/.env.local
+```
 
 The variables set in `backend/.env.local` are:
 *   `API_BACKEND_PORT`: The port the backend API server listens on (e.g., `5000`).
@@ -42,8 +45,7 @@ The variables set in `backend/.env.local` are:
 *   `GOOGLE_CLOUD_LOCATION`: The Google Cloud region associated with your project.
 *   `GOOGLE_CLOUD_PROJECT`: Your Google Cloud Project ID.
 
-**Note:** These variables are automatically populated during the download process.
-You can modify the values in `backend/.env.local` if you need to change them.
+**Note:** `backend/.env.local` is not tracked by git. You can modify its values if you need to change them.
 
 ## Installation and Running the App
 
