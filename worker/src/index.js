@@ -50,6 +50,7 @@ import {
 import { handlePayCheckout, handlePayConfig, paymentsDisabledResponse } from './api/mercadopago.js';
 import { handlePayReturn } from './lib/pay-catalog.js';
 import { paymentsEnabled } from './lib/payments-mode.js';
+import { handleMpWebhook } from './api/mp-webhook.js';
 
 export { RateLimitCounter } from './durable/rate-limit-counter.js';
 export { PayLedger } from './durable/pay-ledger.js';
@@ -127,9 +128,12 @@ export default {
     }
 
     // Mercado Pago: con PAYMENTS_MODE off, /api/pay/mp/* responde 503.
-    // El webhook de PR B entra aquí, antes del filtro de Origin.
+    // El webhook entra aquí, antes del filtro de Origin, y solo se procesa si el modo está activo.
     if (path.startsWith('/api/pay/mp/')) {
       if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
+      if (path === '/api/pay/mp/webhook' && request.method === 'POST') {
+        return handleMpWebhook(request, env);
+      }
     }
 
     // Retorno de Checkout Pro. No marca pagado. Sin Origin: es una navegación.

@@ -29,6 +29,10 @@ import { requireAdmin } from '../lib/require-admin.js';
 import { verifyFintocSignature } from '../lib/fintoc-signature.js';
 // El status usa solo un KV dedicado de límites; el webhook no tiene rate limit propio.
 import { checkPayStatusRateLimit } from '../lib/antibot.js';
+import { payLedgerStub } from '../lib/pay-ledger.js';
+import { readPaymentsMode } from '../lib/payments-mode.js';
+
+const MP_EXTERNAL_REFERENCE_RE = /^[a-f0-9]{32}$/;
 import {
   FINTOC_TIMEOUT_MS,
   credentialedFetch,
@@ -484,12 +488,22 @@ export async function handleFintocWebhook(request, env, deps = {}) {
 
 export async function handlePaymentStatus(request, env, cors, url) {
   const headers = { ...cors, ...NOINDEX };
-  // Sin RATE_LIMIT_KV dedicado no se cuenta: el límite nunca escribe en ADMIN_KV.
-  const rl = env.RATE_LIMIT_KV ? await checkPayStatusRateLimit({ ...env, ADMIN_KV: undefined }, request) : { limited: false };
+  const rl = await checkPayStatusRateLimit(env, request);
   if (rl.limited) {
     return json({ ok: false, error: 'rate_limited' }, 429, { ...headers, 'Retry-After': String(rl.retryAfter) });
   }
   const reference = url.searchParams.get('ref') || '';
+  if (MP_EXTERNAL_REFERENCE_RE.test(reference)) {
+    try {
+      const stub = payLedgerStub(env);
+      const order = stub ? await stub.getOrderByReference({ externalReference: reference }) : null;
+      if (order) {
+        return json({ ok: true, status: order.status, product: 'vn', mode: readPaymentsMode(env, request) }, 200, headers);
+      }
+    } catch {
+      /* PayLedger ausente: se sigue con el registro Fintoc. */
+    }
+  }
   if (!REFERENCE_RE.test(reference) || !env.ADMIN_KV) {
     return json({ ok: false, error: 'not_found' }, 404, headers);
   }
