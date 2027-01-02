@@ -19,8 +19,8 @@
  * sin escribir KV. Las escrituras de datos de la demo pasan por el
  * presupuesto diario del mismo Durable Object.
  *
- * GET /api/pay/status conserva su límite KV (`RATE_LIMIT_KV`); no usa este
- * Durable Object.
+ * GET /api/pay/status cuenta en este Durable Object (`rl:paystatus:`).
+ * RATE_LIMIT_KV no está declarado: el límite no depende de ese KV.
  *
  * Tiempo mínimo de llenado: el frontend manda `formStartedAt`. Es una señal
  * del cliente: frena bots simples, no a uno dirigido.
@@ -299,14 +299,16 @@ async function checkRateLimit(env, request, now, { prefix, limitRaw, windowRaw, 
   return { limited: false };
 }
 
-/** L3 (#465) · límite por IP para GET /api/pay/status (consulta pública de estado de cobro). */
+/** Límite por IP para GET /api/pay/status. Cuenta en RATE_LIMIT_DO. */
 export function checkPayStatusRateLimit(env, request, now = Date.now()) {
-  return checkRateLimit(env, request, now, {
+  return checkAtomicRateLimit(env, request, now, {
     prefix: PAY_STATUS_RATE_LIMIT_PREFIX,
     limitRaw: env.PAY_STATUS_RATE_LIMIT,
     windowRaw: env.PAY_STATUS_RATE_WINDOW_SEC,
     defLimit: DEFAULT_PAY_STATUS_RATE_LIMIT,
     defWindow: DEFAULT_PAY_STATUS_RATE_WINDOW_SEC,
+    scope: 'paystatus',
+    failClosed: false,
   });
 }
 

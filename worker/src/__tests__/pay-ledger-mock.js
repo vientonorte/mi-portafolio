@@ -3,6 +3,8 @@
  * Los casos de timeout y pedido pagado se prueban también contra el DO en Miniflare.
  */
 
+import { nextPayOrderState } from '../lib/pay-ledger.js';
+
 const REF_RE = /^[a-f0-9]{32}$/;
 const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
 const PAID = new Set(['paid', 'pagado', 'approved']);
@@ -21,7 +23,7 @@ export function makePayLedger({ fail = false } = {}) {
   const byRef = new Map();
   const payments = new Map();
   const notifications = new Map();
-  const state = { fail };
+  const state = { fail, getCalls: 0, applyCalls: 0 };
 
   function clone(order) {
     return order ? { ...order } : null;
@@ -163,16 +165,84 @@ export function makePayLedger({ fail = false } = {}) {
     hasNotification({ notificationId }) {
       return notifications.has(String(notificationId));
     },
+    seedOrder({ orderId = 'ord-fixture', externalReference, amount = 30000, currencyId = 'CLP', status = 'preference_created' }) {
+      const now = Date.now();
+      const order = {
+        orderId,
+        externalReference,
+        preferenceId: 'pref-fixture',
+        initPoint: 'https://sandbox.mercadopago.cl/checkout/v1/redirect?pref_id=pref-fixture',
+        expiresAt: now + 60_000,
+        status,
+        paymentId: null,
+        amount,
+        currencyId,
+        createdAt: now,
+        updatedAt: now,
+      };
+      orders.set(orderId, order);
+      byRef.set(externalReference, orderId);
+      return clone(order);
+    },
+    applyWebhookPayment({ notificationId, paymentId, externalReference, classified, record, dateLastUpdated, nowMs }) {
+      state.applyCalls += 1;
+      if (state.fail) throw new Error('ledger-unavailable');
+      const orderId = byRef.get(externalReference);
+      const order = orderId ? orders.get(orderId) : null;
+      if (!order) return { missing: true };
+      if (notifications.has(String(notificationId))) return { duplicate: true, order: clone(order) };
+
+      const existing = payments.get(String(paymentId));
+      const incomingAt = Date.parse(dateLastUpdated || '') || 0;
+      const storedAt = Date.parse(existing?.dateLastUpdated || '') || 0;
+      const stale = Boolean(existing && incomingAt && storedAt && incomingAt < storedAt);
+
+      if (!stale) {
+        payments.set(String(paymentId), {
+          paymentId: String(paymentId),
+          orderId: order.orderId,
+          externalReference: order.externalReference,
+          status: record?.status ?? null,
+          statusDetail: record?.statusDetail ?? null,
+          amount: record?.amount ?? null,
+          currencyId: record?.currency ?? null,
+          liveMode: record?.liveMode,
+          collectorId: record?.collectorId ?? null,
+          dateLastUpdated: dateLastUpdated ?? null,
+        });
+        const next = nextPayOrderState(order, classified, paymentId);
+        order.status = next.status;
+        order.paymentId = next.paymentId;
+        order.updatedAt = Number(nowMs) || Date.now();
+      }
+
+      notifications.set(String(notificationId), {
+        notificationId: String(notificationId),
+        paymentId: paymentId ?? null,
+        receivedAt: Number(nowMs) || Date.now(),
+      });
+      return { duplicate: false, stale, order: clone(order) };
+    },
   };
 
   return {
     state,
     orders,
+    payments,
+    notifications,
     idFromName() {
       return 'ledger';
     },
     get() {
+      state.getCalls += 1;
       return api;
+    },
+    snapshot() {
+      return {
+        orders: [...orders.values()].map((order) => ({ ...order })),
+        payments: [...payments.values()].map((row) => ({ ...row })),
+        notifications: [...notifications.values()].map((row) => ({ ...row })),
+      };
     },
   };
 }

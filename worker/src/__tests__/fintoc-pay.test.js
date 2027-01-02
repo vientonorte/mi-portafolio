@@ -7,6 +7,7 @@ import worker from '../index.js';
 import { hmacSha256Hex, verifyFintocSignature } from '../lib/fintoc-signature.js';
 import { constantTimeEqual, createSessionCookie, readSession } from '../lib/session.js';
 import { buildConfirmationDraft, idempotencyKeyFor, randomRef, MAX_WEBHOOK_BYTES } from '../api/fintoc.js';
+import { attachRateLimitDo } from './rate-limit-do-mock.js';
 
 const ORIGIN = 'https://vientonorte.io';
 const TEST_KEY = 'sk_test_fixture_only';
@@ -44,7 +45,7 @@ function makeKv() {
 }
 
 function makeEnv(extra = {}) {
-  return {
+  const env = {
     ALLOWED_ORIGIN: ORIGIN,
     SESSION_SECRET: 'session-fixture',
     ADMIN_KV: makeKv(),
@@ -52,6 +53,8 @@ function makeEnv(extra = {}) {
     FINTOC_WEBHOOK_SECRET: WHSEC,
     ...extra,
   };
+  if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) attachRateLimitDo(env);
+  return env;
 }
 
 async function adminCookie(env) {
@@ -670,24 +673,22 @@ describe('GET /api/pay/status y registro admin', () => {
     expect(await statusOf(env, 'corta0001')).toBe(404);
   });
 
-  it('L3: rate limit por IP en status → 429 con Retry-After, contado en RATE_LIMIT_KV y no en ADMIN_KV', async () => {
-    const rlKv = makeKv();
-    const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '2', PAY_STATUS_RATE_WINDOW_SEC: '600', RATE_LIMIT_KV: rlKv });
+  it('L3: rate limit por IP en status → 429 con Retry-After, sin RATE_LIMIT_KV y sin escribir ADMIN_KV', async () => {
+    const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '2', PAY_STATUS_RATE_WINDOW_SEC: '600' });
     const req = () => new Request('https://contact.vientonorte.io/api/pay/status?ref=' + REF, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.4' } });
     await worker.fetch(req(), env, ctx);
     await worker.fetch(req(), env, ctx);
     const res = await worker.fetch(req(), env, ctx);
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBeTruthy();
-    expect(rlKv.put).toHaveBeenCalled();
     expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('rl:'))).toBe(false);
   });
 
-  it('sin RATE_LIMIT_KV, status no cuenta límites en ADMIN_KV', async () => {
+  it('sin RATE_LIMIT_KV, status igual limita y no escribe ADMIN_KV', async () => {
     const env = makeEnv({ PAY_STATUS_RATE_LIMIT: '1' });
     const req = () => new Request('https://contact.vientonorte.io/api/pay/status?ref=' + REF, { headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.5' } });
     await worker.fetch(req(), env, ctx);
-    expect((await worker.fetch(req(), env, ctx)).status).not.toBe(429);
+    expect((await worker.fetch(req(), env, ctx)).status).toBe(429);
     expect([...env.ADMIN_KV.store.keys()].some((k) => k.startsWith('rl:'))).toBe(false);
   });
 

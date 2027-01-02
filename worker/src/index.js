@@ -50,6 +50,7 @@ import {
 import { handlePayCheckout, handlePayConfig, paymentsDisabledResponse } from './api/mercadopago.js';
 import { handlePayReturn } from './lib/pay-catalog.js';
 import { paymentsEnabled } from './lib/payments-mode.js';
+import { handleMpWebhook } from './api/mp-webhook.js';
 
 export { RateLimitCounter } from './durable/rate-limit-counter.js';
 export { PayLedger } from './durable/pay-ledger.js';
@@ -126,8 +127,12 @@ export default {
       return handleFintocWebhook(request, env);
     }
 
-    // Mercado Pago: con PAYMENTS_MODE off, /api/pay/mp/* responde 503.
-    // El webhook de PR B entra aquí, antes del filtro de Origin.
+    // Webhook MP: firma primero. Con modo off y firma válida responde 503 dentro del handler.
+    if (path === '/api/pay/mp/webhook' && request.method === 'POST') {
+      return handleMpWebhook(request, env);
+    }
+
+    // Otras rutas /api/pay/mp/*: con PAYMENTS_MODE off responden 503.
     if (path.startsWith('/api/pay/mp/')) {
       if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
     }

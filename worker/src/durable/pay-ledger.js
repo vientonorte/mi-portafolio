@@ -10,7 +10,9 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 
-export { PAY_LEDGER_NAME } from '../lib/pay-ledger.js';
+import { nextPayOrderState, PAY_LEDGER_NAME } from '../lib/pay-ledger.js';
+
+export { PAY_LEDGER_NAME };
 
 const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
 const PAID = new Set(['paid', 'pagado', 'approved']);
@@ -326,5 +328,48 @@ export class PayLedger extends DurableObject {
       .exec('SELECT notification_id FROM notifications WHERE notification_id = ?', String(notificationId || ''))
       .toArray();
     return rows.length > 0;
+  }
+
+  /**
+   * PR B · aplica un pago ya verificado en una sola transición.
+   * Sin migración nueva: usa las tablas de v2-pay-ledger.
+   */
+  applyWebhookPayment({ notificationId, paymentId, externalReference, classified, record, dateLastUpdated, nowMs }) {
+    const order = this.getOrderByReference({ externalReference });
+    if (!order) return { missing: true };
+    if (this.hasNotification({ notificationId })) return { duplicate: true, order };
+
+    const existing = this.getPayment({ paymentId });
+    const incomingAt = Date.parse(dateLastUpdated || '') || 0;
+    const storedAt = Date.parse(existing?.date_last_updated || '') || 0;
+    const stale = Boolean(existing && incomingAt && storedAt && incomingAt < storedAt);
+
+    if (!stale) {
+      this.recordPayment({
+        paymentId,
+        orderId: order.orderId,
+        externalReference: order.externalReference,
+        status: record?.status ?? null,
+        statusDetail: record?.statusDetail ?? null,
+        amount: record?.amount ?? null,
+        currencyId: record?.currency ?? null,
+        liveMode: record?.liveMode,
+        collectorId: record?.collectorId ?? null,
+        dateLastUpdated: dateLastUpdated ?? null,
+        nowMs,
+      });
+      const next = nextPayOrderState(order, classified, paymentId);
+      const now = Number(nowMs) || Date.now();
+      this.ctx.storage.sql.exec(
+        `UPDATE orders SET status = ?, payment_id = ?, updated_at = ? WHERE order_id = ?`,
+        next.status,
+        next.paymentId,
+        now,
+        order.orderId
+      );
+    }
+
+    this.recordNotification({ notificationId, paymentId, nowMs });
+    return { duplicate: false, stale, order: this.getOrderByReference({ externalReference }) };
   }
 }
