@@ -33,7 +33,8 @@ export interface CareerPrototype {
   org: Localized;
   /** Solo con fuente. */
   year?: Localized;
-  role: Localized;
+  /** Se omite si no hay fuente del rol específico. */
+  role?: Localized;
   description: Localized;
   /** 1 o 2 capturas. */
   shots: readonly CareerPrototypeShot[];
@@ -66,6 +67,66 @@ export const CAREER_PROTOTYPES: readonly CareerPrototype[] = [
     ],
   },
   {
+    id: "a5-sura-sistema-diseno",
+    project: { es: "Sistema de diseño · pipeline de componentes", en: "Design system · component pipeline" },
+    org: { es: "SURA Investments", en: "SURA Investments" },
+    description: {
+      es: "Proceso para crear y mantener componentes del sistema de diseño: explorar, refinar, documentar e implementar.",
+      en: "Process for creating and maintaining design system components: explore, refine, document and implement.",
+    },
+    shots: [
+      {
+        file: "a5-sura-sistema-diseno.webp",
+        width: 1200,
+        height: 341,
+        alt: {
+          es: "Diagrama de cuatro etapas del sistema de diseño: Explorar, Refinar, Documentar e Implementación, unidas por flechas.",
+          en: "Four-stage design system diagram: Explore, Refine, Document and Implementation, connected by arrows.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a6-sura-analisis-dei",
+    project: { es: "Dashboard de análisis con IA", en: "AI analysis dashboard" },
+    org: { es: "SURA Investments", en: "SURA Investments" },
+    description: {
+      es: "Prueba de concepto de un dashboard para cargar y analizar documentos de especificación de inversión.",
+      en: "Proof of concept for a dashboard to upload and analyse investment specification documents.",
+    },
+    shots: [
+      {
+        file: "a6-sura-analisis-dei.webp",
+        width: 1200,
+        height: 750,
+        alt: {
+          es: "Dashboard oscuro «Análisis de DEI»: pestañas de carga, análisis y auditoría, zona para arrastrar un PDF y biblioteca local.",
+          en: "Dark «DEI Analysis» dashboard: upload, analysis and audit tabs, a PDF drop area and a local library.",
+        },
+      },
+    ],
+  },
+  {
+    id: "a9-sura-celula-evolutiva",
+    project: { es: "Flujo de trabajo · célula evolutiva", en: "Workflow · evolutionary team" },
+    org: { es: "SURA Investments", en: "SURA Investments" },
+    description: {
+      es: "Propuesta del flujo de trabajo de la célula evolutiva para la nueva web: desde la planificación previa hasta el desarrollo, las pruebas y la revisión.",
+      en: "Proposed workflow for the evolutionary team behind the new website: from pre-planning to development, testing and review.",
+    },
+    shots: [
+      {
+        file: "a9-sura-celula-evolutiva.webp",
+        width: 1400,
+        height: 791,
+        alt: {
+          es: "Diagrama de seis etapas del flujo de trabajo de la célula evolutiva SURA, con objetivos, participantes y entregables por rol.",
+          en: "Six-stage workflow diagram for the SURA evolutionary team, with objectives, participants and deliverables by role.",
+        },
+      },
+    ],
+  },
+  {
     id: "b1-transvip-system-design",
     project: { es: "Sistema de diseño · app de clientes", en: "Design system · customer app" },
     org: { es: "Transvip Chile", en: "Transvip Chile" },
@@ -83,6 +144,59 @@ export const CAREER_PROTOTYPES: readonly CareerPrototype[] = [
         alt: {
           es: "Lámina «Propósito» del sistema de diseño: objetivos, motivo, beneficios y usuarios, con el logo de la empresa en una columna lateral.",
           en: "«Purpose» slide of the design system: objectives, rationale, benefits and users, with the company logo in a side column.",
+        },
+      },
+    ],
+  },
+  {
+    id: "b3-transvip-reserva-pasajeros",
+    project: { es: "App de pasajeros · flujo de reserva", en: "Passenger app · booking flow" },
+    org: { es: "Transvip Chile", en: "Transvip Chile" },
+    year: { es: "2022–2023", en: "2022–2023" },
+    role: { es: "Senior Product Designer", en: "Senior Product Designer" },
+    description: {
+      es: "Selección del servicio de traslado al aeropuerto en web y móvil: tipo de vehículo, equipaje permitido y fechas del viaje.",
+      en: "Airport transfer service selection on web and mobile: vehicle type, baggage allowance and travel dates.",
+    },
+    shots: [
+      {
+        file: "b3-transvip-reserva-desktop.webp",
+        width: 1100,
+        height: 589,
+        alt: {
+          es: "Portátil con la reserva web de Transvip: cinco pasos, tres opciones de vehículo y campos de fecha y hora de ida y vuelta.",
+          en: "Laptop showing Transvip web booking: five steps, three vehicle options and date and time fields for departure and return.",
+        },
+      },
+      {
+        file: "b3-transvip-reserva-mobile.webp",
+        width: 425,
+        height: 838,
+        alt: {
+          es: "Teléfono con la app Transvip: lista de van compartida, auto y van exclusiva, y botones para volver o continuar.",
+          en: "Phone showing the Transvip app: list of shared van, car and exclusive van options, with back and continue buttons.",
+        },
+      },
+    ],
+  },
+  {
+    id: "b4-transvip-flujo-reserva",
+    project: { es: "Mapa de flujo · viaje programado o inmediato", en: "Flow map · scheduled or immediate trip" },
+    org: { es: "Transvip Chile", en: "Transvip Chile" },
+    year: { es: "2022–2023", en: "2022–2023" },
+    role: { es: "Senior Product Designer", en: "Senior Product Designer" },
+    description: {
+      es: "Diagrama del recorrido de reserva según el tipo de viaje, con selección de fecha y hora, dirección y disponibilidad de servicios.",
+      en: "Diagram of the booking journey by trip type, including date and time selection, address and service availability.",
+    },
+    shots: [
+      {
+        file: "b4-transvip-flujo-reserva.webp",
+        width: 1000,
+        height: 1148,
+        alt: {
+          es: "Diagrama de flujo de reserva que se divide entre viaje programado y viaje inmediato, con decisiones de disponibilidad y precio.",
+          en: "Booking flowchart splitting into scheduled and immediate trips, with availability and price decisions.",
         },
       },
     ],
@@ -163,6 +277,28 @@ export const CAREER_PROTOTYPES: readonly CareerPrototype[] = [
     ],
   },
   {
+    id: "c5-karri-registro-shopper",
+    project: { es: "Onboarding · registro de shoppers", en: "Onboarding · shopper registration" },
+    org: { es: "Karri by Transvip", en: "Karri by Transvip" },
+    year: { es: "2022–2023", en: "2022–2023" },
+    role: { es: "Lead UX", en: "UX Lead" },
+    description: {
+      es: "Wireframe del registro de nuevos shoppers: nombre, apellido, correo y creación de contraseña.",
+      en: "Wireframe of new shopper registration: first name, last name, email and password creation.",
+    },
+    shots: [
+      {
+        file: "c5-karri-registro-shopper.webp",
+        width: 325,
+        height: 451,
+        alt: {
+          es: "Wireframe móvil de Karri con el formulario de registro de shopper: campos vacíos de nombre, apellido, correo y contraseña.",
+          en: "Karri mobile wireframe with the shopper registration form: empty first name, last name, email and password fields.",
+        },
+      },
+    ],
+  },
+  {
     id: "d1-claro-tienda-navegacion",
     project: { es: "Navegación principal y tienda de equipos", en: "Main navigation and device store" },
     org: { es: "Claro · vía Havas Group Chile", en: "Claro · via Havas Group Chile" },
@@ -210,6 +346,27 @@ export const CAREER_PROTOTYPES: readonly CareerPrototype[] = [
         alt: {
           es: "Pantalla móvil «Tu carrito»: detalle del plan contratado, resumen del pedido con subtotal e impuestos y botón para continuar la compra.",
           en: "Mobile «Your cart» screen: contracted plan details, order summary with subtotal and taxes and a button to continue the purchase.",
+        },
+      },
+    ],
+  },
+  {
+    id: "d4-claro-internet-satelital",
+    project: { es: "Portal comercial · internet satelital", en: "Sales portal · satellite internet" },
+    org: { es: "Claro · vía Havas Group Chile", en: "Claro · via Havas Group Chile" },
+    role: { es: "Maquetación y rediseño front", en: "Front-end layout and redesign" },
+    description: {
+      es: "Página móvil del portal comercial que presenta y explica el servicio de internet satelital.",
+      en: "Mobile page of the sales portal presenting and explaining the satellite internet service.",
+    },
+    shots: [
+      {
+        file: "d4-claro-internet-satelital.webp",
+        width: 375,
+        height: 1438,
+        alt: {
+          es: "Página móvil de Claro sobre internet satelital: imagen de una ciudad, ilustración de un satélite, descripción y botón «Conoce más».",
+          en: "Claro mobile page about satellite internet: city image, satellite illustration, description and a «Learn more» button.",
         },
       },
     ],
@@ -263,6 +420,67 @@ export const CAREER_PROTOTYPES: readonly CareerPrototype[] = [
         alt: {
           es: "Sección «Qué es»: texto descriptivo, foto de maquinaria de faena y una línea de tiempo con cinco puntos clave.",
           en: "«What it is» section: descriptive text, a photo of worksite machinery and a timeline with five key points.",
+        },
+      },
+    ],
+  },
+  {
+    id: "f2-avex-landing",
+    project: { es: "AVEX · landing móvil", en: "AVEX · mobile landing" },
+    org: { es: "Valuesite Ltda", en: "Valuesite Ltda" },
+    year: { es: "2021", en: "2021" },
+    description: {
+      es: "Wireframes de la landing móvil de AquíVoy Express: portada con video demo, menú de navegación y formulario para solicitar una demo.",
+      en: "Wireframes of the AquíVoy Express mobile landing: cover with a demo video, navigation menu and a form to request a demo.",
+    },
+    shots: [
+      {
+        file: "f2-avex-landing.webp",
+        width: 1200,
+        height: 675,
+        alt: {
+          es: "Tres wireframes móviles de AquíVoy Express: portada con espacio para video, menú desplegado y formulario de contacto vacío.",
+          en: "Three AquíVoy Express mobile wireframes: cover with a video placeholder, expanded menu and empty contact form.",
+        },
+      },
+    ],
+  },
+  {
+    id: "f3-ava-alertas",
+    project: { es: "AVA · gestión de alertas", en: "AVA · alert management" },
+    org: { es: "Valuesite Ltda", en: "Valuesite Ltda" },
+    description: {
+      es: "Pantallas del sistema centralizado de gestión de alertas AVA: notificaciones, administración de contactos y primeros pasos.",
+      en: "Screens from the AVA centralized alert management system: notifications, contact management and getting started.",
+    },
+    shots: [
+      {
+        file: "f3-ava-alertas.webp",
+        width: 1200,
+        height: 675,
+        alt: {
+          es: "Cuatro pantallas móviles de AVA sobre fondo rosado: notificaciones, administración de contactos e instrucciones iniciales con ilustraciones.",
+          en: "Four AVA mobile screens on a pink background: notifications, contact management and initial instructions with illustrations.",
+        },
+      },
+    ],
+  },
+  {
+    id: "f4-valuesite-sitio-mobile",
+    project: { es: "Sitio corporativo · wireframes móviles", en: "Corporate website · mobile wireframes" },
+    org: { es: "Valuesite Ltda", en: "Valuesite Ltda" },
+    description: {
+      es: "Wireframes móviles del sitio de Valuesite: propuesta de valor, diferenciadores y solicitud de demo.",
+      en: "Mobile wireframes of the Valuesite website: value proposition, differentiators and demo request.",
+    },
+    shots: [
+      {
+        file: "f4-valuesite-sitio-mobile.webp",
+        width: 1200,
+        height: 675,
+        alt: {
+          es: "Tres wireframes móviles en escala de grises con la propuesta de valor, los diferenciadores y la invitación a solicitar una demo.",
+          en: "Three greyscale mobile wireframes showing the value proposition, differentiators and an invitation to request a demo.",
         },
       },
     ],

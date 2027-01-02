@@ -55,10 +55,12 @@ export function CareerPrototypes() {
                 <CardTitle className="text-base font-semibold leading-snug sm:text-lg">
                   {item.project[language]}
                 </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  <span className="sr-only">{es ? "Rol: " : "Role: "}</span>
-                  {item.role[language]}
-                </p>
+                {item.role ? (
+                  <p className="text-xs text-muted-foreground">
+                    <span className="sr-only">{es ? "Rol: " : "Role: "}</span>
+                    {item.role[language]}
+                  </p>
+                ) : null}
               </CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4 pt-0">
                 <p className="text-sm text-muted-foreground">{item.description[language]}</p>

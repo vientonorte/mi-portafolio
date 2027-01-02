@@ -26,6 +26,10 @@ function webpSize(file: string): { width: number; height: number } {
 
 /** Año o periodo con fuente (experience-data.ts, repo o SSOT). Sin entrada → no lleva año. */
 const SOURCED_YEAR: Record<string, string> = {
+  "f2-avex-landing": "2021",
+  "c5-karri-registro-shopper": "2022–2023",
+  "b4-transvip-flujo-reserva": "2022–2023",
+  "b3-transvip-reserva-pasajeros": "2022–2023",
   "a1-sura-onboarding": "2024",
   "b1-transvip-system-design": "2022–2023",
   "c1-karri-calculadora": "2022–2023",
@@ -37,17 +41,27 @@ const SOURCED_YEAR: Record<string, string> = {
 };
 
 describe("prototipos de trayectoria · datos", () => {
-  it("trae exactamente los 12 ítems decididos por Rö (B1, A1, D1–D3, C1/C3/C4, H1–H3, F1)", () => {
+  it("trae exactamente los 22 ítems disponibles (Rö, 2027-01-01: todos los prototipos disponibles)", () => {
     expect(CAREER_PROTOTYPES.map((p) => p.id)).toEqual([
       "a1-sura-onboarding",
+      "a5-sura-sistema-diseno",
+      "a6-sura-analisis-dei",
+      "a9-sura-celula-evolutiva",
       "b1-transvip-system-design",
+      "b3-transvip-reserva-pasajeros",
+      "b4-transvip-flujo-reserva",
       "c1-karri-calculadora",
       "c3-karri-shopper-wireframes",
       "c4-karri-workshop",
+      "c5-karri-registro-shopper",
       "d1-claro-tienda-navegacion",
       "d2-claro-portal-carrito",
+      "d4-claro-internet-satelital",
       "d3-claro-comparador",
       "f1-avem-landing",
+      "f2-avex-landing",
+      "f3-ava-alertas",
+      "f4-valuesite-sitio-mobile",
       "h1-app-participacion-vecinal",
       "h2-landing-ecommerce",
       "h3-app-pedidos-restaurante",
@@ -56,7 +70,7 @@ describe("prototipos de trayectoria · datos", () => {
 
   it("cada ítem: proyecto, cliente o agencia, rol y descripción en es y en; 1 o 2 capturas", () => {
     for (const p of CAREER_PROTOTYPES) {
-      for (const field of [p.project, p.org, p.role, p.description]) {
+      for (const field of [p.project, p.org, ...(p.role ? [p.role] : []), p.description]) {
         expect(field.es.trim(), p.id).not.toBe("");
         expect(field.en.trim(), p.id).not.toBe("");
       }
@@ -112,7 +126,7 @@ describe("prototipos de trayectoria · capturas y alt", () => {
   const shots = CAREER_PROTOTYPES.flatMap((p) => p.shots.map((s) => ({ id: p.id, ...s })));
 
   it("cada captura existe como webp, no pesa más de 90 KB y las dimensiones declaradas son las reales", () => {
-    expect(shots.length).toBe(17);
+    expect(shots.length).toBe(28);
     for (const s of shots) {
       const file = path.join(dir, s.file);
       expect(s.file, s.id).toMatch(/^[a-z0-9-]+\.webp$/);

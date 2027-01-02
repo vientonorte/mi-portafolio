@@ -56,6 +56,17 @@ def spec():
         ),
         "h3-pedidos-inicio": ("figma:h3-food.png", None, [], 411),
         "h3-pedidos-detalle": ("figma:h3-detail.png", None, [], 411),
+        "a5-sura-sistema-diseno": ("repo:sura/component-pipeline.png", None, [], 1200),
+        "a6-sura-analisis-dei": ("repo:sura/ia-automation-dashboard.png", None, [], 1200),
+        "a9-sura-celula-evolutiva": ("repo:sura/celula-evolutiva-flow.png", None, [], 1400),
+        "b3-transvip-reserva-desktop": ("repo:transvip/app-desktop.png", None, [], 1100),
+        "b3-transvip-reserva-mobile": ("repo:transvip/app-mobile.png", (60, 222, 485, 1060), [], 425),
+        "b4-transvip-flujo-reserva": ("repo:sura/booking-flowchart.png", (0, 80, 1442, 1735), [], 1000),
+        "c5-karri-registro-shopper": ("repo:vn-assets/karri-shopper-onboarding.png", (445, 187, 770, 638), [], 325),
+        "d4-claro-internet-satelital": ("repo:vn-assets/claro-portal-mobile.jpg", None, [], 375),
+        "f2-avex-landing": ("repo:vn-assets/avex-mobile.png", None, [], 1200),
+        "f3-ava-alertas": ("repo:vn-assets/ava-alertas.png", None, [], 1200),
+        "f4-valuesite-sitio-mobile": ("repo:vn-assets/valuesite-mobile.png", None, [], 1200),
     }
 
 

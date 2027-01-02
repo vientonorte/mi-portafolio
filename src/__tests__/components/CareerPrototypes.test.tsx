@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 describe("CareerPrototypes", () => {
-  it("renderiza la sección con sus 12 ítems y un encabezado enlazado", () => {
+  it("renderiza la sección con sus 22 ítems y un encabezado enlazado", () => {
     const { container } = renderIn("es");
     const section = container.querySelector("section#prototipos-carrera");
     expect(section).not.toBeNull();
@@ -38,7 +38,7 @@ describe("CareerPrototypes", () => {
       const text = li.textContent ?? "";
       expect(text).toContain(p.project.es);
       expect(text).toContain(p.org.es);
-      expect(text).toContain(p.role.es);
+      if (p.role) expect(text).toContain(p.role.es);
       expect(text).toContain(p.description.es);
       if (p.year) expect(text).toContain(p.year.es);
     }
