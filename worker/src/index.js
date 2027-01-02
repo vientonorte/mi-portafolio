@@ -49,6 +49,7 @@ import {
 } from './api/fintoc.js';
 import { handlePayCheckout, handlePayConfig, paymentsDisabledResponse } from './api/mercadopago.js';
 import { handlePayReturn } from './lib/pay-catalog.js';
+import { handlePayReconcile, handlePayReconcileScheduled } from './api/pay-reconcile.js';
 import { paymentsEnabled } from './lib/payments-mode.js';
 
 export { RateLimitCounter } from './durable/rate-limit-counter.js';
@@ -233,6 +234,9 @@ export default {
     if (path === '/api/admin/pay/records' && request.method === 'GET') {
       return handleListPaymentRecords(request, env, cors);
     }
+    if (path === '/api/admin/pay/mp/reconcile' && request.method === 'POST') {
+      return handlePayReconcile(request, env, cors);
+    }
 
     // ── MCP (JSON-RPC) ──
     if (path === '/mcp' || path === '/api/mcp') {
@@ -334,5 +338,11 @@ export default {
     }
 
     return json({ ok: false, error: 'Not found' }, 404, cors);
+  },
+
+  // Cron diario de conciliación. wrangler.toml no declara [triggers]: no corre solo.
+  // Si más adelante se agrega un cron, PAYMENTS_MODE=off lo deja inerte.
+  async scheduled(event, env, ctx) {
+    await handlePayReconcileScheduled(env);
   },
 };

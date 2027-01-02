@@ -88,3 +88,13 @@ Sin esa rama no hay deploy.
 No omitir el tag `v2-pay-ledger` para “deshacer” la migración. Eso no es un rollback válido.
 
 Fintoc sigue inerte: este PR no toca sus rutas ni sus tests.
+
+## R4 · Conciliación diaria
+
+- `POST /api/admin/pay/mp/reconcile` (admin + Origin estricto) busca pagos con `GET https://api.mercadopago.com/v1/payments/search` (`credentialedFetch`, timeout 8 s, host fijo) y cruza contra `PayLedger`.
+- El reporte de liberaciones se parsea desde CSV. En sandbox se usa el fixture simulado `worker/src/__tests__/fixtures/release-report-simulated.csv`. Las cuentas de prueba de Mercado Pago devuelven reportes vacíos.
+- Lista pendientes de liberación y diferencias: pago en MP sin pedido, monto distinto, duplicados.
+- Solo lectura sobre MP: no crea reportes ni reembolsos.
+- Informe sin PII: ids, montos y estados.
+- Repetir la corrida del mismo día reemplaza el resumen (`report_id`); no duplica efectos.
+- `scheduled` existe y no corre con `PAYMENTS_MODE=off`. `wrangler.toml` no declara `[triggers]`.

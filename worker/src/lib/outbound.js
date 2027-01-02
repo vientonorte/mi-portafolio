@@ -7,6 +7,7 @@
  *   - GitHub API: 8 s (`GITHUB_API_TIMEOUT_MS`)
  *   - OAuth de GitHub (token y usuario): 8 s (`GITHUB_OAUTH_TIMEOUT_MS`)
  *   - GA4 MP: 2 s (`MP_TIMEOUT_MS` en ga4-mp.js; se conserva)
+ *   - Mercado Pago: 8 s (`MP_TIMEOUT_MS` en pay-reconcile.js y mercadopago.js)
  *
  * Un 3xx se trata como error en el llamador. Esta tarjeta no cambia compatibility_date.
  */

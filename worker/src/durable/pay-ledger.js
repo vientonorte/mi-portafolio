@@ -83,6 +83,13 @@ export class PayLedger extends DurableObject {
         received_at INTEGER NOT NULL
       )
     `);
+    sql.exec(`
+      CREATE TABLE IF NOT EXISTS reconciliations (
+        report_id TEXT PRIMARY KEY,
+        summary_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    `);
   }
 
   #orderById(orderId) {
@@ -326,5 +333,57 @@ export class PayLedger extends DurableObject {
       .exec('SELECT notification_id FROM notifications WHERE notification_id = ?', String(notificationId || ''))
       .toArray();
     return rows.length > 0;
+  }
+
+  /** R4 · listado sin PII para conciliación. */
+  listOrders() {
+    const rows = this.ctx.storage.sql.exec('SELECT * FROM orders').toArray();
+    return rows.map((row) => rowToOrder(row));
+  }
+
+  listPayments() {
+    const rows = this.ctx.storage.sql.exec('SELECT * FROM payments').toArray();
+    return rows.map((row) => ({
+      paymentId: row.payment_id,
+      orderId: row.order_id || null,
+      externalReference: row.external_reference || null,
+      status: row.status || null,
+      amount: row.amount == null ? null : Number(row.amount),
+      currencyId: row.currency_id || null,
+    }));
+  }
+
+  /** Idempotente por report_id: repetir el mismo día reemplaza el resumen. */
+  saveReconciliation({ reportId, summary, nowMs }) {
+    const id = String(reportId || '');
+    const now = Number(nowMs) || Date.now();
+    this.ctx.storage.sql.exec(
+      `INSERT INTO reconciliations (report_id, summary_json, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(report_id) DO UPDATE SET
+         summary_json = excluded.summary_json,
+         updated_at = excluded.updated_at`,
+      id,
+      JSON.stringify(summary ?? {}),
+      now
+    );
+    return { ok: true, reportId: id };
+  }
+
+  getReconciliation({ reportId }) {
+    const rows = this.ctx.storage.sql
+      .exec('SELECT * FROM reconciliations WHERE report_id = ?', String(reportId || ''))
+      .toArray();
+    if (!rows[0]) return null;
+    try {
+      return { reportId: rows[0].report_id, summary: JSON.parse(rows[0].summary_json), updatedAt: Number(rows[0].updated_at) };
+    } catch {
+      return { reportId: rows[0].report_id, summary: null, updatedAt: Number(rows[0].updated_at) };
+    }
+  }
+
+  listReconciliations() {
+    const rows = this.ctx.storage.sql.exec('SELECT report_id, updated_at FROM reconciliations').toArray();
+    return rows.map((row) => ({ reportId: row.report_id, updatedAt: Number(row.updated_at) }));
   }
 }
