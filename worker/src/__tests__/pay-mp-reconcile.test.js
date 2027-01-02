@@ -58,10 +58,10 @@ function reconcileReq(body, { origin = ORIGIN, cookie } = {}) {
   });
 }
 
-function seedOrder(env, { orderId, ref, status, amount = 30000, paymentId = null }) {
+function seedOrder(env, { orderId, ref, status, amount = 30000, paymentId = null, updatedAt }) {
   const ledger = env.PAY_LEDGER.get();
   ledger.reserveCheckout({ orderId, amount, currencyId: 'CLP', nowMs: Date.now() });
-  return ledger.rebindOrderReference({ orderId, externalReference: ref, status, paymentId, amount });
+  return ledger.rebindOrderReference({ orderId, externalReference: ref, status, paymentId, amount, updatedAt });
 }
 
 function mpPayment(over = {}) {
@@ -304,6 +304,35 @@ describe('POST /api/admin/pay/mp/reconcile', () => {
     });
     expect(after.status).toBe('needs_review');
     expect(ledger.getOrder({ orderId: 'orderrev0000001' }).status).toBe('needs_review');
+  });
+
+  it('reserved vencido con pago en MP se reporta como anomalia y no se marca paid', async () => {
+    const env = makeEnv();
+    seedOrder(env, {
+      orderId: 'orderres0000001',
+      ref: REF_OK,
+      status: 'reserved',
+      paymentId: null,
+      updatedAt: Date.now() - 31_000,
+    });
+    const ledger = env.PAY_LEDGER.get();
+    const markPaid = vi.spyOn(ledger, 'markPaid');
+    vi.stubGlobal('fetch', mpFetch([mpPayment()]));
+    const res = await worker.fetch(reconcileReq({ csv: '' }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.differences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'reserved_expired',
+          orderId: 'orderres0000001',
+          paymentId: '1000000001',
+          orderStatus: 'reserved',
+        }),
+      ])
+    );
+    expect(ledger.getOrder({ orderId: 'orderres0000001' }).status).toBe('reserved');
+    expect(markPaid).not.toHaveBeenCalled();
   });
 
   it('solo lectura sobre MP: ninguna llamada POST a la API de pagos o reportes', async () => {

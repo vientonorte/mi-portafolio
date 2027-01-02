@@ -186,7 +186,7 @@ export function makePayLedger({ fail = false } = {}) {
     listReconciliations() {
       return [...reconciliations.values()].map((row) => ({ reportId: row.reportId, updatedAt: row.updatedAt }));
     },
-    rebindOrderReference({ orderId, externalReference, status, paymentId, amount }) {
+    rebindOrderReference({ orderId, externalReference, status, paymentId, amount, updatedAt }) {
       const order = orders.get(orderId);
       if (!order) return null;
       byRef.delete(order.externalReference);
@@ -194,6 +194,7 @@ export function makePayLedger({ fail = false } = {}) {
       if (status) order.status = status;
       if (paymentId !== undefined) order.paymentId = paymentId;
       if (amount !== undefined) order.amount = amount;
+      if (updatedAt !== undefined) order.updatedAt = updatedAt;
       byRef.set(externalReference, orderId);
       return clone(order);
     },

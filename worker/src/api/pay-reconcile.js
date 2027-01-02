@@ -18,7 +18,8 @@ import { readJsonBody } from '../lib/read-json-body.js';
 import { payLedgerStub } from '../lib/pay-ledger.js';
 import { paymentsEnabled, readPaymentsMode, liveModeAllowed } from '../lib/payments-mode.js';
 import { parseReleaseReportCsv } from '../lib/mp-release-csv.js';
-import { credentialedFetch, isRedirectStatus, isTimeoutError } from '../lib/outbound.js';
+import { credentialedFetch, isRedirectStatus, isTimeoutError, readJsonLimited } from '../lib/outbound.js';
+import { RESERVED_TTL_MS } from '../durable/pay-ledger.js';
 
 export const MP_TIMEOUT_MS = 8000;
 export const MP_PAYMENTS_SEARCH_URL = 'https://api.mercadopago.com/v1/payments/search';
@@ -31,7 +32,13 @@ const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const PAID_ORDER = new Set(['paid', 'pagado', 'approved']);
 
 function isPaidOrder(order) {
-  return Boolean(order && (PAID_ORDER.has(order.status) || order.paymentId));
+  return Boolean(order && PAID_ORDER.has(order.status));
+}
+
+function isReservedExpired(order, nowMs) {
+  if (!order || order.status !== 'reserved') return false;
+  const updatedAt = Number(order.updatedAt);
+  return Number.isFinite(updatedAt) && nowMs - updatedAt > RESERVED_TTL_MS;
 }
 
 function utcDay(nowMs = Date.now()) {
@@ -112,7 +119,7 @@ export async function searchMpPayments(env, fetchImpl, { nowMs = Date.now() } = 
     }
     let body;
     try {
-      body = await res.json();
+      body = await readJsonLimited(res);
     } catch {
       const wrapped = new Error('payment_provider_error');
       wrapped.code = 'payment_provider_error';
@@ -191,6 +198,17 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
         status: payment.status,
         orderStatus: order.status,
       });
+    } else if (isReservedExpired(order, nowMs)) {
+      // reserved vencido (TTL 30 s de A) con pago en MP: anomalía, no se marca paid.
+      differences.push({
+        type: 'reserved_expired',
+        paymentId: payment.paymentId,
+        orderId: order.orderId,
+        externalReference: payment.externalReference,
+        amount: payment.amount,
+        status: payment.status,
+        orderStatus: 'reserved',
+      });
     } else if (!isPaidOrder(order)) {
       // Pago aprobado en MP y pedido aún no pagado (unknown, reserved, needs_review, …).
       // Solo se informa: la conciliación no marca paid ni pisa needs_review.
@@ -233,6 +251,25 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
   }
 
   for (const order of orders || []) {
+    if (isReservedExpired(order, nowMs)) {
+      const mpPay = (payments || []).find(
+        (p) => p.externalReference && p.externalReference === order.externalReference
+      );
+      const already = differences.some(
+        (d) => d.type === 'reserved_expired' && d.orderId === order.orderId
+      );
+      if (mpPay && !already) {
+        differences.push({
+          type: 'reserved_expired',
+          paymentId: mpPay.paymentId,
+          orderId: order.orderId,
+          externalReference: order.externalReference,
+          amount: mpPay.amount,
+          status: mpPay.status,
+          orderStatus: 'reserved',
+        });
+      }
+    }
     if (order?.status === 'needs_review') {
       const already = differences.some(
         (d) => d.type === 'needs_review' && d.orderId === order.orderId

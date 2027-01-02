@@ -95,6 +95,8 @@ Fintoc sigue inerte: este PR no toca sus rutas ni sus tests.
 - El reporte de liberaciones se parsea desde CSV. En sandbox se usa el fixture simulado `worker/src/__tests__/fixtures/release-report-simulated.csv`. Las cuentas de prueba de Mercado Pago devuelven reportes vacíos.
 - Lista pendientes de liberación y diferencias: pago en MP sin pedido, monto distinto, duplicados.
 - Pedidos `unknown` o `needs_review` con pago aprobado se informan para revisión. La conciliación no llama `markPaid` ni `completePreference` y no pisa el compare-and-set de A.
+- Un `reserved` vencido (TTL 30 s) que tenga pago en MP se reporta como anomalía `reserved_expired`.
+- Las respuestas JSON de `payments/search` se leen con tope de 64 KiB.
 - Solo lectura sobre MP: no crea reportes ni reembolsos.
 - Informe sin PII: ids, montos y estados.
 - Repetir la corrida del mismo día reemplaza el resumen (`report_id`); no duplica efectos.
