@@ -414,6 +414,7 @@ jobs:
           fi
           E2E_MAIN_BASE=http://127.0.0.1:4174 node scripts/e2e-consent-banner.mjs http://127.0.0.1:4173
           node scripts/e2e-page-location-gtm.mjs http://127.0.0.1:4173
+          node scripts/e2e-generate-lead.mjs http://127.0.0.1:4173
           QA_BROWSERS=chromium,webkit,firefox node scripts/qa-consent-network.mjs http://127.0.0.1:4173
 
   a11y:
