@@ -2,7 +2,7 @@
 
 Preferencia creada en el servidor. `PAYMENTS_MODE` queda en `off`. Este archivo no despliega nada, no carga secrets y no autoriza cobros.
 
-Contrato: HU [iXKFSYIa](https://trello.com/c/iXKFSYIa) y sección 6.1 de `FACTIBILIDAD.md`.
+Contrato: HU iXKFSYIa y sección 6.1 de `FACTIBILIDAD.md`.
 
 ## Rutas de este PR
 

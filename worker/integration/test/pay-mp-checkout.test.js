@@ -265,21 +265,28 @@ describe('PR A · PayLedger real', () => {
       currencyId: 'CLP',
       nowMs: 1_000,
     });
-    const fresh = await ledger().reserveCheckout({
+    const justBefore = await ledger().reserveCheckout({
       orderId: 'orderreservedttl01',
       amount: 30000,
       currencyId: 'CLP',
-      nowMs: 2_000,
+      nowMs: 1_000 + 30_000 - 1,
     });
-    expect(fresh.outcome).toBe('in_progress');
-    const stale = await ledger().reserveCheckout({
+    expect(justBefore.outcome).toBe('in_progress');
+    const atLimit = await ledger().reserveCheckout({
+      orderId: 'orderreservedttl01',
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000 + 30_000,
+    });
+    expect(atLimit.outcome).toBe('in_progress');
+    const justAfter = await ledger().reserveCheckout({
       orderId: 'orderreservedttl01',
       amount: 30000,
       currencyId: 'CLP',
       nowMs: 1_000 + 30_000 + 1,
     });
-    expect(stale.outcome).toBe('creating');
-    expect(stale.order.externalReference).toBe(reserved.order.externalReference);
+    expect(justAfter.outcome).toBe('creating');
+    expect(justAfter.order.externalReference).toBe(reserved.order.externalReference);
   });
 
   it('GET /api/pay/return responde 200 y no marca pagado', async () => {

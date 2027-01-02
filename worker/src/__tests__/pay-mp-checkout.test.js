@@ -585,21 +585,28 @@ describe('POST /api/pay/checkout · precio fijo y preferencia', () => {
       currencyId: 'CLP',
       nowMs: 1_000,
     });
-    const blocked = ledger.reserveCheckout({
+    const justBefore = ledger.reserveCheckout({
       orderId: ORDER,
       amount: 30000,
       currencyId: 'CLP',
-      nowMs: 1_000 + 1_000,
+      nowMs: 1_000 + RESERVED_TTL_MS - 1,
     });
-    expect(blocked.outcome).toBe('in_progress');
-    const retry = ledger.reserveCheckout({
+    expect(justBefore.outcome).toBe('in_progress');
+    const atLimit = ledger.reserveCheckout({
+      orderId: ORDER,
+      amount: 30000,
+      currencyId: 'CLP',
+      nowMs: 1_000 + RESERVED_TTL_MS,
+    });
+    expect(atLimit.outcome).toBe('in_progress');
+    const justAfter = ledger.reserveCheckout({
       orderId: ORDER,
       amount: 30000,
       currencyId: 'CLP',
       nowMs: 1_000 + RESERVED_TTL_MS + 1,
     });
-    expect(retry.outcome).toBe('creating');
-    expect(retry.order.externalReference).toBe(first.order.externalReference);
+    expect(justAfter.outcome).toBe('creating');
+    expect(justAfter.order.externalReference).toBe(first.order.externalReference);
   });
 
   it('rechaza una respuesta de MP más grande que el tope', async () => {
