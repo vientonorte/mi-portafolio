@@ -30,6 +30,7 @@ import { verifyFintocSignature } from '../lib/fintoc-signature.js';
 // El status usa solo un KV dedicado de límites; el webhook no tiene rate limit propio.
 import { checkPayStatusRateLimit } from '../lib/antibot.js';
 import { payLedgerStub } from '../lib/pay-ledger.js';
+import { readPaymentsMode } from '../lib/payments-mode.js';
 
 const MP_EXTERNAL_REFERENCE_RE = /^[a-f0-9]{32}$/;
 import {
@@ -497,7 +498,7 @@ export async function handlePaymentStatus(request, env, cors, url) {
       const stub = payLedgerStub(env);
       const order = stub ? await stub.getOrderByReference({ externalReference: reference }) : null;
       if (order) {
-        return json({ ok: true, status: order.status, product: 'vn', mode: 'test' }, 200, headers);
+        return json({ ok: true, status: order.status, product: 'vn', mode: readPaymentsMode(env, request) }, 200, headers);
       }
     } catch {
       /* PayLedger ausente: se sigue con el registro Fintoc. */

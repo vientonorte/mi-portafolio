@@ -96,6 +96,7 @@ async function signedRequest({
   requestId = REQUEST_ID,
   tamper = false,
   body,
+  notificationId,
   query = '',
   headers = {},
 } = {}) {
@@ -104,7 +105,7 @@ async function signedRequest({
     type: 'payment',
     live_mode: false,
     data: { id: paymentId },
-    id: 'notif-' + paymentId,
+    id: notificationId ?? 'notif-' + paymentId,
   };
   const manifest = buildMpManifest({ dataId: paymentId, requestId, ts });
   let v1 = await hmacSha256Hex(secret, manifest);
@@ -247,6 +248,36 @@ describe('POST /api/pay/mp/webhook', () => {
     expect(orderOf(env)).toMatchObject({ status: 'paid' });
   });
 
+  it.each(['refunded', 'charged_back', 'in_mediation'])(
+    'pagado + %s queda en needs_review y conserva el payment_id',
+    async (mpStatus) => {
+      const env = makeEnv();
+      vi.stubGlobal('fetch', mockMp());
+      await worker.fetch(await signedRequest(), env, ctx);
+      expect(orderOf(env)).toMatchObject({ status: 'paid', paymentId: PAYMENT_ID });
+      vi.stubGlobal(
+        'fetch',
+        mockMp(paymentBody({ status: mpStatus, date_last_updated: '2027-01-02T03:00:00.000Z' }))
+      );
+      expect(
+        (await worker.fetch(await signedRequest({ requestId: 'review-' + mpStatus, notificationId: 'n-' + mpStatus }), env, ctx))
+          .status
+      ).toBe(200);
+      expect(orderOf(env)).toMatchObject({ status: 'needs_review', paymentId: PAYMENT_ID });
+    }
+  );
+
+  it('un approved posterior no borra needs_review', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', mockMp());
+    await worker.fetch(await signedRequest(), env, ctx);
+    vi.stubGlobal('fetch', mockMp(paymentBody({ status: 'refunded', date_last_updated: '2027-01-02T03:00:00.000Z' })));
+    await worker.fetch(await signedRequest({ requestId: 'to-review', notificationId: 'n-review' }), env, ctx);
+    vi.stubGlobal('fetch', mockMp(paymentBody({ status: 'approved', date_last_updated: '2027-01-02T04:00:00.000Z' })));
+    await worker.fetch(await signedRequest({ requestId: 'approved-again', notificationId: 'n-approved-again' }), env, ctx);
+    expect(orderOf(env)).toMatchObject({ status: 'needs_review', paymentId: PAYMENT_ID });
+  });
+
   it('un pedido pagado no retrocede con pending posterior', async () => {
     const env = makeEnv();
     vi.stubGlobal('fetch', mockMp());
@@ -255,7 +286,7 @@ describe('POST /api/pay/mp/webhook', () => {
       'fetch',
       mockMp(paymentBody({ status: 'pending', date_last_updated: '2027-01-02T01:00:00.000Z' }))
     );
-    await worker.fetch(await signedRequest({ requestId: 'later' }), env, ctx);
+    await worker.fetch(await signedRequest({ requestId: 'later', notificationId: 'n-later' }), env, ctx);
     expect(orderOf(env).status).toBe('paid');
   });
 
@@ -264,7 +295,7 @@ describe('POST /api/pay/mp/webhook', () => {
     vi.stubGlobal('fetch', mockMp());
     await worker.fetch(await signedRequest(), env, ctx);
     vi.stubGlobal('fetch', mockMp(paymentBody({ id: '555', date_last_updated: '2027-01-02T02:00:00.000Z' })));
-    await worker.fetch(await signedRequest({ paymentId: '555', requestId: 'dup-pay' }), env, ctx);
+    await worker.fetch(await signedRequest({ paymentId: '555', requestId: 'dup-pay', notificationId: 'n-dup-pay' }), env, ctx);
     expect(orderOf(env).status).toBe('duplicate_payment');
   });
 
@@ -299,6 +330,50 @@ describe('POST /api/pay/mp/webhook', () => {
     vi.stubGlobal('fetch', mockMp(paymentBody({ collector_id: 1 })));
     await worker.fetch(await signedRequest(), env, ctx);
     expect(orderOf(env).status).not.toBe('paid');
+  });
+
+  it('404 de GET /v1/payments/{id} responde 503 para que MP reintente', async () => {
+    const env = makeEnv();
+    vi.stubGlobal('fetch', mockMp(paymentBody(), { status: 404 }));
+    const res = await worker.fetch(await signedRequest(), env, ctx);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: 'unavailable' });
+    expect(orderOf(env).status).not.toBe('paid');
+  });
+
+  it('sin body.id de notificacion responde 400 y no usa x-request-id para el dedupe', async () => {
+    const env = makeEnv();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const res = await worker.fetch(
+      await signedRequest({
+        body: { action: 'payment.updated', type: 'payment', live_mode: false, data: { id: PAYMENT_ID } },
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(400);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(orderOf(env).status).not.toBe('paid');
+  });
+
+  it('GET /api/pay/status de un pedido MP usa el modo de payments-mode.js', async () => {
+    const env = makeEnv({ PAYMENTS_MODE: 'live' });
+    env.PAY_LEDGER.get().seedOrder({
+      externalReference: REF,
+      amount: 30000,
+      currencyId: 'CLP',
+      status: 'paid',
+    });
+    const res = await worker.fetch(
+      new Request('https://contact.vientonorte.io/api/pay/status?ref=' + REF, {
+        headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.9' },
+      }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, status: 'paid', mode: 'live' });
   });
 
   it('fallo de consulta responde 503 sin cambiar estado', async () => {

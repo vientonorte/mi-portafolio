@@ -91,12 +91,11 @@ function queryDataIds(url) {
   return url.searchParams.getAll('data.id');
 }
 
-function notificationIdOf(body, requestId, paymentId) {
-  if (body && (typeof body.id === 'string' || typeof body.id === 'number')) {
-    return String(body.id).slice(0, 128);
-  }
-  if (requestId) return String(requestId).slice(0, 128);
-  return `pay:${paymentId}`;
+function notificationIdOf(body) {
+  if (!body || (typeof body.id !== 'string' && typeof body.id !== 'number')) return '';
+  const id = String(body.id).trim();
+  if (!id || id.length > 128) return '';
+  return id;
 }
 
 function paymentUrl(paymentId) {
@@ -183,7 +182,10 @@ async function fetchPayment(env, paymentId, deps) {
     console.warn(JSON.stringify({ evt: 'mp_payment_fetch_failed', reason: 'redirect' }));
     return { ok: false, retry: true };
   }
-  if (res.status === 404) return { ok: false, missing: true };
+  if (res.status === 404) {
+    console.warn(JSON.stringify({ evt: 'mp_payment_missing' }));
+    return { ok: false, retry: true };
+  }
   if (!res.ok) {
     console.warn(JSON.stringify({ evt: 'mp_payment_fetch_failed', reason: 'http' }));
     return { ok: false, retry: true };
@@ -332,11 +334,12 @@ export async function handleMpWebhook(request, env, deps = {}) {
     }
   }
 
-  const fetched = await fetchPayment(env, dataId, deps);
-  if (fetched.missing) {
-    console.warn(JSON.stringify({ evt: 'mp_payment_missing' }));
-    return json({ ok: true, ignored: true }, 200);
+  const notificationId = notificationIdOf(body);
+  if (!notificationId) {
+    return json({ ok: false, error: 'invalid_request' }, 400);
   }
+
+  const fetched = await fetchPayment(env, dataId, deps);
   if (!fetched.ok) return json(GENERIC_UNAVAILABLE, 503);
 
   const payment = fetched.payment || {};
@@ -358,8 +361,6 @@ export async function handleMpWebhook(request, env, deps = {}) {
 
   const classified = classifyPayment(payment, order, env, request);
   const record = sanitizedPaymentRecord(payment, classified);
-  const notificationId = notificationIdOf(body, xRequestId, dataId);
-
   let applied;
   try {
     applied = await ledger.applyWebhookPayment({

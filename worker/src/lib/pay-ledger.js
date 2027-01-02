@@ -7,15 +7,19 @@ export function payLedgerStub(env) {
   return ns.get(ns.idFromName(PAY_LEDGER_NAME));
 }
 
-const PAID_STATUSES = new Set(['paid', 'duplicate_payment']);
 const REVIEW_AFTER_PAID = new Set(['refunded', 'charged_back', 'in_mediation']);
 
 /**
  * Transición de estado del pedido tras un aviso ya clasificado.
  * Pagado es write-once frente a pending/rejected. Un segundo approved distinto marca duplicate_payment.
+ * refunded, charged_back o in_mediation no reemplazan paid: el pedido queda en needs_review
+ * y conserva payment_id. Un approved posterior no borra esa revisión.
  */
 export function nextPayOrderState(order, classified, paymentId) {
-  const currentPaid = PAID_STATUSES.has(order.status);
+  if (order.status === 'needs_review') {
+    return { status: 'needs_review', paymentId: order.paymentId };
+  }
+  const currentPaid = order.status === 'paid' || order.status === 'duplicate_payment';
   if (classified?.paid) {
     if (currentPaid && order.paymentId && String(order.paymentId) !== String(paymentId)) {
       return { status: 'duplicate_payment', paymentId: order.paymentId };
@@ -27,7 +31,7 @@ export function nextPayOrderState(order, classified, paymentId) {
   }
   if (currentPaid) {
     if (REVIEW_AFTER_PAID.has(classified?.kind)) {
-      return { status: classified.kind, paymentId: order.paymentId };
+      return { status: 'needs_review', paymentId: order.paymentId };
     }
     return { status: order.status, paymentId: order.paymentId };
   }
