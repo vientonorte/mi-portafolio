@@ -99,3 +99,4 @@ Fintoc sigue inerte: este PR no toca sus rutas ni sus tests.
 - Informe sin PII: ids, montos y estados.
 - Repetir la corrida del mismo día reemplaza el resumen (`report_id`); no duplica efectos.
 - `scheduled` existe y no corre con `PAYMENTS_MODE=off`. `wrangler.toml` no declara `[triggers]`.
+- CI de este PR apilado: `pull_request.branches` incluye `cursor/pay-mp-checkout-ce6c` para que Actions corra mientras la base es PR A.
