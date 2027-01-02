@@ -7,6 +7,10 @@
  *
  * Cron: el handler `scheduled` existe, pero wrangler.toml no declara [triggers].
  * Aunque se active un cron, PAYMENTS_MODE=off impide que corra.
+ *
+ * Solo lectura sobre el ledger de pedidos: no llama markPaid ni completePreference.
+ * Un pago aprobado sobre unknown/needs_review queda como diferencia para revisión.
+ * El compare-and-set de A (completePreference solo desde reserved|pending) no se toca.
  */
 import { json, strictAllowedOrigin } from '../lib/cors.js';
 import { requireAdmin } from '../lib/require-admin.js';
@@ -24,6 +28,11 @@ const SEARCH_MAX_PAGES = 10;
 const LOOKBACK_DAYS = 14;
 const MAX_CSV_CHARS = 256 * 1024;
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
+const PAID_ORDER = new Set(['paid', 'pagado', 'approved']);
+
+function isPaidOrder(order) {
+  return Boolean(order && (PAID_ORDER.has(order.status) || order.paymentId));
+}
 
 function utcDay(nowMs = Date.now()) {
   return new Date(nowMs).toISOString().slice(0, 10);
@@ -180,6 +189,19 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
         orderAmount: Number(order.amount),
         paymentAmount: payment.amount,
         status: payment.status,
+        orderStatus: order.status,
+      });
+    } else if (!isPaidOrder(order)) {
+      // Pago aprobado en MP y pedido aún no pagado (unknown, reserved, needs_review, …).
+      // Solo se informa: la conciliación no marca paid ni pisa needs_review.
+      differences.push({
+        type: 'needs_review',
+        paymentId: payment.paymentId,
+        orderId: order.orderId,
+        externalReference: payment.externalReference,
+        amount: payment.amount,
+        status: payment.status,
+        orderStatus: order.status,
       });
     }
 
@@ -207,6 +229,39 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
         moneyReleaseDate: payment.moneyReleaseDate,
         status: payment.status,
       });
+    }
+  }
+
+  for (const order of orders || []) {
+    if (order?.status === 'needs_review') {
+      const already = differences.some(
+        (d) => d.type === 'needs_review' && d.orderId === order.orderId
+      );
+      if (!already) {
+        differences.push({
+          type: 'needs_review',
+          orderId: order.orderId,
+          externalReference: order.externalReference,
+          paymentId: order.paymentId || '',
+          amount: Number(order.amount),
+          orderStatus: 'needs_review',
+        });
+      }
+    }
+    if (order?.status === 'unknown') {
+      const already = differences.some(
+        (d) => (d.type === 'needs_review' || d.type === 'unknown') && d.orderId === order.orderId
+      );
+      if (!already) {
+        differences.push({
+          type: 'unknown',
+          orderId: order.orderId,
+          externalReference: order.externalReference,
+          paymentId: order.paymentId || '',
+          amount: Number(order.amount),
+          orderStatus: 'unknown',
+        });
+      }
     }
   }
 

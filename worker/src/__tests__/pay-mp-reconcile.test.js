@@ -263,6 +263,49 @@ describe('POST /api/admin/pay/mp/reconcile', () => {
     expect(stored).toHaveLength(1);
   });
 
+  it('unknown con pago aprobado queda needs_review y no se marca paid', async () => {
+    const env = makeEnv();
+    seedOrder(env, { orderId: 'orderunk0000001', ref: REF_OK, status: 'unknown', paymentId: null });
+    const ledger = env.PAY_LEDGER.get();
+    const markPaid = vi.spyOn(ledger, 'markPaid');
+    const completePreference = vi.spyOn(ledger, 'completePreference');
+    vi.stubGlobal('fetch', mpFetch([mpPayment()]));
+    const res = await worker.fetch(reconcileReq({ csv: '' }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.differences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'needs_review', orderId: 'orderunk0000001', orderStatus: 'unknown' }),
+      ])
+    );
+    expect(ledger.getOrder({ orderId: 'orderunk0000001' }).status).toBe('unknown');
+    expect(markPaid).not.toHaveBeenCalled();
+    expect(completePreference).not.toHaveBeenCalled();
+  });
+
+  it('needs_review se informa y completePreference no lo pisa', async () => {
+    const env = makeEnv();
+    seedOrder(env, { orderId: 'orderrev0000001', ref: REF_OK, status: 'needs_review', paymentId: null });
+    const ledger = env.PAY_LEDGER.get();
+    vi.stubGlobal('fetch', mpFetch([mpPayment()]));
+    const res = await worker.fetch(reconcileReq({ csv: '' }, { cookie: await adminCookie(env) }), env, ctx);
+    const body = await res.json();
+    expect(body.differences).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'needs_review', orderId: 'orderrev0000001', orderStatus: 'needs_review' }),
+      ])
+    );
+    const after = ledger.completePreference({
+      orderId: 'orderrev0000001',
+      preferenceId: 'pref_x',
+      initPoint: 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref_x',
+      expiresAt: Date.now() + 1000,
+      nowMs: Date.now(),
+    });
+    expect(after.status).toBe('needs_review');
+    expect(ledger.getOrder({ orderId: 'orderrev0000001' }).status).toBe('needs_review');
+  });
+
   it('solo lectura sobre MP: ninguna llamada POST a la API de pagos o reportes', async () => {
     const env = makeEnv();
     const fetchMock = mpFetch([mpPayment()]);
