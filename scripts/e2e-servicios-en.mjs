@@ -92,7 +92,7 @@ try {
   //    al cerrarlo vuelven a desaparecer; sin errores de consola.
   const DETAIL_SEL = 'details[data-detail], details[data-case-detail]';
   for (const width of [320, 1440]) {
-    const c = await browser.newContext({ viewport: { width, height: 900 } });
+    const c = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
     const p = await c.newPage();
     const consoleErrors = [];
     p.on('console', (m) => {
