@@ -36,6 +36,8 @@ function makeEnv(extra = {}) {
     MP_WEBHOOK_SECRET: 'whsec-fixture-only',
     MP_EXPECTED_COLLECTOR_ID: COLLECTOR,
     MP_PAYOUT_SCHEDULE: '10d',
+    PAY_RECONCILE_RATE_LIMIT: '5',
+    PAY_RECONCILE_RATE_WINDOW_SEC: '600',
     ...extra,
   };
   if (!Object.prototype.hasOwnProperty.call(extra, 'RATE_LIMIT_DO')) attachRateLimitDo(env);
@@ -349,6 +351,61 @@ describe('POST /api/admin/pay/mp/reconcile', () => {
     expect(flagged.map((d) => d.paymentId).sort()).toEqual(['1000000001', '1000000002']);
     expect(flagged.every((d) => d.type === 'needs_review' && d.liveMode === null)).toBe(true);
     expect(body.pendingRelease).toHaveLength(0);
+  });
+
+  it('al superar el límite del DO responde 429 y no llama a payments/search', async () => {
+    const env = makeEnv({ PAY_RECONCILE_RATE_LIMIT: '1' });
+    const fetchMock = mpFetch([mpPayment()]);
+    vi.stubGlobal('fetch', fetchMock);
+    const cookie = await adminCookie(env);
+    const first = await worker.fetch(reconcileReq({ csv: '' }, { cookie }), env, ctx);
+    expect(first.status).toBe(200);
+    const callsAfterFirst = fetchMock.calls.length;
+    expect(callsAfterFirst).toBeGreaterThan(0);
+
+    const second = await worker.fetch(reconcileReq({ csv: '' }, { cookie }), env, ctx);
+    expect(second.status).toBe(429);
+    expect((await second.json()).error).toBe('rate_limited');
+    expect(fetchMock.calls).toHaveLength(callsAfterFirst);
+  });
+
+  it('con PAYMENTS_MODE=off el POST admin responde sin ejecutar ni escribir reconciliations', async () => {
+    const env = makeEnv({ PAYMENTS_MODE: 'off' });
+    const fetchMock = mpFetch([mpPayment()]);
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await worker.fetch(reconcileReq({ csv: CSV }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe('payments_disabled');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(env.PAY_LEDGER.get().listReconciliations()).toHaveLength(0);
+  });
+
+  it('una respuesta de payments/search mayor a 64 KiB se corta por stream y no se concilia', async () => {
+    const env = makeEnv();
+    let pulled = 0;
+    const chunk = new Uint8Array(16 * 1024);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (!String(url).startsWith('https://api.mercadopago.com/v1/payments/search')) {
+          throw new Error('fetch no mockeado: ' + url);
+        }
+        const stream = new ReadableStream({
+          pull(controller) {
+            pulled += 1;
+            controller.enqueue(chunk);
+            if (pulled >= 20) controller.close();
+          },
+        });
+        return new Response(stream, { status: 200, headers: { 'Content-Type': 'application/json' } });
+      })
+    );
+    const res = await worker.fetch(reconcileReq({ csv: '' }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(502);
+    expect(pulled).toBeLessThan(20);
+    expect(pulled * chunk.byteLength).toBeGreaterThan(64 * 1024);
+    expect(env.PAY_LEDGER.get().listReconciliations()).toHaveLength(0);
   });
 
   it('solo lectura sobre MP: ninguna llamada POST a la API de pagos o reportes', async () => {

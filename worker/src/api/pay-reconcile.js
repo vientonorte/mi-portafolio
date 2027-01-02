@@ -1,14 +1,16 @@
 /**
  * R4 · Conciliación diaria Mercado Pago.
  *
- * Solo lectura sobre MP: GET /v1/payments/search (host fijo, credentialedFetch, timeout).
+ * Lectura sobre MP: GET /v1/payments/search (host fijo, credentialedFetch, timeout).
  * El reporte de liberaciones se cruza con un CSV (en sandbox se usa fixture simulado).
  * Sin PII del pagador: ids, montos y estados.
  *
- * Cron: el handler `scheduled` existe, pero wrangler.toml no declara [triggers].
- * Aunque se active un cron, PAYMENTS_MODE=off impide que corra.
+ * Escribe el resumen en la tabla `reconciliations` de PayLedger. No marca pedidos
+ * pagados: no llama markPaid ni completePreference.
  *
- * Solo lectura sobre el ledger de pedidos: no llama markPaid ni completePreference.
+ * Cron: el handler `scheduled` existe, pero wrangler.toml no declara [triggers].
+ * PAYMENTS_MODE=off impide el cron y también el POST admin.
+ *
  * Un pago aprobado sobre unknown/needs_review queda como diferencia para revisión.
  * El compare-and-set de A (completePreference solo desde reserved|pending) no se toca.
  */
@@ -20,6 +22,8 @@ import { paymentsEnabled, readPaymentsMode, liveModeAllowed } from '../lib/payme
 import { parseReleaseReportCsv } from '../lib/mp-release-csv.js';
 import { credentialedFetch, isRedirectStatus, isTimeoutError, readJsonLimited } from '../lib/outbound.js';
 import { RESERVED_TTL_MS } from '../durable/pay-ledger.js';
+import { RATE_LIMIT_DO_NAME } from '../lib/rate-limit-do.js';
+import { rateLimitIdentity, trustedClientIp } from '../lib/client-ip.js';
 
 export const MP_TIMEOUT_MS = 8000;
 export const MP_PAYMENTS_SEARCH_URL = 'https://api.mercadopago.com/v1/payments/search';
@@ -30,6 +34,41 @@ const LOOKBACK_DAYS = 14;
 const MAX_CSV_CHARS = 256 * 1024;
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const PAID_ORDER = new Set(['paid', 'pagado', 'approved']);
+const DEFAULT_RECONCILE_RATE_LIMIT = 5;
+const DEFAULT_RECONCILE_RATE_WINDOW_SEC = 600;
+
+function intFromEnv(value, fallback, min = 1) {
+  const n = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(n) && n >= min ? n : fallback;
+}
+
+async function hashIp(ip) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`vn-rl:${ip}`));
+  return [...new Uint8Array(digest)]
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function checkReconcileRateLimit(env, request, now = Date.now()) {
+  const ns = env.RATE_LIMIT_DO;
+  if (!ns || typeof ns.idFromName !== 'function' || typeof ns.get !== 'function') {
+    return { unavailable: true };
+  }
+  const limit = intFromEnv(env.PAY_RECONCILE_RATE_LIMIT, DEFAULT_RECONCILE_RATE_LIMIT);
+  const windowSec = intFromEnv(env.PAY_RECONCILE_RATE_WINDOW_SEC, DEFAULT_RECONCILE_RATE_WINDOW_SEC, 60);
+  const identity = rateLimitIdentity(trustedClientIp(request));
+  const key = `rl:payreconcile:${await hashIp(identity)}`;
+  try {
+    const stub = ns.get(ns.idFromName(RATE_LIMIT_DO_NAME));
+    const result = await stub.increment({ key, limit, windowSec, nowMs: now });
+    if (result?.limited) return { limited: true, retryAfter: result.retryAfter };
+    return { limited: false };
+  } catch {
+    console.warn('[pay] rate-limit unavailable');
+    return { unavailable: true };
+  }
+}
 
 function isPaidOrder(order) {
   return Boolean(order && PAID_ORDER.has(order.status));
@@ -391,6 +430,10 @@ export async function handlePayReconcile(request, env, cors, deps = {}) {
   const auth = await requireAdmin(request, env, cors);
   if (auth.error) return auth.error;
 
+  if (!paymentsEnabled(env, request)) {
+    return json({ ok: false, error: 'payments_disabled' }, 503, cors);
+  }
+
   if (!env?.MP_ACCESS_TOKEN || !payLedgerStub(env)) {
     return json({ ok: false, error: 'payments_not_configured' }, 503, cors);
   }
@@ -408,6 +451,15 @@ export async function handlePayReconcile(request, env, cors, deps = {}) {
       }
       csvText = parsed.body.csv;
     }
+  }
+
+  const rl = await checkReconcileRateLimit(env, request);
+  if (rl.unavailable) return json({ ok: false, error: 'payments_not_configured' }, 503, cors);
+  if (rl.limited) {
+    return json({ ok: false, error: 'rate_limited' }, 429, {
+      ...cors,
+      'Retry-After': String(rl.retryAfter || 1),
+    });
   }
 
   try {
