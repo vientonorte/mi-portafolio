@@ -22,7 +22,7 @@ const BLOCKS = [
     id: "web",
     icon: Globe,
     title: "Web",
-    price: "$30.000",
+    price: "desde $30.000 CLP",
     priceNote: "one-page lista en 72 h hábiles",
     body: "Tu página profesional con WhatsApp, ubicación y lo que vendes. Es la entrada: sobre ella se suman Cobros y Dashboard.",
     link: { href: WEB_EXPRESS_URL, label: "Ver web express" },
@@ -73,7 +73,7 @@ const FAQ = [
   },
   {
     q: "¿Cuánto cuesta?",
-    a: "La web express cuesta $30.000. Cobros y Dashboard se cotizan según tu caso. Los cobros por transferencia tienen además una comisión de Fintoc por pago exitoso, que depende de su contrato y tramos; te la mostramos antes de contratar.",
+    a: "La web express cuesta desde $30.000 CLP. Cobros y Dashboard se cotizan según tu caso. Los cobros por transferencia tienen además una comisión de Fintoc por pago exitoso, que depende de su contrato y tramos; te la mostramos antes de contratar.",
   },
   {
     q: "¿Viento Norte es parte de Fintoc?",
