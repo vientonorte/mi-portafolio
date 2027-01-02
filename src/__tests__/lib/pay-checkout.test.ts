@@ -5,7 +5,11 @@ import {
   buildCheckoutBody,
   checkoutBodyHasPrice,
   createCheckoutOrderId,
+  canShowPayCheckoutButton,
+  fetchAdminSession,
   fetchPayEnabled,
+  PAY_FETCH_TIMEOUT_MS,
+  isAdminSessionPayload,
   isCheckoutOrderId,
   isMercadoPagoCheckoutUrl,
   isPayEnabledPayload,
@@ -15,6 +19,7 @@ import {
 const BASE = "https://contact.vientonorte.io";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -49,11 +54,59 @@ describe("pay config fail-closed", () => {
     await expect(fetchPayEnabled(fetchImpl as unknown as typeof fetch, BASE)).resolves.toBe(false);
   });
 
+  it("sesión admin solo con ok === true", async () => {
+    expect(isAdminSessionPayload({ ok: true })).toBe(true);
+    expect(isAdminSessionPayload({ ok: false })).toBe(false);
+    expect(isAdminSessionPayload({})).toBe(false);
+    const noSession = vi.fn(async () => new Response(JSON.stringify({ ok: false }), { status: 200 }));
+    await expect(fetchAdminSession(noSession as unknown as typeof fetch, BASE)).resolves.toBe(false);
+  });
+
+  it("flag on sin admin no muestra el botón", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/pay/config")) {
+        return new Response(JSON.stringify({ enabled: true }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: false }), { status: 200 });
+    });
+    await expect(canShowPayCheckoutButton(fetchImpl as unknown as typeof fetch, BASE)).resolves.toBe(false);
+  });
+
+  it("flag off con admin no muestra el botón", async () => {
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/pay/config")) {
+        return new Response(JSON.stringify({ enabled: false }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    });
+    await expect(canShowPayCheckoutButton(fetchImpl as unknown as typeof fetch, BASE)).resolves.toBe(false);
+  });
+
   it("queda apagado si la red falla", async () => {
     const fetchImpl = vi.fn(async () => {
       throw new Error("network");
     });
     await expect(fetchPayEnabled(fetchImpl as unknown as typeof fetch, BASE)).resolves.toBe(false);
+  });
+
+  it("queda apagado si /api/pay/config supera el timeout", async () => {
+    vi.useFakeTimers();
+    const fetchImpl = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+          });
+        })
+    );
+    const pending = fetchPayEnabled(fetchImpl as unknown as typeof fetch, BASE);
+    await vi.advanceTimersByTimeAsync(PAY_FETCH_TIMEOUT_MS);
+    await expect(pending).resolves.toBe(false);
+    const init = fetchImpl.mock.calls[0]?.[1] as RequestInit | undefined;
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(init?.signal?.aborted).toBe(true);
   });
 });
 

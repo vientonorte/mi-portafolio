@@ -11,6 +11,7 @@
  * Comprueba:
  *  1. enabled=false → el botón no está en el DOM.
  *  2. la llamada a /api/pay/config falla → el botón sigue oculto.
+ *  2b. enabled=true sin sesión admin → el botón sigue oculto (checkout MVP solo admin).
  *  3. no hay parpadeo: el botón no aparece en ningún momento.
  *  4. sin layout shift: la caja de #web-pymes no cambia al resolver config.
  *  5. el CTA existente «Quiero mi web» sigue visible.
@@ -40,11 +41,18 @@ async function cardBox(page) {
   return page.locator('#web-pymes').boundingBox();
 }
 
-async function runCase(browser, { name, fulfill }) {
+async function runCase(browser, { name, fulfill, session }) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const seen = [];
   page.on('console', () => {});
   await page.route('https://contact.vientonorte.io/api/pay/config', fulfill);
+  await page.route('https://contact.vientonorte.io/api/admin/auth/session', session ?? (async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: false }),
+    });
+  }));
   await page.addInitScript(() => {
     window.__payButtonSeen = false;
     const mark = () => {
@@ -99,6 +107,23 @@ try {
     name: 'config falla',
     fulfill: async (route) => {
       await route.abort('failed');
+    },
+  });
+  await runCase(browser, {
+    name: 'enabled=true sin admin',
+    fulfill: async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ enabled: true }),
+      });
+    },
+    session: async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: false }),
+      });
     },
   });
 } finally {

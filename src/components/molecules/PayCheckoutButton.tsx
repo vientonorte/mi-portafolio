@@ -2,14 +2,17 @@ import { useEffect, useId, useState } from "react";
 import { Button } from "../ui/button";
 import {
   PAY_COPY_PLACEHOLDER,
-  fetchPayEnabled,
+  canShowPayCheckoutButton,
   startPayCheckout,
 } from "../../lib/pay-checkout";
 
 type PayUiState = "hidden" | "ready" | "submitting" | "error";
 
 /**
- * Botón de pago detrás de GET /api/pay/config.
+ * Botón de pago del MVP: solo admin.
+ * Visible únicamente si GET /api/pay/config responde enabled=true
+ * y hay sesión admin. Sin sesión no se muestra, tampoco con el flag en test.
+ * El checkout público queda para su propia tarjeta.
  * Estado inicial oculto (fail-closed): sin parpadeo ni hueco de layout.
  * El copy es placeholder hasta el OK de Rö en 52Y9pYi0.
  */
@@ -19,8 +22,8 @@ export function PayCheckoutButton() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchPayEnabled().then((enabled) => {
-      if (!cancelled && enabled) setState("ready");
+    canShowPayCheckoutButton().then((show) => {
+      if (!cancelled && show) setState("ready");
     });
     return () => {
       cancelled = true;

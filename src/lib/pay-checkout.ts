@@ -1,6 +1,9 @@
 /**
  * Cliente del botón de pago (tarjeta NJdzw0Dm).
- * GET /api/pay/config → {enabled}. Cualquier fallo o enabled !== true = oculto.
+ * GET /api/pay/config → {enabled}. Cualquier fallo, timeout (5 s) o enabled !== true = oculto.
+ * El checkout del MVP es solo admin: el botón también exige sesión admin
+ * (GET /api/admin/auth/session con ok=true). Sin sesión no se muestra, ni en test.
+ * El checkout público queda para su propia tarjeta.
  * POST /api/pay/checkout: el precio lo fija el servidor; el cliente no envía monto.
  * Flujo de PR A: solo admin + Origin estricto; el cuerpo lleva orderId, nunca precio.
  */
@@ -11,9 +14,37 @@ export const PAY_API_BASE =
 
 export const PAY_CONFIG_PATH = "/api/pay/config";
 export const PAY_CHECKOUT_PATH = "/api/pay/checkout";
+export const PAY_ADMIN_SESSION_PATH = "/api/admin/auth/session";
 
 /** Copy definitivo: tarjeta 52Y9pYi0, con OK de Rö. */
 export const PAY_COPY_PLACEHOLDER = "[COPY PENDIENTE 52Y9pYi0]";
+
+/** Timeout de las lecturas de visibilidad. Si vence, el botón queda oculto. */
+export const PAY_FETCH_TIMEOUT_MS = 5000;
+
+async function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  input: string,
+  init: RequestInit,
+  timeoutMs: number = PAY_FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(Object.assign(new Error("timeout"), { name: "AbortError" }));
+    }, timeoutMs);
+  });
+  const request = fetchImpl(input, { ...init, signal: controller.signal });
+  // Si el timeout gana, el abort posterior no debe quedar como rechazo sin manejar.
+  void request.catch(() => undefined);
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 const PRICE_KEYS = [
   "amount",
@@ -47,7 +78,7 @@ export async function fetchPayEnabled(
   base: string = PAY_API_BASE
 ): Promise<boolean> {
   try {
-    const res = await fetchImpl(`${base}${PAY_CONFIG_PATH}`, {
+    const res = await fetchWithTimeout(fetchImpl, `${base}${PAY_CONFIG_PATH}`, {
       method: "GET",
       credentials: "omit",
       headers: { Accept: "application/json" },
@@ -58,6 +89,42 @@ export async function fetchPayEnabled(
   } catch {
     return false;
   }
+}
+
+export function isAdminSessionPayload(data: unknown): boolean {
+  if (!data || typeof data !== "object") return false;
+  return (data as { ok?: unknown }).ok === true;
+}
+
+/** Sesión admin del front. Fallo, 401 o ok !== true = sin sesión (fail-closed). */
+export async function fetchAdminSession(
+  fetchImpl: typeof fetch = fetch,
+  base: string = PAY_API_BASE
+): Promise<boolean> {
+  try {
+    const res = await fetchWithTimeout(fetchImpl, `${base}${PAY_ADMIN_SESSION_PATH}`, {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return false;
+    const data: unknown = await res.json();
+    return isAdminSessionPayload(data);
+  } catch {
+    return false;
+  }
+}
+
+/** Visible solo con flag enabled y sesión admin. El público no ve el botón. */
+export async function canShowPayCheckoutButton(
+  fetchImpl: typeof fetch = fetch,
+  base: string = PAY_API_BASE
+): Promise<boolean> {
+  const [enabled, admin] = await Promise.all([
+    fetchPayEnabled(fetchImpl, base),
+    fetchAdminSession(fetchImpl, base),
+  ]);
+  return enabled && admin;
 }
 
 export function checkoutBodyHasPrice(body: unknown): boolean {
