@@ -129,6 +129,9 @@ describe("/servicios/ prerender (react-dom/server)", () => {
     const row = doc.querySelector('[data-price-cta="web-pymes"]')!;
     expect(row.querySelector("[data-price]")?.textContent).toBe("$30.000 CLP");
     expect(row.querySelector('a[href="#contacto"]')?.textContent).toBe("Quiero mi web");
+  });
+
+  it("el prerender no incluye el botón de pago ni el copy pendiente", () => {
     expect(html).not.toContain("data-pay-checkout");
     expect(html).not.toContain("[COPY PENDIENTE 52Y9pYi0]");
   });
