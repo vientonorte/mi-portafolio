@@ -1,15 +1,6 @@
 {
   "_comment": "Deuda a11y conocida al crear el QA automático (Sprint 5, main e5226af). Solo se achica: arreglar y borrar la entrada. Clave = ruta del sitemap, valor = ids de reglas axe.",
   "known": {
-    "/": [
-      "color-contrast"
-    ],
-    "/en/servicios/": [
-      "color-contrast"
-    ],
-    "/servicios/": [
-      "color-contrast"
-    ],
     "/sobre-mi/": [
       "color-contrast",
       "nested-interactive"

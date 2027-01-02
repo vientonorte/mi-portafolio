@@ -78,6 +78,7 @@ describe("SEO P0 · sitemap HTTP only (canon 2026-09-27)", () => {
       "https://vientonorte.io/campo/",
       "https://vientonorte.io/casos/mobiliario-edu/",
       "https://vientonorte.io/contacto/",
+      "https://vientonorte.io/en/",
       "https://vientonorte.io/en/campo/",
       "https://vientonorte.io/en/servicios/",
       "https://vientonorte.io/nosotros/",

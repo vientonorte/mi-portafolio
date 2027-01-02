@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { publishEnglishHome } from './en-home.mjs';
 
 export const OUTLET = '<!--ssr-outlet-->';
 export const HEAD_OUTLET = '<!--rubro-head-->';
@@ -412,6 +413,9 @@ export async function prerenderServicios({ root, outDir, base }) {
       console.log(`[prerender-servicios] ${path.relative(root, dest)} (${app.length} bytes, base ${base})`);
     }
     fs.rmSync(casoTemplatePath, { force: true });
+
+    // /en/ debe responder 200 en el hosting estático, en vez de servir 404.html.
+    publishEnglishHome(outDir);
   } finally {
     fs.rmSync(ssrOutDir, { recursive: true, force: true });
   }

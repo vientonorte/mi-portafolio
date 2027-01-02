@@ -129,9 +129,13 @@ export default function ConsultoriaVientoNorte({
               ? t.seo.keywords
               : (t.seo.pages.consultoria.keywords ?? t.seo.keywords)
           }
-          url={canonicalFromPath(
-            isHomeSurface ? ROUTES.home : ROUTES.consulting
-          )}
+          url={
+            isHomeSurface &&
+            typeof document !== "undefined" &&
+            document.documentElement.hasAttribute("data-vn-home-locale")
+              ? "https://vientonorte.io/en/"
+              : canonicalFromPath(isHomeSurface ? ROUTES.home : ROUTES.consulting)
+          }
         />
 
         <ProcessNavigation

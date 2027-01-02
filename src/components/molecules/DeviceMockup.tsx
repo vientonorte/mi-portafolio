@@ -78,7 +78,7 @@ export function DeviceMockup({
           />
         </div>
         {caption ? (
-          <figcaption className="mt-4 text-center text-[11px] tracking-wide text-white/30">
+          <figcaption className="mt-4 text-center text-[11px] tracking-wide text-white/75">
             {caption}
           </figcaption>
         ) : null}
@@ -99,7 +99,7 @@ export function DeviceMockup({
           <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </span>
         <div className="ml-2 flex min-w-0 flex-1 items-center justify-center">
-          <div className="w-full max-w-[220px] truncate rounded-md bg-black/40 px-3 py-1 text-center text-[10px] text-white/35">
+          <div className="w-full max-w-[220px] truncate rounded-md bg-black/40 px-3 py-1 text-center text-[10px] text-white/75">
             {addressBar}
           </div>
         </div>
@@ -138,7 +138,7 @@ export function DeviceMockup({
           {screen()}
         </div>
         {caption ? (
-          <figcaption className="mt-3 text-center text-[11px] tracking-wide text-white/30">
+          <figcaption className="mt-3 text-center text-[11px] tracking-wide text-white/75">
             {caption}
           </figcaption>
         ) : null}
@@ -182,7 +182,7 @@ export function DeviceMockup({
       </div>
 
       {caption ? (
-        <figcaption className="mt-5 text-center text-[11px] tracking-wide text-white/30">
+        <figcaption className="mt-5 text-center text-[11px] tracking-wide text-white/75">
           {caption}
         </figcaption>
       ) : null}

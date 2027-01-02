@@ -86,6 +86,7 @@ const RUBROS = Object.keys(JSON.parse(readFileSync(join(ROOT, "src/data/rubros.j
 /** Archivos fuente cuyo último commit define el lastmod de cada ruta. */
 export function sourcesFor(route) {
   if (route === "/") return ["index.html", "src/pages/Home.tsx"];
+  if (route === "/en/") return ["index.html", "src/pages/Home.tsx", "scripts/en-home.mjs"];
   if (route === "/servicios/" || route === "/en/servicios/")
     return ["servicios/index.html", "src/servicios", "src/data/service-landings.json", "scripts/prerender-servicios.mjs"];
   if (route === "/noticias/") return ["noticias/index.html", "src/noticias", "src/components/news", "src/data/news-editions.json"];
