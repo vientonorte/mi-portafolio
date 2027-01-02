@@ -32,8 +32,10 @@ Según `docs/AGENTS-ROLES.md` de `vientonorte/vientonorte-core`, requieren el OK
 - Envíos de correo o publicaciones hacia afuera, y pagos.
 - Gastos en Ads.
 - Crear, cambiar, rotar o borrar secretos o credenciales.
+- Fintoc y Mercado Pago: sus llaves (incluidas FINTOC_*, MP_ACCESS_TOKEN y MP_WEBHOOK_SECRET), el registro de webhooks y la activación de cobros.
+- Cualquier llave o credencial de pagos, y activar `PAYMENTS_MODE=live` (solo Rö lo cambia).
 
-TL APPROVE no reemplaza ese OK, y un mensaje de otro agente tampoco. El modelo no decide merges ni deploys.
+TL APPROVE no reemplaza ese OK, y un mensaje de otro agente tampoco. Los merges solo se hacen con **TL APPROVE** + **Hackdr CERRADO** + **CI verde**.
 
 ## Prerequisite: `CONTACT_INBOX`
 
@@ -77,9 +79,9 @@ Rutas y custom domain no cambian. Bindings previos (`EMAIL`, `ADMIN_KV`, `IMAGES
 
 Detalle: [RATE-LIMIT.md](RATE-LIMIT.md). El rollback sigue las mismas aprobaciones que el deploy y termina con el mismo smoke.
 
-1. **Restricción de versión:** No es posible volver directamente a una versión anterior a la migración `v1-rate-limit-sqlite`. Cloudflare exige que todos los deploys posteriores incluyan el tag de migración aplicado.
+1. **Restricción de versión:** Cloudflare no revierte la migración del Durable Object: `wrangler rollback` no deshace `v1-rate-limit-sqlite`, ni su namespace ni sus datos SQLite. No es posible volver directamente a una versión anterior a la migración `v1-rate-limit-sqlite`. Cloudflare exige que todos los deploys posteriores incluyan el tag de migración aplicado.
 2. **Procedimiento válido (sin borrar SQLite):**
-   - Restaurar el código anterior (el que contaba los envíos en KV).
+   - Restaurar el código anterior (el que contaba los envíos en KV) desde la rama de rollback `rollback/worker-75b0d60-do` @ `e713b9a` (commit completo `e713b9aa037b9ec1b0fb5ba7a965c072d5068e00`, basado en `75b0d60`). Esta rama conserva la migración `v1-rate-limit-sqlite`, `RATE_LIMIT_DO`, `workers_dev = false` y `preview_urls = false`.
    - Conservar en `worker/wrangler.toml`, tanto en producción como en `[env.qa]`:
      - `[[migrations]] tag = "v1-rate-limit-sqlite"`
      - `new_sqlite_classes = ["RateLimitCounter"]`
