@@ -94,7 +94,7 @@ function MockupTile({
             if (buttonRef.current) onOpen(buttonRef.current);
           }}
           data-slide-open
-          className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="absolute inset-0 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary z-[2]"
           aria-label={expandLabel}
         >
           <span className="sr-only">{viewOfLabel}</span>
