@@ -127,14 +127,13 @@ export default {
       return handleFintocWebhook(request, env);
     }
 
-    // Webhook MP: firma primero. Con modo off y firma válida responde 503 dentro del handler.
-    if (path === '/api/pay/mp/webhook' && request.method === 'POST') {
-      return handleMpWebhook(request, env);
-    }
-
-    // Otras rutas /api/pay/mp/*: con PAYMENTS_MODE off responden 503.
+    // Mercado Pago: con PAYMENTS_MODE off, /api/pay/mp/* responde 503.
+    // El webhook entra aquí, antes del filtro de Origin, y solo se procesa si el modo está activo.
     if (path.startsWith('/api/pay/mp/')) {
       if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
+      if (path === '/api/pay/mp/webhook' && request.method === 'POST') {
+        return handleMpWebhook(request, env);
+      }
     }
 
     // Retorno de Checkout Pro. No marca pagado. Sin Origin: es una navegación.
