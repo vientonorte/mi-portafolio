@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import { Button } from "../components/ui/button";
 import { ServiciosContactForm } from "./ServiciosContactForm";
 import { ServiciosCasos } from "./ServiciosCasos";
+import { StartSteps } from "../components/marketing/StartSteps";
 import { cn } from "../lib/utils";
 import { track } from "../lib/track";
 import { ctaClickFromTarget } from "./servicios-cta";
@@ -169,6 +170,8 @@ export function ServiciosPage({ locale = "es" }: StaticLocaleProps = {}) {
             />
           </div>
         </section>
+
+        <StartSteps locale={locale} id="servicios-pasos" />
 
         <section
           id="agencia-ux"
