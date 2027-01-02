@@ -61,7 +61,7 @@ export function sanitizeMpPayment(raw) {
     status: typeof raw.status === 'string' ? raw.status : '',
     amount: Number(raw.transaction_amount),
     currencyId: typeof raw.currency_id === 'string' ? raw.currency_id : '',
-    liveMode: raw.live_mode === true,
+    liveMode: raw.live_mode === true ? true : raw.live_mode === false ? false : null,
     collectorId: raw.collector_id == null ? '' : String(raw.collector_id),
     dateApproved: typeof raw.date_approved === 'string' ? raw.date_approved : '',
     moneyReleaseDate: typeof raw.money_release_date === 'string' ? raw.money_release_date : '',
@@ -157,6 +157,7 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
 
   const approvedByRef = new Map();
   for (const payment of payments || []) {
+    if (payment.liveMode !== true && payment.liveMode !== false) continue;
     if (mode === 'test' || mode === 'live') {
       if (!liveModeAllowed(mode, payment.liveMode === true)) continue;
     }
@@ -175,6 +176,18 @@ export function diffReconcile({ orders, payments, releases, schedule, nowMs, mod
   );
 
   for (const payment of payments || []) {
+    if (payment.liveMode !== true && payment.liveMode !== false) {
+      differences.push({
+        type: 'needs_review',
+        paymentId: payment.paymentId,
+        externalReference: payment.externalReference,
+        amount: payment.amount,
+        status: payment.status,
+        liveMode: null,
+        review: 'live_mode_missing',
+      });
+      continue;
+    }
     if ((mode === 'test' || mode === 'live') && !liveModeAllowed(mode, payment.liveMode === true)) continue;
     if (payment.status !== 'approved') continue;
 

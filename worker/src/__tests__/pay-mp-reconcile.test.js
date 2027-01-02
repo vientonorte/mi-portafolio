@@ -335,6 +335,22 @@ describe('POST /api/admin/pay/mp/reconcile', () => {
     expect(markPaid).not.toHaveBeenCalled();
   });
 
+  it('live_mode ausente o null se marca para revision y no se trata como false', async () => {
+    const env = makeEnv({ PAYMENTS_MODE: 'test' });
+    seedOrder(env, { orderId: 'orderok00000001', ref: REF_OK, status: 'paid', paymentId: '1000000001' });
+    const missing = mpPayment();
+    delete missing.live_mode;
+    const nulled = mpPayment({ id: 1000000002, live_mode: null });
+    vi.stubGlobal('fetch', mpFetch([missing, nulled]));
+    const res = await worker.fetch(reconcileReq({ csv: '' }, { cookie: await adminCookie(env) }), env, ctx);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const flagged = body.differences.filter((d) => d.review === 'live_mode_missing');
+    expect(flagged.map((d) => d.paymentId).sort()).toEqual(['1000000001', '1000000002']);
+    expect(flagged.every((d) => d.type === 'needs_review' && d.liveMode === null)).toBe(true);
+    expect(body.pendingRelease).toHaveLength(0);
+  });
+
   it('solo lectura sobre MP: ninguna llamada POST a la API de pagos o reportes', async () => {
     const env = makeEnv();
     const fetchMock = mpFetch([mpPayment()]);
