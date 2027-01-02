@@ -304,8 +304,10 @@ describe("/servicios/ casos de VN (spec PO 1-oct 10:31)", () => {
 describe("/servicios/ canon con todos los detalles abiertos (detalles lazy)", () => {
   const DETAIL_SEL = "details[data-detail], details[data-case-detail]";
 
+  // PBt9WhMS (#496): Claro, Walmart y Transvip se retiraron a propósito de #conceptos.
+  // Eran 3 de los 14 details de ES; quedan 3 de servicios y 8 de casos propios de VN.
   for (const [locale, expected] of [
-    ["es", 12],
+    ["es", 11],
     ["en", 3],
   ] as const) {
     it(`${locale.toUpperCase()}: abre todos los details y el canon se cumple en el DOM con el contenido visible`, async () => {
@@ -315,7 +317,7 @@ describe("/servicios/ canon con todos los detalles abiertos (detalles lazy)", ()
       const { container } = render(createElement(ServiciosPage, { locale }));
       try {
         const details = [...container.querySelectorAll<HTMLDetailsElement>(DETAIL_SEL)];
-        expect(details.length).toBeGreaterThanOrEqual(expected);
+        expect(details.length).toBe(expected);
         for (const d of details) {
           expect(d.open).toBe(false);
           fireEvent.click(d.querySelector(":scope > summary")!);
