@@ -5,7 +5,7 @@
  *   1. dist-ro/index.html: canonical, og:url, twitter:url y JSON-LD apuntan a https://ro.vientonorte.io/.
  *   2. Ningún teléfono, tel:, wa.me / WhatsApp en dist-ro.
  *   3. Ningún correo fuera de la lista (contacto@vientonorte.io y placeholders de formulario).
- *   4. «Edu 21» es nombre público desde el 17-dic-2026 (docs/staging/mobiliario-edu-pack/PERMISO.md).
+ *   4. «Rö, 2027-01-01 21:30 CL, chat de TL: autoriza publicar como Edu 21» (docs/staging/mobiliario-edu-pack/PERMISO.md).
  *   5. Ningún nombre real de terceros de la lista denegada (scripts/ro-denied-names.json: SOLO hashes sha256,
  *      nunca texto plano). Regla de Rö (17-nov): el portafolio público no muestra nombres reales de otras personas.
  * Nunca imprime el dato: solo categoría, archivo:línea:columna y un hash corto.
@@ -32,7 +32,7 @@ const PHONE = [
   /\btel:\s*\+?\d/gi,
 ];
 const WHATSAPP = /\bwa\.me\b|api\.whatsapp\.com|web\.whatsapp\.com|whatsapp:\/\/|\bwa\.link\b/gi;
-// Nombre público «Edu 21» permitido por Rö el 17-dic-2026 (docs/staging/mobiliario-edu-pack/PERMISO.md).
+// «Rö, 2027-01-01 21:30 CL, chat de TL: autoriza publicar como Edu 21» (docs/staging/mobiliario-edu-pack/PERMISO.md).
 
 export function scanText(text, rel) {
   const hits = [];
