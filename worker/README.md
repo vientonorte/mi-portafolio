@@ -106,7 +106,7 @@ Efecto real recién con el deploy del worker (requiere OK explícito de Rö).
 
 ## Mercado Pago (sandbox, PR A)
 
-`PAYMENTS_MODE` queda en `off`. Checkout: `POST /api/pay/checkout` (solo admin). Config: `GET /api/pay/config`. Detalle, secrets y rollback: [`PAY-MP.md`](PAY-MP.md).
+`PAYMENTS_MODE` queda en `off`. Checkout: `POST /api/pay/checkout` (solo admin). Config: `GET /api/pay/config`. Conciliación R4: `POST /api/admin/pay/mp/reconcile` lee MP y escribe el resumen en `reconciliations`; con modo `off` no ejecuta. Detalle, secrets y rollback: [`PAY-MP.md`](PAY-MP.md).
 
 ## QA
 

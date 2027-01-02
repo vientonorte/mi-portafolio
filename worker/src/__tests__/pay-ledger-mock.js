@@ -21,6 +21,7 @@ export function makePayLedger({ fail = false } = {}) {
   const byRef = new Map();
   const payments = new Map();
   const notifications = new Map();
+  const reconciliations = new Map();
   const state = { fail };
 
   function clone(order) {
@@ -162,6 +163,40 @@ export function makePayLedger({ fail = false } = {}) {
     },
     hasNotification({ notificationId }) {
       return notifications.has(String(notificationId));
+    },
+    listOrders() {
+      return [...orders.values()].map((order) => clone(order));
+    },
+    listPayments() {
+      return [...payments.values()].map((row) => ({ ...row }));
+    },
+    saveReconciliation({ reportId, summary, nowMs }) {
+      if (state.fail) throw new Error('ledger-unavailable');
+      reconciliations.set(String(reportId), {
+        reportId: String(reportId),
+        summary: summary ?? {},
+        updatedAt: Number(nowMs) || Date.now(),
+      });
+      return { ok: true, reportId: String(reportId) };
+    },
+    getReconciliation({ reportId }) {
+      const row = reconciliations.get(String(reportId));
+      return row ? { ...row, summary: { ...row.summary } } : null;
+    },
+    listReconciliations() {
+      return [...reconciliations.values()].map((row) => ({ reportId: row.reportId, updatedAt: row.updatedAt }));
+    },
+    rebindOrderReference({ orderId, externalReference, status, paymentId, amount, updatedAt }) {
+      const order = orders.get(orderId);
+      if (!order) return null;
+      byRef.delete(order.externalReference);
+      order.externalReference = externalReference;
+      if (status) order.status = status;
+      if (paymentId !== undefined) order.paymentId = paymentId;
+      if (amount !== undefined) order.amount = amount;
+      if (updatedAt !== undefined) order.updatedAt = updatedAt;
+      byRef.set(externalReference, orderId);
+      return clone(order);
     },
   };
 

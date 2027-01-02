@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, feat/pay-mp-sandbox]
+    branches: [main, feat/pay-mp-sandbox, cursor/pay-mp-checkout-ce6c]
   push:
     branches: [main]
 

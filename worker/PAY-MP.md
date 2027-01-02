@@ -88,3 +88,19 @@ Sin esa rama no hay deploy.
 No omitir el tag `v2-pay-ledger` para “deshacer” la migración. Eso no es un rollback válido.
 
 Fintoc sigue inerte: este PR no toca sus rutas ni sus tests.
+
+## R4 · Conciliación diaria
+
+- `POST /api/admin/pay/mp/reconcile` (admin + Origin estricto) busca pagos con `GET https://api.mercadopago.com/v1/payments/search` (`credentialedFetch`, timeout 8 s, host fijo) y cruza contra `PayLedger`.
+- El POST admin pasa por el Durable Object `RATE_LIMIT_DO` (mismo mecanismo que checkout) antes de llamar a `/v1/payments/search`. Al exceder el cupo responde 429.
+- El reporte de liberaciones se parsea desde CSV. En sandbox se usa el fixture simulado `worker/src/__tests__/fixtures/release-report-simulated.csv`. Las cuentas de prueba de Mercado Pago devuelven reportes vacíos.
+- Lista pendientes de liberación y diferencias: pago en MP sin pedido, monto distinto, duplicados.
+- Pedidos `unknown` o `needs_review` con pago aprobado se informan para revisión. La conciliación no llama `markPaid` ni `completePreference` y no pisa el compare-and-set de A.
+- Un `reserved` vencido (TTL 30 s) que tenga pago en MP se reporta como anomalía `reserved_expired`.
+- Un pago con `live_mode` ausente o `null` se marca `needs_review` (`review: live_mode_missing`); no se trata como `false`.
+- Las respuestas JSON de `payments/search` se leen por stream con `readJsonLimited` y tope de 64 KiB.
+- Sobre MP solo hay GET: no crea reportes ni reembolsos. El resumen de cada corrida se escribe en la tabla `reconciliations` de PayLedger.
+- Informe sin PII: ids, montos y estados.
+- Repetir la corrida del mismo día reemplaza el resumen (`report_id`); no duplica efectos.
+- `scheduled` y el POST admin no corren con `PAYMENTS_MODE=off`. `wrangler.toml` no declara `[triggers]`.
+- CI de este PR apilado: `pull_request.branches` incluye `cursor/pay-mp-checkout-ce6c` para que Actions corra mientras la base es PR A.
