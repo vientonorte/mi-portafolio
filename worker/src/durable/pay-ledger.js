@@ -13,6 +13,8 @@ import { DurableObject } from 'cloudflare:workers';
 export { PAY_LEDGER_NAME } from '../lib/pay-ledger.js';
 
 const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
+const PAID = new Set(['paid', 'pagado', 'approved']);
+const RETRY_SAME_REF = new Set(['failed', 'unknown']);
 
 function randomRef() {
   const bytes = new Uint8Array(16);
@@ -87,13 +89,16 @@ export class PayLedger extends DurableObject {
 
   /**
    * Reserva atómica por pedido. Reutiliza una preferencia vigente.
-   * @returns {{ outcome: 'reused'|'creating'|'in_progress', order: object }}
+   * @returns {{ outcome: 'reused'|'creating'|'in_progress'|'paid', order: object }}
    */
   reserveCheckout({ orderId, amount, currencyId, nowMs }) {
     const now = Number(nowMs) || Date.now();
     const id = String(orderId || '');
     const existing = this.#orderById(id);
     if (existing) {
+      if (PAID.has(existing.status) || existing.paymentId) {
+        return { outcome: 'paid', order: existing };
+      }
       const expired = existing.expiresAt != null && existing.expiresAt <= now;
       if (
         existing.preferenceId &&
@@ -103,8 +108,18 @@ export class PayLedger extends DurableObject {
       ) {
         return { outcome: 'reused', order: existing };
       }
-      if (existing.status === 'creating' && existing.externalReference) {
+      if ((existing.status === 'creating' || existing.status === 'reserved') && existing.externalReference) {
         return { outcome: 'in_progress', order: existing };
+      }
+      // Timeout o fallo: se conserva la misma external_reference para buscar el cobro.
+      if (RETRY_SAME_REF.has(existing.status) && existing.externalReference) {
+        this.ctx.storage.sql.exec(
+          `UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?`,
+          'reserved',
+          now,
+          id
+        );
+        return { outcome: 'creating', order: this.#orderById(id) };
       }
       const nextRef = randomRef();
       this.ctx.storage.sql.exec(
@@ -113,7 +128,7 @@ export class PayLedger extends DurableObject {
         null,
         null,
         null,
-        'creating',
+        'reserved',
         now,
         id
       );
@@ -129,7 +144,7 @@ export class PayLedger extends DurableObject {
       null,
       null,
       null,
-      'creating',
+      'reserved',
       null,
       Number(amount),
       String(currencyId),
@@ -139,10 +154,20 @@ export class PayLedger extends DurableObject {
     return { outcome: 'creating', order: this.#orderById(id) };
   }
 
+  /**
+   * Compare-and-set: solo desde reserved o pending.
+   * Nunca pisa paid ni needs_review.
+   */
   completePreference({ orderId, preferenceId, initPoint, expiresAt, nowMs }) {
     const now = Number(nowMs) || Date.now();
+    const existing = this.#orderById(orderId);
+    if (!existing) return null;
+    if (existing.status !== 'reserved' && existing.status !== 'pending') {
+      return existing;
+    }
     this.ctx.storage.sql.exec(
-      `UPDATE orders SET preference_id = ?, init_point = ?, expires_at = ?, status = ?, updated_at = ? WHERE order_id = ?`,
+      `UPDATE orders SET preference_id = ?, init_point = ?, expires_at = ?, status = ?, updated_at = ?
+       WHERE order_id = ? AND status IN ('reserved', 'pending')`,
       String(preferenceId),
       String(initPoint),
       expiresAt == null ? null : Number(expiresAt),
@@ -156,7 +181,7 @@ export class PayLedger extends DurableObject {
   failCheckout({ orderId, nowMs }) {
     const now = Number(nowMs) || Date.now();
     const existing = this.#orderById(orderId);
-    if (existing && existing.status === 'creating') {
+    if (existing && (existing.status === 'creating' || existing.status === 'reserved')) {
       this.ctx.storage.sql.exec(
         `UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?`,
         'failed',
@@ -164,6 +189,46 @@ export class PayLedger extends DurableObject {
         String(orderId)
       );
     }
+    return this.#orderById(orderId);
+  }
+
+  /** Timeout u otra respuesta incierta: no se cambia la external_reference. */
+  markUnknown({ orderId, nowMs }) {
+    const now = Number(nowMs) || Date.now();
+    const existing = this.#orderById(orderId);
+    if (existing && (existing.status === 'creating' || existing.status === 'reserved' || existing.status === 'unknown')) {
+      this.ctx.storage.sql.exec(
+        `UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?`,
+        'unknown',
+        now,
+        String(orderId)
+      );
+    }
+    return this.#orderById(orderId);
+  }
+
+  /** PR B · marca revisión. completePreference no pisa este estado. */
+  markNeedsReview({ orderId, nowMs }) {
+    const now = Number(nowMs) || Date.now();
+    this.ctx.storage.sql.exec(
+      `UPDATE orders SET status = ?, updated_at = ? WHERE order_id = ?`,
+      'needs_review',
+      now,
+      String(orderId)
+    );
+    return this.#orderById(orderId);
+  }
+
+  /** PR B · marca el pedido pagado. Un checkout posterior responde 409. */
+  markPaid({ orderId, paymentId, nowMs }) {
+    const now = Number(nowMs) || Date.now();
+    this.ctx.storage.sql.exec(
+      `UPDATE orders SET status = ?, payment_id = ?, updated_at = ? WHERE order_id = ?`,
+      'paid',
+      paymentId ?? null,
+      now,
+      String(orderId)
+    );
     return this.#orderById(orderId);
   }
 

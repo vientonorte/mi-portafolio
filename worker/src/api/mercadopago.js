@@ -29,6 +29,7 @@ import { credentialedFetch, isRedirectStatus, isTimeoutError } from '../lib/outb
 export const MP_TIMEOUT_MS = 8000;
 export const MP_PREFERENCES_URL = 'https://api.mercadopago.com/checkout/preferences';
 export const MP_PAYMENTS_SEARCH_URL = 'https://api.mercadopago.com/v1/payments/search';
+export const MP_PREFERENCES_SEARCH_URL = 'https://api.mercadopago.com/checkout/preferences/search';
 const ORDER_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const PREFERENCE_TTL_MS = 24 * 60 * 60 * 1000;
 const CLIENT_PRICE_KEYS = [
@@ -76,6 +77,40 @@ async function hashIp(ip) {
 function clientSentPrice(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return false;
   return CLIENT_PRICE_KEYS.some((key) => Object.prototype.hasOwnProperty.call(body, key));
+}
+
+async function recoverExistingCharge(fetchImpl, env, externalReference) {
+  const headers = { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN };
+  try {
+    const payUrl = new URL(MP_PAYMENTS_SEARCH_URL);
+    payUrl.searchParams.set('external_reference', externalReference);
+    if (payUrl.host !== 'api.mercadopago.com') return {};
+    const payRes = await credentialedFetch(fetchImpl, payUrl.toString(), { method: 'GET', headers }, MP_TIMEOUT_MS);
+    if (payRes.ok) {
+      const body = await payRes.json();
+      const results = Array.isArray(body?.results) ? body.results : [];
+      const paid = results.find((row) => row && (row.status === 'approved' || row.status === 'paid'));
+      if (paid) return { paid: true, paymentId: paid.id != null ? String(paid.id) : null };
+    }
+  } catch {
+    /* si la búsqueda falla, se intenta recuperar la preferencia */
+  }
+
+  try {
+    const prefUrl = new URL(MP_PREFERENCES_SEARCH_URL);
+    prefUrl.searchParams.set('external_reference', externalReference);
+    if (prefUrl.host !== 'api.mercadopago.com') return {};
+    const prefRes = await credentialedFetch(fetchImpl, prefUrl.toString(), { method: 'GET', headers }, MP_TIMEOUT_MS);
+    if (prefRes.ok) {
+      const body = await prefRes.json();
+      const elements = Array.isArray(body?.elements) ? body.elements : Array.isArray(body?.results) ? body.results : [];
+      const found = elements.find((row) => row && row.id && allowedInitPoint(row.init_point));
+      if (found) return { preference: { id: String(found.id), initPoint: found.init_point } };
+    }
+  } catch {
+    /* sin preferencia recuperable se crea otra con la misma referencia */
+  }
+  return {};
 }
 
 function allowedInitPoint(url) {
@@ -196,29 +231,49 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
   if (reserved.outcome === 'in_progress') {
     return json({ ok: false, error: 'in_progress', orderId }, 409, cors);
   }
+  if (reserved.outcome === 'paid') {
+    return json({ ok: false, error: 'already_paid', orderId }, 409, cors);
+  }
 
   const order = reserved.order;
   const expiresAt = now + PREFERENCE_TTL_MS;
 
-  try {
-    const searchUrl = new URL(MP_PAYMENTS_SEARCH_URL);
-    searchUrl.searchParams.set('external_reference', order.externalReference);
-    if (searchUrl.host !== 'api.mercadopago.com') {
-      throw new Error('bad-host');
+  const recovered = await recoverExistingCharge(fetchImpl, env, order.externalReference);
+  if (recovered.paid) {
+    try {
+      await ledger.markPaid({ orderId, paymentId: recovered.paymentId, nowMs: Date.now() });
+    } catch {
+      /* el 409 igual evita crear otra preferencia */
     }
-    await credentialedFetch(
-      fetchImpl,
-      searchUrl.toString(),
+    return json({ ok: false, error: 'already_paid', orderId }, 409, cors);
+  }
+  if (recovered.preference) {
+    try {
+      await ledger.completePreference({
+        orderId,
+        preferenceId: recovered.preference.id,
+        initPoint: recovered.preference.initPoint,
+        expiresAt,
+        nowMs: Date.now(),
+      });
+    } catch {
+      return json({ ok: false, error: 'payments_not_configured' }, 503, cors);
+    }
+    return json(
       {
-        method: 'GET',
-        headers: { Authorization: 'Bearer ' + env.MP_ACCESS_TOKEN },
+        ok: true,
+        reused: true,
+        orderId,
+        externalReference: order.externalReference,
+        ref: order.externalReference,
+        initPoint: recovered.preference.initPoint,
+        init_point: recovered.preference.initPoint,
+        amount: WEB_PYMES.unit_price,
+        currencyId: WEB_PYMES.currency_id,
       },
-      MP_TIMEOUT_MS
+      200,
+      cors
     );
-  } catch (err) {
-    if (!isTimeoutError(err)) {
-      /* búsqueda opcional: si falla, se intenta crear con la misma referencia */
-    }
   }
 
   const payload = {
@@ -256,11 +311,15 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
       },
       MP_TIMEOUT_MS
     );
-  } catch {
+  } catch (err) {
     try {
-      await ledger.failCheckout({ orderId, nowMs: Date.now() });
+      if (isTimeoutError(err)) {
+        await ledger.markUnknown({ orderId, nowMs: Date.now() });
+      } else {
+        await ledger.failCheckout({ orderId, nowMs: Date.now() });
+      }
     } catch {
-      /* el reintento reserva de nuevo */
+      /* el reintento conserva la referencia si quedó unknown o failed */
     }
     return json({ ok: false, error: 'payment_provider_error' }, 502, cors);
   }
@@ -277,17 +336,21 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
   let pref;
   try {
     pref = await res.json();
-  } catch {
+  } catch (err) {
     try {
-      await ledger.failCheckout({ orderId, nowMs: Date.now() });
+      if (isTimeoutError(err)) {
+        await ledger.markUnknown({ orderId, nowMs: Date.now() });
+      } else {
+        await ledger.failCheckout({ orderId, nowMs: Date.now() });
+      }
     } catch {
-      /* el reintento reserva de nuevo */
+      /* el reintento conserva la referencia si quedó unknown o failed */
     }
     return json({ ok: false, error: 'payment_provider_error' }, 502, cors);
   }
 
   const mode = readPaymentsMode(env, request);
-  if (pref?.live_mode != null && !liveModeAllowed(mode, pref.live_mode === true)) {
+  if (typeof pref?.live_mode !== 'boolean' || !liveModeAllowed(mode, pref.live_mode)) {
     try {
       await ledger.failCheckout({ orderId, nowMs: Date.now() });
     } catch {
@@ -305,13 +368,16 @@ export async function handlePayCheckout(request, env, cors, deps = {}) {
   }
 
   try {
-    await ledger.completePreference({
+    const saved = await ledger.completePreference({
       orderId,
       preferenceId: String(pref.id),
       initPoint: pref.init_point,
       expiresAt,
       nowMs: Date.now(),
     });
+    if (!saved || saved.status !== 'preference_created') {
+      return json({ ok: false, error: 'already_paid', orderId }, 409, cors);
+    }
   } catch {
     console.warn('[pay] ledger save failed');
     return json({ ok: false, error: 'payments_not_configured' }, 503, cors);

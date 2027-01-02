@@ -1,9 +1,12 @@
 /**
- * Doble en memoria de PayLedger para tests unitarios en Node.
- * El Durable Object real se cubre con un SQL falso en pay-mp-checkout.test.js.
+ * Doble en memoria de PayLedger. Los criterios coinciden con el Durable Object real.
+ * Los casos de timeout y pedido pagado se prueban también contra el DO en Miniflare.
  */
 
 const REF_RE = /^[a-f0-9]{32}$/;
+const REUSABLE = new Set(['preference_created', 'pending', 'in_process', 'authorized']);
+const PAID = new Set(['paid', 'pagado', 'approved']);
+const RETRY_SAME_REF = new Set(['failed', 'unknown']);
 
 function randomRef() {
   const bytes = new Uint8Array(16);
@@ -28,17 +31,20 @@ export function makePayLedger({ fail = false } = {}) {
       const now = Number(nowMs) || Date.now();
       const existing = orders.get(orderId);
       if (existing) {
+        if (PAID.has(existing.status) || existing.paymentId) {
+          return { outcome: 'paid', order: clone(existing) };
+        }
         const expired = existing.expiresAt && existing.expiresAt <= now;
-        const reusable =
-          existing.preferenceId &&
-          existing.initPoint &&
-          !expired &&
-          existing.status !== 'rejected' &&
-          existing.status !== 'expired' &&
-          existing.status !== 'cancelled';
-        if (reusable) return { outcome: 'reused', order: clone(existing) };
-        if (existing.status === 'creating' && existing.externalReference) {
+        if (existing.preferenceId && existing.initPoint && !expired && REUSABLE.has(existing.status)) {
+          return { outcome: 'reused', order: clone(existing) };
+        }
+        if ((existing.status === 'creating' || existing.status === 'reserved') && existing.externalReference) {
           return { outcome: 'in_progress', order: clone(existing) };
+        }
+        if (RETRY_SAME_REF.has(existing.status) && existing.externalReference) {
+          existing.status = 'reserved';
+          existing.updatedAt = now;
+          return { outcome: 'creating', order: clone(existing) };
         }
         const nextRef = randomRef();
         byRef.delete(existing.externalReference);
@@ -46,7 +52,7 @@ export function makePayLedger({ fail = false } = {}) {
         existing.preferenceId = null;
         existing.initPoint = null;
         existing.expiresAt = null;
-        existing.status = 'creating';
+        existing.status = 'reserved';
         existing.updatedAt = now;
         byRef.set(nextRef, orderId);
         return { outcome: 'creating', order: clone(existing) };
@@ -58,7 +64,7 @@ export function makePayLedger({ fail = false } = {}) {
         preferenceId: null,
         initPoint: null,
         expiresAt: null,
-        status: 'creating',
+        status: 'reserved',
         paymentId: null,
         amount,
         currencyId,
@@ -73,6 +79,9 @@ export function makePayLedger({ fail = false } = {}) {
       if (state.fail) throw new Error('ledger-unavailable');
       const order = orders.get(orderId);
       if (!order) return null;
+      if (order.status !== 'reserved' && order.status !== 'pending') {
+        return clone(order);
+      }
       order.preferenceId = preferenceId;
       order.initPoint = initPoint;
       order.expiresAt = expiresAt ?? null;
@@ -83,10 +92,34 @@ export function makePayLedger({ fail = false } = {}) {
     failCheckout({ orderId, nowMs }) {
       const order = orders.get(orderId);
       if (!order) return null;
-      if (order.status === 'creating') {
+      if (order.status === 'creating' || order.status === 'reserved') {
         order.status = 'failed';
         order.updatedAt = Number(nowMs) || Date.now();
       }
+      return clone(order);
+    },
+    markUnknown({ orderId, nowMs }) {
+      const order = orders.get(orderId);
+      if (!order) return null;
+      if (order.status === 'creating' || order.status === 'reserved' || order.status === 'unknown') {
+        order.status = 'unknown';
+        order.updatedAt = Number(nowMs) || Date.now();
+      }
+      return clone(order);
+    },
+    markNeedsReview({ orderId, nowMs }) {
+      const order = orders.get(orderId);
+      if (!order) return null;
+      order.status = 'needs_review';
+      order.updatedAt = Number(nowMs) || Date.now();
+      return clone(order);
+    },
+    markPaid({ orderId, paymentId, nowMs }) {
+      const order = orders.get(orderId);
+      if (!order) return null;
+      order.status = 'paid';
+      order.paymentId = paymentId ?? null;
+      order.updatedAt = Number(nowMs) || Date.now();
       return clone(order);
     },
     getOrder({ orderId }) {

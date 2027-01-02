@@ -12,6 +12,7 @@ Contrato: HU [iXKFSYIa](https://trello.com/c/iXKFSYIa) y sección 6.1 de `FACTIB
 | `GET /api/pay/config` | Público | Solo `{ enabled }`. `true` si el modo es `test` (o `live` cuando Rö lo active). |
 | `POST /api/pay/mp/webhook` | PR B | Con modo `off`, PR A responde 503. |
 | `GET /api/pay/status` | PR B / Fintoc actual | Este PR no cambia el comportamiento de Fintoc. |
+| `GET /api/pay/return` | Público, retorno de Checkout Pro | Página mínima. No marca el pedido pagado. |
 
 `POST /api/pay/checkout` **no** es público. Si algún día se abre al público, exige Turnstile verificado en el servidor, límite por IP en el Durable Object y tope diario de preferencias.
 
@@ -19,7 +20,9 @@ El precio, la moneda, la cantidad y el ítem se arman en el servidor (`web-pymes
 
 `external_reference` es 32 hex, generada en el servidor, única por intento, reservada de forma atómica en `PayLedger`.
 
-`notification_url` y `back_urls` quedan fijas en `https://contact.vientonorte.io`.
+`notification_url` y `back_urls` quedan fijas en `https://contact.vientonorte.io`. Las `back_urls` apuntan a `GET /api/pay/return`.
+
+Si `POST /checkout/preferences` vence, el pedido queda `unknown` con la misma `external_reference`. El reintento busca el pago en `/v1/payments/search` y la preferencia en `/checkout/preferences/search` antes de crear otra. Un pedido `paid`, `pagado` o `approved` responde 409.
 
 ## Guard
 

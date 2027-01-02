@@ -48,6 +48,7 @@ import {
   handleListPaymentRecords,
 } from './api/fintoc.js';
 import { handlePayCheckout, handlePayConfig, paymentsDisabledResponse } from './api/mercadopago.js';
+import { handlePayReturn } from './lib/pay-catalog.js';
 import { paymentsEnabled } from './lib/payments-mode.js';
 
 export { RateLimitCounter } from './durable/rate-limit-counter.js';
@@ -129,6 +130,11 @@ export default {
     // El webhook de PR B entra aquí, antes del filtro de Origin.
     if (path.startsWith('/api/pay/mp/')) {
       if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
+    }
+
+    // Retorno de Checkout Pro. No marca pagado. Sin Origin: es una navegación.
+    if (path === '/api/pay/return' && request.method === 'GET') {
+      return handlePayReturn(url);
     }
 
     if (path === '/admin-gate' && request.method === 'GET') {
