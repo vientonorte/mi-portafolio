@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "npm test --prefix .. -- --project worker",
+    "type-check": "npm run type-check --prefix .."
   },
   "devDependencies": {
     "wrangler": "^4.160.0"

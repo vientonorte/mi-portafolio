@@ -47,8 +47,12 @@ import {
   handlePaymentStatus,
   handleListPaymentRecords,
 } from './api/fintoc.js';
+import { handlePayCheckout, handlePayConfig, paymentsDisabledResponse } from './api/mercadopago.js';
+import { handlePayReturn } from './lib/pay-catalog.js';
+import { paymentsEnabled } from './lib/payments-mode.js';
 
 export { RateLimitCounter } from './durable/rate-limit-counter.js';
+export { PayLedger } from './durable/pay-ledger.js';
 
 // QR FRUTA retirado. No cuenta, no lee ni escribe KV, no reenvía la query (claves).
 const QR_REDIRECT = 'https://vientonorte.io/contacto/';
@@ -122,6 +126,17 @@ export default {
       return handleFintocWebhook(request, env);
     }
 
+    // Mercado Pago: con PAYMENTS_MODE off, /api/pay/mp/* responde 503.
+    // El webhook de PR B entra aquí, antes del filtro de Origin.
+    if (path.startsWith('/api/pay/mp/')) {
+      if (!paymentsEnabled(env, request)) return paymentsDisabledResponse();
+    }
+
+    // Retorno de Checkout Pro. No marca pagado. Sin Origin: es una navegación.
+    if (path === '/api/pay/return' && request.method === 'GET') {
+      return handlePayReturn(url);
+    }
+
     if (path === '/admin-gate' && request.method === 'GET') {
       return handleBootstrapPage();
     }
@@ -158,6 +173,7 @@ export default {
       (path === '/api/diagnostico' && request.method === 'POST') ||
       (path === '/api/demo/heat' && request.method === 'POST') ||
       (path === '/api/pay/link' && request.method === 'POST') ||
+      (path === '/api/pay/checkout' && request.method === 'POST') ||
       isAdminWrite(path, request.method);
     if (browserWrite) {
       const denied = rejectDisallowedWriteOrigin(request, env);
@@ -207,6 +223,12 @@ export default {
     }
     if (path === '/api/pay/status' && request.method === 'GET') {
       return handlePaymentStatus(request, env, cors, url);
+    }
+    if (path === '/api/pay/config' && request.method === 'GET') {
+      return handlePayConfig(env, cors, request);
+    }
+    if (path === '/api/pay/checkout' && request.method === 'POST') {
+      return handlePayCheckout(request, env, cors);
     }
     if (path === '/api/admin/pay/records' && request.method === 'GET') {
       return handleListPaymentRecords(request, env, cors);

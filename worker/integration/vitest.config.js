@@ -18,6 +18,7 @@ export default defineConfig({
         r2Buckets: ['IMAGES_BUCKET'],
         durableObjects: {
           RATE_LIMIT_DO: { className: 'RateLimitCounter', useSQLite: true },
+          PAY_LEDGER: { className: 'PayLedger', useSQLite: true },
         },
         bindings: {
           RATE_LIMIT_TEST_RESET: '1',

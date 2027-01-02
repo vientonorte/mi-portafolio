@@ -17,6 +17,8 @@ import {
   FINTOC_TIMEOUT_MS,
   GITHUB_API_TIMEOUT_MS,
   GITHUB_OAUTH_TIMEOUT_MS,
+  MP_MAX_RESPONSE_BYTES,
+  readJsonLimited,
 } from '../lib/outbound.js';
 
 const ORIGIN = 'https://vientonorte.io';
@@ -499,6 +501,27 @@ describe('GA4 MP · redirect manual, 3xx y timeout de 2 s', () => {
     expect(init.redirect).toBe('manual');
     expect(timeoutSpy).toHaveBeenCalledWith(2000);
     expect(MP_TIMEOUT_MS).toBe(2000);
+  });
+
+  it('readJsonLimited lee por stream y corta al superar 64 KiB', async () => {
+    let pulled = 0;
+    const chunk = new Uint8Array(16 * 1024);
+    const stream = new ReadableStream({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(chunk);
+        if (pulled >= 20) controller.close();
+      },
+    });
+    const res = new Response(stream);
+    await expect(readJsonLimited(res)).rejects.toMatchObject({ code: 'response_too_large' });
+    expect(pulled).toBeLessThan(20);
+    expect(pulled * chunk.byteLength).toBeGreaterThan(MP_MAX_RESPONSE_BYTES);
+  });
+
+  it('readJsonLimited parsea un JSON bajo el tope', async () => {
+    const res = new Response(JSON.stringify({ id: 1, live_mode: false }));
+    await expect(readJsonLimited(res)).resolves.toEqual({ id: 1, live_mode: false });
   });
 
   it('CMA 2: un 3xx es error y no hay segunda petición', async () => {
