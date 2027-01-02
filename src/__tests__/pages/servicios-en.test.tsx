@@ -44,13 +44,24 @@ describe("/en/servicios/ contenido", () => {
     expect(doc.body.textContent).toContain("Request a review of one flow");
   });
 
-  it("misma forma: tarjetas, ids, intent y precio CLP importado", () => {
+  it("misma forma: tarjetas, ids, intent y precio CLP importado", async () => {
     expect(SERVICIOS_CARDS_EN.map((c) => c.id)).toEqual(SERVICIOS_CARDS.map((c) => c.id));
     expect(SERVICIOS_CARDS_EN.map((c) => c.intent)).toEqual(SERVICIOS_CARDS.map((c) => c.intent));
     expect(SERVICIOS_CARDS_EN[0].price).toBe(SERVICIOS_CARDS[0].price);
     expect(SERVICIOS_CARDS_EN[2].price).toBeUndefined();
     expect(doc.querySelector("#web-pymes [data-price]")?.textContent).toBe("$30.000 CLP");
-    expect(doc.querySelector("#web-pymes")?.textContent).toContain("Full payment upfront, in one payment");
+    const { cleanup, fireEvent, render: renderClient, waitFor } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { ServiciosPage } = await import("@/servicios/ServiciosPage");
+    const { container } = renderClient(createElement(ServiciosPage, { locale: "en" }));
+    try {
+      const card = container.querySelector("#web-pymes")!;
+      fireEvent.click(card.querySelector("details[data-detail] summary")!);
+      await waitFor(() => expect(card.textContent).toContain("Full payment upfront, in one payment"));
+      expect(card.textContent).not.toContain("50/50");
+    } finally {
+      cleanup();
+    }
     expect(doc.querySelector("#web-pymes")?.textContent).not.toContain("50/50");
   });
 
